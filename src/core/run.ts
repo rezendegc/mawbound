@@ -1,5 +1,5 @@
 import { XP } from '../data/progression';
-import { ARENAS, RUN, type DoorType } from '../data/run';
+import { ARENAS, CHECKPOINT_EVERY, RUN, type DoorType } from '../data/run';
 import { Rng } from './rng';
 
 export type Door = DoorType | 'boss';
@@ -35,6 +35,14 @@ export const newRun = (seed: number, maxHearts: number, map = 1, firstRun = fals
   stage: 'arena', arena: 0, cleared: 0, hearts: maxHearts, gold: 0, materials: 0, doors: [], won: false,
 });
 
+/** Whether clearing this many arenas of a map opens a checkpoint. */
+export const isCheckpoint = (cleared: number, arenas = ARENAS.length): boolean =>
+  cleared > 0 && cleared < arenas && cleared % CHECKPOINT_EVERY === 0;
+
+/** Starts after the `from` arenas before a checkpoint. They pay nothing, and hearts are full. */
+export const checkpointRun = (seed: number, maxHearts: number, from: number, map = 1, goldGain = 1): RunState =>
+  ({ ...newRun(seed, maxHearts, map, false, goldGain), arena: from });
+
 /** Straight to the boss. Only offered once the player has reached it. */
 export const gateRun = (seed: number, maxHearts: number, map = 1, goldGain = 1): RunState =>
   ({ ...newRun(seed, maxHearts, map, false, goldGain), gate: true, stage: 'boss' });
@@ -59,7 +67,7 @@ export function clearArena(run: RunState, hearts: number): void {
   run.gold += share(run, RUN.arenaShare);
   run.xp += xpFor(run, XP.arena);
   run.stage = 'door';
-  run.doors = run.cleared < ARENAS.length ? doorsFor(run.seed, run.cleared) : ['boss'];
+  run.doors = run.arena + 1 < ARENAS.length ? doorsFor(run.seed, run.arena + 1) : ['boss'];
 }
 
 /** The reward is paid on taking the door. */

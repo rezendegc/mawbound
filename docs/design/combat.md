@@ -5,27 +5,27 @@ All numbers are starting values. They live in `src/data/`, never in logic.
 ## Screen and player
 - Internal resolution 480x270, integer-scaled. Tiles 16 px. Boss arenas about 416x224.
 - Player sprite 16x24, **hitbox a 3 px radius circle**, drawn as a bright dot while bullets are near.
-- Move 90 px/s, up to 110. Instant start and stop, no slide.
-- Health is **hearts**: 4, up to 7 with everything. A normal bullet costs 1, a heavy hit 2. 1.0 s of invulnerability after a hit.
+- Move 90 px/s, up to about 115. Instant start and stop, no slide.
+- Health is **hearts**: 4 at the start, at most 5 in a boss fight and 7 in the arenas. A normal bullet costs 1, a heavy hit 2. 1.0 s of invulnerability after a hit.
 - Keyboard and mouse: WASD, aim with mouse, LMB attack, RMB skill, Space dash, Q burst, E swap/interact. Gamepad: twin-stick.
 
 ## Dash
-64 px in 0.16 s, invulnerable for 0.20 s, cooldown 2.0 s down to 1.4 s, charges 1 up to 2. Not owned at the start of map 1: it is the **first thing the player buys**, for 30 gold, which even a failed first run pays for.
+64 px in 0.13 s, invulnerable for 0.18 s, cooldown 1.5 s down to 1.0 s, charges 1 up to 2. Not owned at the start of map 1: it is the **first thing the player buys**, for 30 gold, which even a failed first run pays for.
 
 ## Focus: the core hook
-- **Graze:** a bullet passing within 14 px of the hitbox gives 4 Focus, once per bullet, at most 40 per second. Tiny spark and tick sound.
-- Hitting an enemy from under 40 px away gives 2 Focus.
+- **Graze:** a bullet passing within 14 px of the hitbox gives 5 Focus, once per bullet, at most 40 per second. Tiny spark and tick sound.
+- Hitting an enemy from under 40 px away gives 3 Focus.
 - Focus is 0-100 and does not drain during a fight.
 - **Burst** (100 Focus, owned from the start): clears bullets within 48 px and deals 3x weapon damage.
 - Heavy Strike, spells and staffs spend Focus too, so aggressive dodging fuels damage.
 
 ## Weapon families
-Range increases with each unlock, but damage falls with range, so short weapons stay worth using. Item tier scales all families equally.
+Range increases with each unlock, but damage falls with range, so short weapons stay worth using. Item tier never changes damage.
 
 | Family | Unlocked by | Range | DPS factor | Feel |
 |---|---|---|---|---|
 | Dagger | Start | 22 px | 1.60 | Fast stabs, can attack while moving at full speed |
-| Sword | Bought in map 1 | 34 px | 1.35 | 120 degree arc, third hit is wider |
+| Sword | Merchant, 120 gold | 34 px | 1.35 | 120 degree arc, third hit is wider |
 | Spear | Boss 1 | 52 px | 1.15 | Thrust, pierces, bonus at the tip |
 | Chain | Boss 2 | 76 px | 1.00 | Slow sweep, erases small bullets it touches |
 | Glaive | Boss 3 | 110 px | 0.90 | Thrown, returns, hits both ways |

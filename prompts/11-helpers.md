@@ -1,6 +1,6 @@
 # 11 Helpers and forge
 **Model:** Sonnet, medium effort. **Needs:** 07.
-**Read:** `docs/design/town.md`.
+**Read:** `docs/design/town.md`, `docs/design/progression.md` (Skill first).
 
 - Shifts, sites, helpers, traits (12), hiring, two-click assignment and "repeat last".
 - Frayed sites, lost helpers and the caged-helper door.

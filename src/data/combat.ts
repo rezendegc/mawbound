@@ -2,10 +2,10 @@ import type { BurstDef, FieldDef, FocusDef } from './types';
 
 export const FOCUS: FocusDef = {
   max: 100,
-  graze: 4,
+  graze: 5,
   grazePerSecond: 40,
   grazeRange: 14,
-  closeHit: 2,
+  closeHit: 3,
   closeRange: 40,
 };
 

@@ -1,7 +1,7 @@
 import type * as Phaser from 'phaser';
 import { Encounter } from '../../core/enemies/encounter';
-import { clearArena, die, newRun, takeDoor, type RunState } from '../../core/run';
-import { applyRun } from '../../core/economy';
+import { checkpointRun, clearArena, die, newRun, takeDoor, type RunState } from '../../core/run';
+import { applyRun, ownedWeapons, reachCheckpoint } from '../../core/economy';
 import { finalStats } from '../../core/stats';
 import { planArena } from '../../core/waves';
 import { LAYOUTS, MEADOW_ROOM, SPAWNS } from '../../data/meadow';
@@ -16,8 +16,15 @@ import { session } from '../session';
 import type { BossParams } from './BossScene';
 import { StepScene } from './StepScene';
 
-const HINT = 'WASD MOVE - CLICK ATTACK - SPACE DASH - Q BURST - E SWAP WEAPON';
+const HINT = 'WASD MOVE - CLICK ATTACK - SPACE DASH - Q BURST';
+const TEST_HINT = '   TEST: N WAVE  M ARENA';
 const RETRY_DELAY = 1;
+
+export interface RunParams {
+  seed?: number;
+  /** Start at the map's checkpoint, if it has one. */
+  checkpoint?: boolean;
+}
 
 /** A run through map 1: five arenas, a door after each, then the boss, which has its own scene. */
 export class RunScene extends StepScene {
@@ -26,6 +33,8 @@ export class RunScene extends StepScene {
   private enemies!: EnemyView;
   private overlay!: RunOverlay;
   private rocks!: Phaser.GameObjects.Graphics;
+  /** What the results screen offers. */
+  private options: { label: string; act: () => void }[] = [];
   private status!: Phaser.GameObjects.BitmapText;
   private readonly targets: Target[] = [];
 
@@ -33,14 +42,19 @@ export class RunScene extends StepScene {
     super('run');
   }
 
-  create(params: { seed?: number }): void {
+  create(params: RunParams): void {
     this.manual = false;
     this.targets.length = 0;
     const seed = params.seed ?? Date.now() >>> 0;
     const stats = finalStats(session.save);
-    this.run = newRun(seed, stats.player.hearts, 1, session.save.runs === 0, stats.goldGain);
+    const from = params.checkpoint ? session.save.checkpoints[1] : undefined;
+    this.run = from
+      ? checkpointRun(seed, stats.player.hearts, from, 1, stats.goldGain)
+      : newRun(seed, stats.player.hearts, 1, session.save.runs === 0, stats.goldGain);
+    const weapons = ownedWeapons(session.save);
+    const hint = HINT + (weapons.length > 1 ? ' - E SWAP WEAPON' : '') + (import.meta.env.DEV ? TEST_HINT : '');
     this.combat = new Combat(this, {
-      room: MEADOW_ROOM, start: LAYOUTS[0]!.start, targets: this.targets, seed, hint: HINT, stats,
+      room: MEADOW_ROOM, start: LAYOUTS[0]!.start, targets: this.targets, seed, hint, stats, weapons,
       retryDelay: RETRY_DELAY, onDeath: () => this.lose(),
     });
     this.enemies = new EnemyView(this);
@@ -84,7 +98,10 @@ export class RunScene extends StepScene {
     clearArena(this.run, this.combat.player.hearts);
     this.combat.field.bullets.clear();
     this.combat.field.areas.length = 0;
-    this.overlay.doors(this.run);
+    const checkpoint = reachCheckpoint(session.save, this.run);
+    // Kept at once, so it survives closing the page mid-run.
+    if (checkpoint) session.store();
+    this.overlay.doors(this.run, checkpoint);
   }
 
   private lose(): void {
@@ -95,15 +112,21 @@ export class RunScene extends StepScene {
   private finish(): void {
     applyRun(session.save, this.run);
     session.store();
-    const boss = session.save.reached.includes(this.run.map) ? ['START AT BOSS'] : [];
-    this.overlay.results(this.run, ['BACK TO TOWN', 'NEW RUN', ...boss]);
+    const { map } = this.run;
+    const from = session.save.checkpoints[map];
+    this.options = [
+      ...(from ? [{ label: `RETRY FROM ARENA ${from + 1}`, act: () => { this.scene.restart({ checkpoint: true } satisfies RunParams); } }] : []),
+      { label: 'BACK TO TOWN', act: () => { this.scene.start('town', {}); } },
+      { label: 'NEW RUN', act: () => { this.scene.restart({}); } },
+      ...(session.save.reached.includes(map)
+        ? [{ label: 'START AT BOSS', act: () => { this.scene.start('boss', { id: map } satisfies BossParams); } }] : []),
+    ];
+    this.overlay.results(this.run, this.options.map((o) => o.label));
   }
 
   private choose(index: number): void {
     if (this.run.stage === 'over') {
-      if (index === 0) this.scene.start('town', {});
-      else if (index === 1) this.scene.restart({});
-      else this.scene.start('boss', { id: this.run.map } satisfies BossParams);
+      this.options[index]?.act();
       return;
     }
     takeDoor(this.run, index);
@@ -122,6 +145,11 @@ export class RunScene extends StepScene {
       `ARENA ${run.arena + 1}/${ARENAS.length}  WAVE ${encounter.wave}/${encounter.waves.length}`
       + `  GOLD ${run.gold}  MAT ${run.materials}`,
     );
+  }
+
+  /** Test key: ends the current wave. */
+  debugWave(): void {
+    if (!this.overlay.open) this.encounter.killWave();
   }
 
   /** Debug only: ends the current arena. */

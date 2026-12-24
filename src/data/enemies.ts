@@ -27,8 +27,13 @@ export type ChargerDef = Base & {
   aim: number;
   lock: number;
   rushSpeed: number;
+  /** A rush ends this far past where the player stood, and is never longer than `rushMax`. */
+  overshoot: number;
+  rushMax: number;
   /** Stunned after hitting a wall: the opening. */
   daze: number;
+  /** Catching its breath after a rush that hit nothing: a shorter opening. */
+  skid: number;
 };
 export type ShooterDef = Base & {
   role: 'shooter';
@@ -53,6 +58,8 @@ export type DiggerDef = Base & {
   every: number;
   telegraph: number;
   strikeRadius: number;
+  /** How long a strike stays dangerous. */
+  strikeTime: number;
   /** Time above ground: the opening. */
   surface: number;
 };
@@ -72,7 +79,7 @@ export type Role = EnemyDef['role'];
 
 export const BOAR: ChargerDef = {
   id: 'boar', name: 'BOAR', role: 'charger', radius: 8, health: 140, cost: 2, limit: 2, push: 0.5,
-  walkSpeed: 30, rest: 1.4, aim: 0.8, lock: 0.25, rushSpeed: 210, daze: 1.8,
+  walkSpeed: 48, rest: 1, aim: 0.8, lock: 0.25, rushSpeed: 210, overshoot: 36, rushMax: 170, daze: 1.8, skid: 0.9,
 };
 
 export const SPROUT: ShooterDef = {
@@ -93,7 +100,7 @@ export const CROW: HealerDef = {
 
 export const MOLE: DiggerDef = {
   id: 'mole', name: 'MOLE', role: 'digger', radius: 8, health: 110, cost: 3, limit: 1, push: 0.5,
-  speed: 45, rest: 1.2, strikes: 3, every: 0.6, telegraph: 0.75, strikeRadius: 18, surface: 2.2,
+  speed: 45, rest: 1.2, strikes: 3, every: 0.6, telegraph: 0.75, strikeRadius: 20, strikeTime: 0.35, surface: 2.2,
 };
 
 export const ENEMIES = { boar: BOAR, sprout: SPROUT, crow: CROW, mole: MOLE } satisfies Record<string, EnemyDef>;

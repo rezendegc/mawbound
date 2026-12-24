@@ -25,6 +25,9 @@ export const RUN = {
   } satisfies Record<DoorType, { enabled: boolean; label: string; share?: number; amount?: number }>,
 };
 
+/** A checkpoint follows every this many arenas, except the last one: the boss gate does that job. */
+export const CHECKPOINT_EVERY = 3;
+
 export const WAVES = {
   /** Most enemies at once. */
   cap: 5,

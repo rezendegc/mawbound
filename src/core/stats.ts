@@ -1,4 +1,4 @@
-import { AFFIX_MAX, MAX_HEARTS, type AffixStat, type Item } from '../data/equipment';
+import { AFFIX_MAX, AFFIX_TOTAL, MAX_BOSS_HEARTS, MAX_HEARTS, type AffixStat, type Item } from '../data/equipment';
 import { PLAYER } from '../data/player';
 import { SCALING } from '../data/progression';
 import { TALENTS } from '../data/talents';
@@ -21,9 +21,6 @@ export interface Stats {
 
 export const EMPTY_KIT: Kit = { upgrades: {}, equipment: [], talents: [] };
 
-/** Base DPS of a weapon of this tier, before upgrades. */
-export const tierDps = (tier: number): number => PLAYER.baseDps * SCALING.tierGrowth ** (tier - 1);
-
 /** The DPS boss health assumes on a map: the starting dagger's, grown per map. */
 export const expectedDps = (map: number): number =>
   PLAYER.baseDps * DAGGER.dpsFactor * SCALING.mapGrowth ** (map - 1);
@@ -35,17 +32,16 @@ export function finalStats(kit: Kit): Stats {
     return Math.min(def.max, Math.max(0, kit.upgrades[id] ?? 0)) * def.step;
   };
   const affix = (stat: AffixStat): number =>
-    kit.equipment.reduce((sum, item) => sum + item.affixes
+    Math.min(AFFIX_TOTAL[stat], kit.equipment.reduce((sum, item) => sum + item.affixes
       .filter((a) => a.stat === stat)
-      .reduce((s, a) => s + Math.min(a.value, AFFIX_MAX[stat]), 0), 0);
+      .reduce((s, a) => s + Math.min(a.value, AFFIX_MAX[stat]), 0), 0));
   const talentDps = TALENTS.reduce((sum, t) => sum + (kit.talents.includes(t.id) ? t.dps ?? 0 : 0), 0);
-  const tier = kit.equipment.find((i) => i.slot === 'weapon')?.tier ?? 1;
   const armor = Math.min(1, kit.equipment.find((i) => i.slot === 'armor')?.hearts ?? 0);
   const { dash } = PLAYER;
   return {
     player: {
       ...PLAYER,
-      baseDps: tierDps(tier) * (1 + up('might')) * (1 + affix('damage')) * (1 + talentDps),
+      baseDps: PLAYER.baseDps * (1 + up('might')) * (1 + affix('damage')) * (1 + talentDps),
       attackSpeed: (1 + up('haste')) * (1 + affix('attackSpeed')),
       moveSpeed: (PLAYER.moveSpeed + up('swiftness')) * (1 + affix('moveSpeed')),
       hearts: Math.min(MAX_HEARTS, PLAYER.hearts + up('vitality') + armor),
@@ -58,4 +54,10 @@ export function finalStats(kit: Kit): Stats {
     focusGain: (1 + up('focus')) * (1 + affix('focusGain')),
     goldGain: (1 + up('fortune')) * (1 + affix('goldGain')),
   };
+}
+
+/** Stats for a boss fight: one extra heart counts, the rest only help on the way there. */
+export function bossStats(kit: Kit): Stats {
+  const stats = finalStats(kit);
+  return { ...stats, player: { ...stats.player, hearts: Math.min(MAX_BOSS_HEARTS, stats.player.hearts) } };
 }

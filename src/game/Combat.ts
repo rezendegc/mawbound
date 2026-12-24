@@ -12,6 +12,7 @@ import { IMPACT } from '../data/impact';
 import { PALETTE } from '../data/palette';
 import { PLAYER } from '../data/player';
 import { WEAPONS } from '../data/weapons';
+import type { MeleeWeaponDef } from '../data/types';
 import { Hud } from '../ui/Hud';
 import { AreaView } from './AreaView';
 import { BulletView } from './BulletView';
@@ -46,6 +47,8 @@ export interface CombatOptions {
   seed: number;
   /** The player's kit. Without it: the base player, with Dash. */
   stats?: Stats;
+  /** What E swaps between. Without it: every weapon. */
+  weapons?: readonly MeleeWeaponDef[];
   hint: string;
   /** Seconds between dying and the next try. */
   retryDelay: number;
@@ -83,7 +86,7 @@ export class Combat {
     drawRoom(scene, options.room);
     this.focus = new Focus(FOCUS, this.stats.focusGain);
     this.field = new Field(FIELD, FOCUS, PLAYER.hitboxRadius, options.room);
-    this.areaView = new AreaView(scene, options.room);
+    this.areaView = new AreaView(scene, options.room, () => this.sfx.stomp());
     this.view = new PlayerView(scene);
     this.bulletView = new BulletView(scene, FIELD.maxBullets);
     this.fx = new Effects(scene, new Rng(options.seed));
@@ -107,7 +110,10 @@ export class Combat {
         if (this.paused) this.setPaused(false);
         else free(() => this.player.pressAttack())();
       },
-      swap: free(() => this.player.equip(WEAPONS[(WEAPONS.indexOf(this.player.weapon) + 1) % WEAPONS.length]!)),
+      swap: free(() => {
+        const own = options.weapons ?? WEAPONS;
+        if (own.length > 1) this.player.equip(own[(own.indexOf(this.player.weapon) + 1) % own.length]!);
+      }),
       burst: free(() => this.burst()),
       pause: () => this.setPaused(!this.paused),
       step: (key) => { if (!this.paused) this.pieces?.press(key); },

@@ -41,19 +41,19 @@ export const OLD_THRESHER: BossDef = {
         { do: 'open', time: 1.2 },
       ],
       loop: [
-        { do: 'wave', width: 80, speed: 85, telegraph: 0.8, repeat: 3, every: 1.1 },
-        { do: 'open', time: 1.6 },
+        { do: 'wave', width: 80, speed: 85, telegraph: 0.8, repeat: 4, every: 0.95 },
+        { do: 'open', time: 1.1 },
         { do: 'tide', gaps: 2, gapSize: 46, speed: 75, thickness: 14, telegraph: 0.9 },
-        { do: 'open', time: 1.6 },
+        { do: 'open', time: 1.1 },
         { do: 'together', tracks: [
-          [{ do: 'tide', gaps: 2, gapSize: 50, speed: 70, thickness: 14, telegraph: 1, repeat: 2, every: 3.4 }],
+          [{ do: 'tide', gaps: 2, gapSize: 50, speed: 70, thickness: 14, telegraph: 1, repeat: 2, every: 3 }],
           [
             { do: 'wait', time: 1.4 },
             { do: 'telegraph', shape: 'cone', time: 0.7, spread: 70 },
-            { do: 'fan', count: 5, spread: 70, speed: 75, repeat: 3, every: 1.4 },
+            { do: 'fan', count: 5, spread: 70, speed: 75, repeat: 4, every: 1.15 },
           ],
         ] },
-        { do: 'open', time: 2.4 },
+        { do: 'open', time: 1.9 },
       ],
     },
     {

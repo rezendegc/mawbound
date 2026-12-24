@@ -4,12 +4,12 @@ Starting values, to be tuned with `npm run sim` (see Targets).
 
 ## Skill first
 The game is hard, and the player gets better more than the character does. These limits are fixed; tune everything else around them.
-1. A player with only the starting dagger and Dash can beat every boss. It just takes longer, at most 3x as long.
-2. The expected kit for a map raises an average player's win chance by **at most 15 points** over an empty kit.
+1. A player with only the starting dagger and Dash can beat every boss. It just takes longer, at most 1.25x as long.
+2. No kit, not even the best one, raises win chance against a boss by more than **40 points** over an empty kit, at any skill level. A normal kit is worth **20-33 points from map 4 on**, and little before that. That means at most **+30% damage from everything together**, plus one heart. A test enforces it.
 3. Power buys **shorter fights and new options**, not permission to stop dodging. No upgrade, item or talent gives damage reduction, regeneration in fights, or permanent invulnerability.
-4. The best possible kit never gives more than 7 hearts.
+4. **Only one extra heart counts against a boss** (5 in total). The rest (up to 7) only count in the arenas. That one heart alone is worth about 19 points, so it is the biggest single upgrade.
 
-Expected DPS grows about 1.18x per map: 1.10x from item tier (tier = map number, base `20 x 1.10^(tier-1)`, so the starting dagger does 32 DPS) and 1.07x from upgrades, forging and affixes together.
+The damage is split: Might 15%, Haste 6%, damage affixes 2%, attack speed affixes 2%, talents 2%. Item tier and forging never add damage. Expected DPS grows about 1.027x per map from the dagger's 32.
 
 ## Training yard (gold)
 Cost of the next level: `base x growth^level`.
@@ -17,19 +17,19 @@ Cost of the next level: `base x growth^level`.
 | Upgrade | Per level | Max | Base | Growth |
 |---|---|---|---|---|
 | Dash (unlock) | - | 1 | 30 | - |
-| Might | +2% damage | 15 | 40 | 1.25 |
-| Haste | +1% attack speed | 10 | 60 | 1.30 |
-| Swiftness | +2 px/s move speed | 10 | 50 | 1.35 |
-| Dash recovery | -0.06 s cooldown | 10 | 60 | 1.35 |
-| Extra dash | +1 charge | 1 | 2500 | - |
-| Vitality | +1 heart | 2 | 500 | 4.00 |
-| Focus | +3% Focus gained | 10 | 80 | 1.30 |
-| Fortune | +4% gold | 10 | 70 | 1.30 |
+| Might | +3% damage | 5 | 50 | 2.00 |
+| Haste | +2% attack speed | 3 | 80 | 2.50 |
+| Swiftness | +2 px/s move speed | 10 | 50 | 1.50 |
+| Dash recovery | -0.05 s cooldown | 10 | 60 | 1.50 |
+| Extra dash | +1 charge | 1 | 4000 | - |
+| Vitality | +1 heart; only one extra counts against bosses | 2 | 300 | 4.00 |
+| Focus | +3% Focus gained | 10 | 80 | 1.50 |
+| Fortune | +4% gold | 10 | 70 | 1.45 |
 
-**XP:** 10 per arena cleared and 50 per boss win, x1.2 per map; level n costs `40 + 10n`. Kept on death; a lost gate fight gives a little for the health removed. **XP levels** give one talent point each, up to level 30. Three branches of 10: *Edge* (close range), *Drift* (dash and graze), *Arcana* (spells and range). Free respec. Talents change *how* you play; all of them together add at most 5% DPS.
+**XP:** 10 per arena cleared and 50 per boss win, x1.2 per map; level n costs `40 + 10n`. Kept on death; a lost gate fight gives a little for the health removed. **XP levels** give one talent point each, up to level 30. Three branches of 10: *Edge* (close range), *Drift* (dash and graze), *Arcana* (spells and range). Free respec. Talents change *how* you play; all of them together add at most 2% DPS.
 
 ## Equipment
-Five slots: weapon, armor, boots, charm, relic. Items are mostly about style: a new way to use a dash, a graze or a Burst. Affix values are small (2-4% each), and armor gives at most 1 heart.
+Five slots: weapon, armor, boots, charm, relic. Items are mostly about style: a new way to use a dash, a graze or a Burst. Affixes are small and capped in total across everything worn: damage 2%, attack speed 2%, move speed 4%, Focus 10%, gold 20%. A higher tier unlocks new effects, not bigger numbers. Armor gives at most 1 heart, under the same boss limit. Unique effects must not add steady damage either.
 
 | Rarity | Chance | Affixes |
 |---|---|---|
@@ -67,8 +67,8 @@ Door rewards come on top, paid when the door is taken: gold adds 10% of a full c
 After beating a boss, its map gets Depth 1-10. Each level: +5% enemy health, +15% gold, better box odds, and one modifier (an extra arm on spirals, faster songs, shorter openings, no hearts, and so on). Difficulty comes from the modifiers. It is optional and never required for the story.
 
 ## Targets for the simulator
-Model learning, not only stats. Win chance against a boss starts near 5% and climbs with each attempt; the kit moves it by at most 15 points (rule 2 above).
+Model learning, not only stats. Players take fewer hits with each attempt, and a kit only makes the fight shorter. The first attempt wins about 5% of the time against boss 1 and about 1% against Vael.
 - Attempts per boss match the table in `maps.md`, for about 8-12 hours to the ending.
 - Something affordable after at least 80% of sessions of 3 attempts.
-- About half of the Training yard is bought by the ending.
+- About half of the Training yard, by gold cost, is bought by the ending.
 - With an empty kit, attempts needed go up by no more than half.

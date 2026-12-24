@@ -9,6 +9,7 @@ export const PALETTE = {
   h: 0x6b3f2a, // hair
   b: 0x3b6ea5, // cloak
   B: 0x28507d, // cloak shade
+  l: 0x6fa3d8, // cloak light
   c: 0x5ee7f2, // player effects
   t: 0xc9a25e, // straw
   T: 0x8f6d3b, // straw shade

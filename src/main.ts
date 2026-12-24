@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import { HEIGHT, WIDTH } from './game/config';
+import { installCheats } from './game/cheats';
 import { installDebugHook } from './game/debug';
 import { useIntegerScaling } from './game/scale';
 import { ArenaScene } from './game/scenes/ArenaScene';
@@ -28,4 +29,7 @@ const game = new Phaser.Game({
 });
 
 useIntegerScaling(game);
-if (import.meta.env.DEV) installDebugHook(game);
+if (import.meta.env.DEV) {
+  installDebugHook(game);
+  installCheats(game);
+}

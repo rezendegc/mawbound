@@ -35,7 +35,7 @@ When the Maw reaches a site (`story.md`, Maw stages) it becomes **frayed**:
 A lost helper appears behind a "caged helper" door on the next run. Freeing them brings them back with a second, stronger trait. Helpers **never die** and wait as long as needed. So the choice is safe and slow, or richer with a rescue to do.
 
 ## Forging
-Each + gives +1.5% to the item's main stat. It never fails and never breaks. Cost rises with tier and level; +7 and above needs essence. Moving an item's level to another of the same slot costs 20% of the materials.
+Each + improves what makes the item special (range, duration or size of its effect), never its damage. It never fails and never breaks. Cost rises with tier and level; +7 and above needs essence. Moving an item's level to another of the same slot costs 20% of the materials.
 
 ## Finale
 Before the last fight, assign helpers to **Stand with you**. Each gives one assist in Vael's third phase, by job: a woodcutter blocks a volley, a miner breaks a wall, a herbalist drops a heart, a scholar slows bullets for 3 s. Vael can be beaten with none.

@@ -1,16 +1,14 @@
 /** Numbers shared by stats, the simulator and boss health. See docs/design/progression.md. */
 export const SCALING = {
-  /** Damage growth per item tier (tier = map number). */
-  tierGrowth: 1.1,
-  /** Expected damage growth per map: what boss health assumes. */
-  mapGrowth: 1.18,
+  /** Expected damage growth per map: what boss health assumes. Small on purpose: see "Skill first". */
+  mapGrowth: 1.027,
   /** Share of a fight spent attacking. */
   uptime: 0.5,
 };
 
 /** Per boss, map 1 first: target fight seconds, and the typical number of attempts to win. */
 export const BOSS_TARGETS: readonly { seconds: number; attempts: readonly [number, number] }[] = [
-  { seconds: 75, attempts: [3, 6] },
+  { seconds: 90, attempts: [3, 6] },
   { seconds: 90, attempts: [5, 8] },
   { seconds: 105, attempts: [8, 12] },
   { seconds: 120, attempts: [10, 15] },

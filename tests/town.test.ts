@@ -72,7 +72,7 @@ describe('training yard', () => {
     const rows = yardRows(newSave());
     expect(rows.map((r) => r.id)).toEqual(UPGRADES.map((u) => u.id));
     expect(rows[0]).toMatchObject({ id: 'dash', cost: 30, status: 'dear', change: 'DASH NO -> YES' });
-    expect(rows.find((r) => r.id === 'might')!.change).toBe('DPS 32 -> 32.64');
+    expect(rows.find((r) => r.id === 'might')!.change).toBe('DPS 32 -> 32.96');
     expect(rows.find((r) => r.id === 'extraDash')!.status).toBe('needsDash');
     expect(rows.find((r) => r.id === 'extraDash')!.change).toBe('DASHES 1 -> 2');
   });

@@ -5,6 +5,8 @@ Names in `code` are defined in `mechanics.md`.
 ## Shape of a run
 Five short arenas (about 3 minutes), then the boss. After each arena, pick one of two doors with the reward shown: gold, material, heart, event, or caged helper.
 
+**Checkpoints:** one after every third arena, never after the last (5 arenas: after 3; 9 arenas: after 3 and 6). Clearing it is enough; from then on a run can start at the next arena, with full hearts. Skipped arenas pay nothing.
+
 **Boss gate:** once you have *reached* a boss, you can start at its door from then on, and retry straight from the defeat screen. Learning a hard boss must never mean replaying the arenas. Clearing arenas is still the way to earn gold, materials and hearts.
 
 **On death:** keep all gold and XP, keep half the materials gathered. Boss boxes only come from a win.
@@ -71,14 +73,12 @@ Three phases unless noted, starting at 100%, 65% and 30% health. Changing phase 
 - P4, Hollow: no gimmicks, no set pieces. Three patterns, very dense, that you can only beat by dodging well.
 
 ## Boss health
-`expected DPS x 0.5 uptime x target seconds`. Expected DPS is `32 x 1.18^(map-1)` (the table below was written for `10 x`). Numbers on screen are shown multiplied by 10.
-
-In the code, expected DPS on map 1 is the starting dagger's: `baseDps 20 x 1.6 = 32`. So real health is 3.2x the table (boss 1: 1,200), computed from the target seconds by `bossHealth`.
+`expected DPS x 0.5 uptime x target seconds`. Expected DPS is `32 x 1.027^(map-1)`: the starting dagger, plus the little a normal kit adds. Computed by `bossHealth`.
 
 | Boss | 1 | 2 | 3 | 4 | 5 | 6 | Vael |
 |---|---|---|---|---|---|---|---|
-| Target seconds | 75 | 90 | 105 | 120 | 135 | 150 | 240 |
-| Health | 375 | 530 | 730 | 985 | 1,310 | 1,715 | 3,240 |
+| Target seconds | 90 | 90 | 105 | 120 | 135 | 150 | 240 |
+| Health | 1,440 | 1,479 | 1,772 | 2,080 | 2,403 | 2,742 | 4,506 |
 | Attempts to win, typical | 3-6 | 5-8 | 8-12 | 10-15 | 10-15 | 15-20 | 20-30 |
 
 Prologue Vael ends at 40% of the finale health and every hit costs 2 hearts. Target: under 5% of first-time players win.

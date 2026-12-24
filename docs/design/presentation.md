@@ -3,12 +3,13 @@
 ## Art
 - One 32-color palette for the whole game, in `src/data/palette.ts`. Backgrounds stay dark and low-saturation so bullets stand out.
 - Sizes: player 16x24, enemies 16-32, bosses 48-96, bullets 6-12, icons 16.
+- The player is a hooded swordsman: pointed blue hood, lit eyes in a shadowed face, gold scarf that trails while walking.
 - Animation: 4-frame walk, 2-frame idle, 3-frame attack. Sell impact with effects, not frame count.
 - **Stage 1, placeholders:** `scripts/make-sprites.mjs` turns text grids plus the palette into PNG atlases. Good enough until the game is fun.
 - **Stage 2, real art:** swap atlases with the same names and sizes. Use a CC0 pack, a commissioned artist, or your own work. Record source and license in `docs/CREDITS.md`.
 
 ## Impact
-Hit stop 40 ms (80 ms on Heavy), 2 px shake, white flash, damage numbers, knockback on small enemies. When the player is hit: 120 ms freeze, red edge flash, nearby bullets cleared within 32 px.
+Hit stop 40 ms (80 ms on Heavy), white flash, damage numbers, knockback on small enemies. No screen shake on ordinary hits; 1 px on Burst and big boss moments, 2 px when the player is hit, fading out in 0.12 s. When the player is hit: 120 ms freeze, red edge flash, nearby bullets cleared within 32 px.
 
 ## Audio
 Sound effects are generated in code at first. Priority order: dash, graze tick, hit, player hurt, telegraph, Burst, box opening. One music track per map in 2 layers, with the second added in boss fights. Rhythm sections need a track with a fixed tempo and a clear beat; the chart is written to it. Graze ticks rise in pitch with a streak.

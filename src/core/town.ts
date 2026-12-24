@@ -16,6 +16,7 @@ export interface Building extends Bounds {
   id: PlaceId;
   name: string;
   open: boolean;
+  opensAfter?: number;
   /** The keeper has moved to a tent. */
   tent: boolean;
 }
@@ -23,7 +24,7 @@ export interface Building extends Bounds {
 const building = (p: PlaceDef, stage: number): Building => {
   const moved = p.tent !== undefined && p.swallowedAt !== undefined && stage >= p.swallowedAt;
   const box = moved ? { ...p.tent!, ...TENT } : { x: p.x, y: p.y, width: p.width, height: p.height };
-  return { id: p.id, name: p.name, open: p.open, tent: moved, ...box };
+  return { id: p.id, name: p.name, open: p.open, opensAfter: p.opensAfter, tent: moved, ...box };
 };
 
 /** Every place at this stage. Services are never lost. */

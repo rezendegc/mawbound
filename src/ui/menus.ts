@@ -1,8 +1,9 @@
 /** What each panel says and does. */
-import { buy } from '../core/economy';
+import { buy, buyWeapon } from '../core/economy';
 import { yardRows } from '../core/shop';
 import { mawStage } from '../core/town';
 import { KING_LINES, MAPS } from '../data/town';
+import { WEAPON_PRICES, WEAPONS } from '../data/weapons';
 import type { UpgradeId } from '../data/upgrades';
 import { session } from '../game/session';
 import type { Panel, PanelRow, PanelView } from './Panel';
@@ -10,6 +11,7 @@ import type { Panel, PanelRow, PanelView } from './Panel';
 export interface MenuContext {
   panel: Panel;
   startRun(map: number): void;
+  startAtCheckpoint(map: number): void;
   startAtBoss(map: number): void;
   exportSave(): void;
   importSave(): void;
@@ -41,14 +43,37 @@ function buyUpgrade(id: UpgradeId): void {
   if (buy(session.save, id)) session.store();
 }
 
+export const merchantView = ({ panel }: MenuContext) => (): PanelView => {
+  const { save } = session;
+  const rows: PanelRow[] = WEAPONS.filter((w) => w.id in WEAPON_PRICES).map((w) => {
+    const owned = save.weapons.includes(w.id);
+    const price = WEAPON_PRICES[w.id]!;
+    return {
+      label: w.name, right: owned ? 'OWNED' : `${price} G`, dim: owned || save.gold < price,
+      note: owned ? 'SWAP WITH E DURING A RUN' : 'LONGER REACH, HITS SEVERAL ENEMIES',
+      act: () => { if (buyWeapon(save, w.id)) session.store(); },
+    };
+  });
+  return { title: 'MERCHANT', lines: [`GOLD: ${save.gold}`], rows: [...rows, closeRow(panel)], back: () => panel.close() };
+};
+
 export const mapView = (context: MenuContext) => (): PanelView => {
   const { panel } = context;
   const rows: PanelRow[] = MAPS.flatMap((map): PanelRow[] => {
-    if (!map.built) return [{ label: `${map.id}. ${map.name}`, right: 'SEALED', dim: true }];
+    const { beaten, checkpoints, reached } = session.save;
+    if (!map.built) {
+      // Beating the boss before it would open this map, so say why it does not.
+      const open = beaten.includes(map.id - 1);
+      return [{ label: `${map.id}. ${map.name}`, right: open ? 'NOT BUILT YET' : 'SEALED', dim: true }];
+    }
+    const from = checkpoints[map.id];
     const enter = { label: `${map.id}. ${map.name}`, right: 'ENTER', act: () => context.startRun(map.id) };
-    return session.save.reached.includes(map.id)
-      ? [enter, { label: `${map.id}. ${map.name}`, right: 'START AT BOSS', act: () => context.startAtBoss(map.id) }]
-      : [enter];
+    return [
+      enter,
+      ...(from ? [{ label: `${map.id}. ${map.name}`, right: `START AT ARENA ${from + 1}`, act: () => context.startAtCheckpoint(map.id) }] : []),
+      ...(reached.includes(map.id)
+        ? [{ label: `${map.id}. ${map.name}`, right: 'START AT BOSS', act: () => context.startAtBoss(map.id) }] : []),
+    ];
   });
   return { title: 'THE MAW', rows: [...rows, closeRow(panel)], back: () => panel.close() };
 };
@@ -72,5 +97,5 @@ export const keepView = (context: MenuContext) => (): PanelView => {
   };
 };
 
-export const closedView = (panel: Panel, name: string) => (): PanelView =>
-  ({ title: name, lines: ['CLOSED. THE DOOR DOES NOT OPEN YET.'], rows: [closeRow(panel)], back: () => panel.close() });
+export const closedView = (panel: Panel, name: string, opensAfter: number) => (): PanelView =>
+  ({ title: name, lines: ['THIS PLACE IS NOT BUILT YET.', `IN THE FULL GAME IT OPENS AFTER BOSS ${opensAfter}.`], rows: [closeRow(panel)], back: () => panel.close() });

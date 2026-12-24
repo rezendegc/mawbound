@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { beatBoss, clearArena, die, gateRun, newRun, takeDoor, type RunState } from '../src/core/run';
+import { reachCheckpoint } from '../src/core/economy';
+import { beatBoss, checkpointRun, clearArena, die, gateRun, isCheckpoint, newRun, takeDoor, type RunState } from '../src/core/run';
+import { migrate, newSave } from '../src/core/save';
 import { planArena } from '../src/core/waves';
 import { ENEMIES, type EnemyId } from '../src/data/enemies';
 import { LAYOUTS, SPAWNS } from '../src/data/meadow';
@@ -68,6 +70,44 @@ describe('payouts', () => {
       takeDoor(run, 0);
       expect(run.hearts).toBe(after);
     }
+  });
+});
+
+describe('checkpoints', () => {
+  it('sit in the middle of a short map, and more often in a long one', () => {
+    const at = (arenas: number) => Array.from({ length: arenas }, (_, i) => i + 1).filter((n) => isCheckpoint(n, arenas));
+    expect(at(5)).toEqual([3]);
+    expect(at(9)).toEqual([3, 6]);
+    expect(at(12)).toEqual([3, 6, 9]);
+  });
+
+  it('open once arena 3 is cleared, and are kept', () => {
+    const save = newSave();
+    const run = newRun(5, 4);
+    const opened: number[] = [];
+    while (run.stage === 'arena') {
+      clearArena(run, 4);
+      if (reachCheckpoint(save, run)) opened.push(run.arena + 1);
+      takeDoor(run, 0);
+    }
+    expect(opened).toEqual([3]);
+    expect(save.checkpoints).toEqual({ 1: 3 });
+    expect(migrate(JSON.parse(JSON.stringify(save))).checkpoints).toEqual({ 1: 3 });
+  });
+
+  it('start at arena 4 with full hearts, lead to the boss and pay only for what is played', () => {
+    const run = checkpointRun(5, 4, 3);
+    expect(run).toMatchObject({ arena: 3, hearts: 4, stage: 'arena' });
+    const doors = playThrough(run);
+    expect(doors).toHaveLength(2);
+    expect(doors.at(-1)).toBe('boss');
+    expect(run.cleared).toBe(2);
+    expect(run.gold).toBe(15 * 2 + 25 + 10 * countGoldDoors(doors));
+  });
+
+  it('are given to older saves that had reached the boss', () => {
+    expect(migrate({ version: 2, reached: [1] }).checkpoints).toEqual({ 1: 3 });
+    expect(migrate({ version: 2, reached: [] }).checkpoints).toEqual({});
   });
 });
 

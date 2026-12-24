@@ -64,6 +64,12 @@ export class Encounter implements FieldActor {
     return gap;
   }
 
+  /** Debug: ends the wave, and the next one starts as usual. */
+  killWave(): void {
+    for (const e of this.enemies) e.health = 0;
+    this.gap = 0;
+  }
+
   /** Debug: ends the arena at once. */
   killAll(): void {
     this.wave = this.waves.length;

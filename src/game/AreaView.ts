@@ -12,6 +12,8 @@ const BODIES = new Set(['wave', 'tide', 'surge', 'boulder', 'sweep']);
 /** px between two white stripes. */
 const STRIPE = 8;
 const FAR = 600;
+/** Floor attacks that burst out of the ground. */
+const CLAWS = new Set(['footfall', 'eruption']);
 
 /** Draws ground and big attacks, and the attacker's own telegraph. */
 export class AreaView {
@@ -19,9 +21,13 @@ export class AreaView {
   private readonly body: Graphics;
   private readonly room: Bounds;
   private readonly shape = makeShape('circle', 0, 0);
+  private readonly struck = new WeakSet<Area>();
+  private readonly onStrike: () => void;
 
-  constructor(scene: Phaser.Scene, room: Bounds) {
+  /** `onStrike` is called once when a ground attack bursts out. */
+  constructor(scene: Phaser.Scene, room: Bounds, onStrike: () => void = () => {}) {
     this.room = room;
+    this.onStrike = onStrike;
     this.floor = scene.add.graphics().setDepth(1);
     this.body = scene.add.graphics().setDepth(30);
   }
@@ -65,8 +71,27 @@ export class AreaView {
     g.fillStyle(body ? PALETTE.o : PALETTE.r, a.name === 'crack' || a.close ? 0.65 : 0.9);
     this.fill(g, s, 1);
     if (a.striped) this.stripes(g, s, 1);
+    if (CLAWS.has(a.name)) this.claws(a, s);
     g.lineStyle(1, body ? PALETTE.W : PALETTE.r);
     this.outline(g, s);
+  }
+
+  /** Spikes that shoot up and sink back, so a strike cannot be missed. */
+  private claws(a: Area, s: Shape): void {
+    if (!this.struck.has(a)) {
+      this.struck.add(a);
+      this.onStrike();
+    }
+    const t = Math.min(1, (a.age - a.telegraph) / a.active);
+    const up = 22 * Math.sin(Math.PI * Math.min(1, 0.25 + t * 0.75));
+    for (let i = 0; i < 7; i++) {
+      const angle = (i / 6) * Math.PI * 2;
+      const r = i === 6 ? 0 : s.r * 0.62;
+      const x = s.x + Math.cos(angle) * r;
+      const y = s.y + Math.sin(angle) * r * 0.8 + 4;
+      this.body.fillStyle(PALETTE.o).fillTriangle(x - 4, y, x + 4, y, x, y - up);
+      this.body.lineStyle(1, PALETTE.W).lineBetween(x - 4, y, x, y - up).lineBetween(x + 4, y, x, y - up);
+    }
   }
 
   /** Thin lines along the edges of the path the attack is about to take. */

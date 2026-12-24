@@ -1,7 +1,9 @@
 import { XP } from '../data/progression';
 import { TALENTS } from '../data/talents';
 import { UPGRADES, type UpgradeId } from '../data/upgrades';
-import type { RunState } from './run';
+import type { MeleeWeaponDef } from '../data/types';
+import { WEAPON_PRICES, WEAPONS } from '../data/weapons';
+import { isCheckpoint, type RunState } from './run';
 import type { SaveData } from './save';
 
 const def = (id: UpgradeId) => UPGRADES.find((u) => u.id === id)!;
@@ -19,6 +21,17 @@ export function buy(save: SaveData, id: UpgradeId): boolean {
   if (save.gold < cost) return false;
   save.gold -= cost;
   save.upgrades[id] = level + 1;
+  return true;
+}
+
+export const ownedWeapons = (save: SaveData): MeleeWeaponDef[] => WEAPONS.filter((w) => save.weapons.includes(w.id));
+
+/** Returns false, changing nothing, if it is owned, not for sale or too dear. */
+export function buyWeapon(save: SaveData, id: string): boolean {
+  const price = WEAPON_PRICES[id];
+  if (price === undefined || save.weapons.includes(id) || save.gold < price) return false;
+  save.gold -= price;
+  save.weapons.push(id);
   return true;
 }
 
@@ -41,6 +54,14 @@ export function learn(save: SaveData, id: string): boolean {
 export const respec = (save: SaveData): void => {
   save.talents = [];
 };
+
+/** Keeps the furthest checkpoint. Call when an arena is cleared; returns true if this opened a new one. */
+export function reachCheckpoint(save: SaveData, run: RunState): boolean {
+  const passed = run.arena + 1;
+  if (!isCheckpoint(passed) || passed <= (save.checkpoints[run.map] ?? 0)) return false;
+  save.checkpoints[run.map] = passed;
+  return true;
+}
 
 /** Call once, when a run is over. */
 export function applyRun(save: SaveData, run: RunState): void {

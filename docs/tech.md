@@ -68,4 +68,12 @@ window.__game.god(true)
 window.__game.maw(5)               // town with the Maw at stage 1-7; the save is not changed
 window.__game.step(seconds)        // advance the simulation deterministically
 ```
+Test keys, also development only (`src/game/cheats.ts`):
+
+| Where | Keys |
+|---|---|
+| Run | N ends the wave, M ends the arena or takes the first door |
+| Boss | N or M ends the phase |
+| Town | 1-7 shows that Maw stage (not saved), O opens the checkpoint and boss gate of every built map, G gives 1,000 gold (both saved) |
+
 Use this to verify work instead of playing through the game with screenshots.

@@ -7,7 +7,7 @@ import { HEIGHT, WIDTH } from './config';
 
 /** Seconds before a screen takes input, so a swing does not pick a door. */
 const ARM = 0.6;
-const BOX = { width: 110, height: 60, gap: 24, y: 110 };
+const BOX = { width: 110, height: 60, gap: 24, tightGap: 6, y: 110 };
 
 /** The door choice and the results screen. */
 export class RunOverlay {
@@ -29,6 +29,7 @@ export class RunOverlay {
     keyboard.on('keydown-ONE', () => this.pick(0));
     keyboard.on('keydown-TWO', () => this.pick(1));
     keyboard.on('keydown-THREE', () => this.pick(2));
+    keyboard.on('keydown-FOUR', () => this.pick(3));
     scene.input.gamepad?.on('down', (_: unknown, button: { index: number }) => {
       if (button.index === 14) this.select(this.selected - 1);
       if (button.index === 15) this.select(this.selected + 1);
@@ -44,9 +45,10 @@ export class RunOverlay {
     this.wait = Math.max(0, this.wait - dt);
   }
 
-  doors(run: RunState): void {
+  doors(run: RunState, checkpoint: boolean): void {
     const labels = run.doors.map((d) => (d === 'boss' ? 'BOSS' : RUN.doors[d].label));
-    this.show(`ARENA ${run.cleared} CLEARED`, ['CHOOSE A DOOR'], labels);
+    const lines = checkpoint ? ['CHECKPOINT REACHED: YOU CAN START FROM HERE NOW', 'CHOOSE A DOOR'] : ['CHOOSE A DOOR'];
+    this.show(`ARENA ${run.arena + 1} CLEARED`, lines, labels);
   }
 
   results(run: RunState, options: string[]): void {
@@ -97,8 +99,9 @@ export class RunOverlay {
   }
 
   private boxX(i: number): number {
-    const all = this.count * BOX.width + (this.count - 1) * BOX.gap;
-    return (WIDTH - all) / 2 + i * (BOX.width + BOX.gap);
+    const gap = this.count > 3 ? BOX.tightGap : BOX.gap;
+    const all = this.count * BOX.width + (this.count - 1) * gap;
+    return (WIDTH - all) / 2 + i * (BOX.width + gap);
   }
 
   private select(index: number): void {

@@ -112,7 +112,7 @@ export class BossView implements BossTarget {
     while (fight.time > this.blasts * BLAST_EVERY && fight.time < BOSS.defeat - 0.4) {
       const angle = this.blasts++ * 2.4;
       fx.spark(fight.x + Math.cos(angle) * 14, fight.y + Math.sin(angle) * 16, 8);
-      fx.shake(IMPACT.hitShake);
+      fx.shake(IMPACT.bigShake);
       sfx.thud();
     }
     sprite.setAlpha(clamp((BOSS.defeat - fight.time) / 0.8, 0, 1));

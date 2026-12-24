@@ -1,9 +1,11 @@
 import { AFFIX_MAX, MAX_AFFIXES, SLOTS, type Item } from '../data/equipment';
 import { TALENTS } from '../data/talents';
 import { UPGRADES, type UpgradeId } from '../data/upgrades';
+import { DAGGER, WEAPONS } from '../data/weapons';
 import { levelFor } from './economy';
+import { isCheckpoint } from './run';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 3;
 
 export interface SaveData {
   version: number;
@@ -12,6 +14,8 @@ export interface SaveData {
   xp: number;
   upgrades: Partial<Record<UpgradeId, number>>;
   talents: string[];
+  /** Ids of the weapons owned. */
+  weapons: string[];
   /** What is worn. */
   equipment: Item[];
   /** Runs ended. */
@@ -19,11 +23,13 @@ export interface SaveData {
   /** Maps whose boss has been reached (their gate is open), and beaten. */
   reached: number[];
   beaten: number[];
+  /** Furthest checkpoint per map id: how many arenas a run from it skips. */
+  checkpoints: Record<string, number>;
 }
 
 export const newSave = (): SaveData => ({
-  version: SAVE_VERSION, gold: 0, materials: 0, xp: 0, upgrades: {}, talents: [], equipment: [],
-  runs: 0, reached: [], beaten: [],
+  version: SAVE_VERSION, gold: 0, materials: 0, xp: 0, upgrades: {}, talents: [], weapons: [DAGGER.id], equipment: [],
+  runs: 0, reached: [], beaten: [], checkpoints: {},
 });
 
 type Json = Record<string, unknown>;
@@ -31,12 +37,21 @@ type Json = Record<string, unknown>;
 /** `MIGRATIONS[n]` turns a version n save into version n + 1. Version 0 is a save without a number. */
 const MIGRATIONS: readonly ((old: Json) => Json)[] = [
   (old) => ({ ...old, version: 1 }),
+  // Weapons have to be bought now.
+  (old) => ({ ...old, version: 2, weapons: [DAGGER.id] }),
+  // Whoever has reached a boss has passed the checkpoint after arena 3.
+  (old) => ({ ...old, version: 3, checkpoints: Object.fromEntries(maps(old.reached).map((id) => [id, 3])) }),
 ];
 
 const isObject = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 const count = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
 const maps = (v: unknown): number[] => [...new Set(list(v).map(count).filter((n) => n > 0))];
+
+const checkpoints = (v: unknown): Record<string, number> => Object.fromEntries(
+  Object.entries(isObject(v) ? v : {}).filter(([map, at]) => count(Number(map)) > 0 && isCheckpoint(count(at)))
+    .map(([map, at]) => [map, count(at)]),
+);
 
 function items(v: unknown): Item[] {
   const worn = new Map<string, Item>();
@@ -78,7 +93,9 @@ export function migrate(input: unknown): SaveData {
     .slice(0, levelFor(xp));
   return {
     version: SAVE_VERSION, gold: count(data.gold), materials: count(data.materials), xp, upgrades, talents,
+    weapons: WEAPONS.map((w) => w.id).filter((id) => id === DAGGER.id || list(data.weapons).includes(id)),
     equipment: items(data.equipment), runs: count(data.runs), reached: maps(data.reached), beaten: maps(data.beaten),
+    checkpoints: checkpoints(data.checkpoints),
   };
 }
 

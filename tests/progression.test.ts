@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { applyRun, buy, freePoints, learn, levelFor, respec, upgradeCost } from '../src/core/economy';
+import { applyRun, buy, buyWeapon, freePoints, learn, levelFor, ownedWeapons, respec, upgradeCost } from '../src/core/economy';
 import { die, gateRun, newRun, clearArena } from '../src/core/run';
 import { exportSave, importSave, migrate, newSave, SAVE_VERSION } from '../src/core/save';
-import { expectedKit, kitBonus, summary } from '../src/core/sim';
-import { expectedDps, finalStats, tierDps, type Kit } from '../src/core/stats';
+import { expectedKit, kitGain, summary } from '../src/core/sim';
+import { bossStats, expectedDps, finalStats, type Kit } from '../src/core/stats';
 import { AFFIX_MAX, MAX_AFFIXES, MAX_HEARTS, SLOTS, type AffixStat } from '../src/data/equipment';
 import { PLAYER } from '../src/data/player';
 import { BOSS_TARGETS, XP } from '../src/data/progression';
 import { TALENTS } from '../src/data/talents';
 import { UPGRADES } from '../src/data/upgrades';
-import { DAGGER } from '../src/data/weapons';
+import { DAGGER, SWORD, WEAPON_PRICES } from '../src/data/weapons';
 
 const allUpgrades = Object.fromEntries(UPGRADES.map((u) => [u.id, u.max]));
 
@@ -26,9 +26,9 @@ const bestKit = (stat: AffixStat): Kit => ({
 describe('cost curves', () => {
   it('grow by the listed factor', () => {
     expect(upgradeCost('dash', 0)).toBe(30);
-    expect(upgradeCost('might', 0)).toBe(40);
-    expect(upgradeCost('might', 2)).toBe(Math.round(40 * 1.25 ** 2));
-    expect(upgradeCost('vitality', 1)).toBe(2000);
+    expect(upgradeCost('might', 0)).toBe(50);
+    expect(upgradeCost('might', 2)).toBe(Math.round(50 * 2 ** 2));
+    expect(upgradeCost('vitality', 1)).toBe(1200);
   });
 
   it('buys only what is affordable, unlocked and not maxed', () => {
@@ -81,14 +81,14 @@ describe('final stats', () => {
   it('adds upgrades, equipment and talents', () => {
     const { player, goldGain } = finalStats({
       upgrades: { dash: 1, extraDash: 1, might: 5, recovery: 10, swiftness: 10, vitality: 2, fortune: 5 },
-      equipment: [{ slot: 'weapon', tier: 2, affixes: [{ stat: 'damage', value: 0.04 }] }],
+      equipment: [{ slot: 'weapon', tier: 2, affixes: [{ stat: 'damage', value: 0.01 }] }],
       talents: ['edge.opener'],
     });
-    expect(player.baseDps).toBeCloseTo(tierDps(2) * 1.1 * 1.04 * 1.01);
+    expect(player.baseDps).toBeCloseTo(PLAYER.baseDps * 1.15 * 1.01 * 1.004);
     expect(player.moveSpeed).toBe(PLAYER.moveSpeed + 20);
     expect(player.hearts).toBe(PLAYER.hearts + 2);
     expect(player.dash.charges).toBe(2);
-    expect(player.dash.cooldown).toBeCloseTo(PLAYER.dash.cooldown - 0.6);
+    expect(player.dash.cooldown).toBeCloseTo(PLAYER.dash.cooldown - 0.5);
     expect(goldGain).toBeCloseTo(1.2);
   });
 });
@@ -106,8 +106,21 @@ describe('save', () => {
     expect(importSave(exportSave(full()))).toEqual(full());
   });
 
+  it('starts with the dagger alone, and sells the sword once', () => {
+    const save = newSave();
+    expect(ownedWeapons(save)).toEqual([DAGGER]);
+    expect(buyWeapon(save, 'sword')).toBe(false);
+    save.gold = 500;
+    expect(buyWeapon(save, 'sword')).toBe(true);
+    expect(save.gold).toBe(500 - WEAPON_PRICES.sword!);
+    expect(ownedWeapons(save)).toEqual([DAGGER, SWORD]);
+    expect(buyWeapon(save, 'sword')).toBe(false);
+    expect(importSave(exportSave(save))).toEqual(save);
+    expect(migrate({ ...save, version: 1, weapons: undefined }).weapons).toEqual(['dagger']);
+  });
+
   it('migrates a save without a version', () => {
-    expect(migrate({ gold: 50, reached: [1] })).toEqual({ ...newSave(), version: SAVE_VERSION, gold: 50, reached: [1] });
+    expect(migrate({ gold: 50, reached: [1] })).toEqual({ ...newSave(), version: SAVE_VERSION, gold: 50, reached: [1], checkpoints: { 1: 3 } });
   });
 
   it('refuses a newer or broken save', () => {
@@ -121,23 +134,27 @@ describe('save', () => {
       version: 1, gold: -5, upgrades: { might: 99, armor: 3 }, talents: ['edge.lunge', 'nope'], xp: 0,
       equipment: [{ slot: 'armor', tier: 99, hearts: 5, affixes: [{ stat: 'damage', value: 9 }] }],
     });
-    expect(save).toMatchObject({ gold: 0, upgrades: { might: 15 }, talents: [] });
-    expect(save.equipment).toEqual([{ slot: 'armor', tier: 7, hearts: 1, affixes: [{ stat: 'damage', value: 0.04 }] }]);
+    expect(save).toMatchObject({ gold: 0, upgrades: { might: 5 }, talents: [] });
+    expect(save.equipment).toEqual([{ slot: 'armor', tier: 7, hearts: 1, affixes: [{ stat: 'damage', value: 0.01 }] }]);
   });
 });
 
 /** "Skill first" in docs/design/progression.md. These limits are fixed: change the numbers, not this test. */
 describe('skill first', () => {
-  it('1: the starting dagger takes at most 3x as long on any map', () => {
+  it('1: the starting dagger takes at most 1.25x as long on any map', () => {
     BOSS_TARGETS.forEach((_, i) => {
-      expect(expectedDps(i + 1) / (PLAYER.baseDps * DAGGER.dpsFactor)).toBeLessThanOrEqual(3);
+      expect(expectedDps(i + 1) / (PLAYER.baseDps * DAGGER.dpsFactor)).toBeLessThanOrEqual(1.25);
     });
   });
 
-  it('2: no kit adds more than 15 points of win chance in the simulator model', () => {
-    BOSS_TARGETS.forEach((_, i) => expect(kitBonus(expectedKit(i + 1))).toBeLessThanOrEqual(0.15));
+  it('2: a normal kit adds 20 to 33 points of win chance from map 4 on, and no kit more than 40', () => {
+    BOSS_TARGETS.forEach((_, i) => {
+      const gain = kitGain(expectedKit(i + 1));
+      expect(gain).toBeLessThanOrEqual(0.33);
+      if (i >= 3) expect(gain).toBeGreaterThanOrEqual(0.2);
+    });
     for (const stat of Object.keys(AFFIX_MAX) as AffixStat[]) {
-      expect(kitBonus(bestKit(stat))).toBeLessThanOrEqual(0.15);
+      expect(kitGain(bestKit(stat))).toBeLessThanOrEqual(0.4);
     }
   });
 
@@ -152,15 +169,26 @@ describe('skill first', () => {
     for (const t of TALENTS) expect(t.text).not.toMatch(/damage taken|regenerat|invulnerab|immun|heal|shield/i);
   });
 
+  it('2: no kit does more than 30% extra damage', () => {
+    for (const stat of Object.keys(AFFIX_MAX) as AffixStat[]) {
+      const { baseDps, attackSpeed } = finalStats(bestKit(stat)).player;
+      expect((baseDps * (attackSpeed ?? 1)) / PLAYER.baseDps).toBeLessThanOrEqual(1.3);
+    }
+  });
+
+  it('4: only one extra heart counts against a boss', () => {
+    expect(bossStats(bestKit('damage')).player.hearts).toBe(PLAYER.hearts + 1);
+  });
+
   it('4: never more than 7 hearts', () => {
     expect(finalStats(bestKit('damage')).player.hearts).toBeLessThanOrEqual(MAX_HEARTS);
   });
 
-  it('proposes 30 talents that add at most 5% DPS together', () => {
+  it('proposes 30 talents that add at most 2% DPS together', () => {
     expect(TALENTS).toHaveLength(30);
     expect(new Set(TALENTS.map((t) => t.id)).size).toBe(30);
     for (const b of ['edge', 'drift', 'arcana']) expect(TALENTS.filter((t) => t.branch === b)).toHaveLength(10);
-    expect(TALENTS.reduce((s, t) => s + (t.dps ?? 0), 0)).toBeLessThanOrEqual(0.05);
+    expect(TALENTS.reduce((s, t) => s + (t.dps ?? 0), 0)).toBeLessThanOrEqual(0.02 + 1e-9);
   });
 });
 

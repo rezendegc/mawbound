@@ -1,7 +1,7 @@
 import { BossFight } from '../../core/bosses/fight';
-import { applyRun } from '../../core/economy';
+import { applyRun, ownedWeapons } from '../../core/economy';
 import { beatBoss, die, gateRun, type RunState } from '../../core/run';
-import { finalStats } from '../../core/stats';
+import { bossStats } from '../../core/stats';
 import { BOSS, BOSSES, findBoss } from '../../data/bosses';
 import { PLAYER } from '../../data/player';
 import { WEAPONS } from '../../data/weapons';
@@ -45,7 +45,7 @@ export class BossScene extends StepScene {
     this.targets.length = 0;
     const def = findBoss(params.id ?? 1) ?? BOSSES[0]!;
     const seed = params.seed ?? params.run?.seed ?? Date.now() >>> 0;
-    const stats = params.practice ? undefined : finalStats(session.save);
+    const stats = params.practice ? undefined : bossStats(session.save);
     const hearts = stats?.player.hearts ?? PLAYER.hearts;
     this.run = params.run ?? gateRun(seed, hearts, def.id, stats?.goldGain);
     if (!params.practice && !session.save.reached.includes(def.id)) {
@@ -54,7 +54,7 @@ export class BossScene extends StepScene {
     }
 
     this.combat = new Combat(this, {
-      room: def.room, start: def.playerStart, targets: this.targets, seed, hint: '', stats,
+      room: def.room, start: def.playerStart, targets: this.targets, seed, hint: '', stats, weapons: params.practice ? undefined : ownedWeapons(session.save),
       boss: (field) => {
         this.fight = new BossFight(def, field, {
           seed, phase: params.phase, intro: params.retry ? BOSS.retryIntro : BOSS.intro,
@@ -64,7 +64,7 @@ export class BossScene extends StepScene {
       },
       retryDelay: BOSS.deathDelay, onDeath: () => this.lose(),
     });
-    this.combat.player.hearts = this.run.hearts;
+    this.combat.player.hearts = Math.min(this.run.hearts, hearts);
     this.combat.player.equip(WEAPONS[params.weapon ?? 0]!);
     this.overlay = new RunOverlay(this, (i) => this.choose(i));
     if (import.meta.env.DEV && this.registry.get('practice')) this.input.keyboard!.on('keydown-ESC', () => this.scene.start('practice'));

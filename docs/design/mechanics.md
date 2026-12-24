@@ -91,9 +91,9 @@ An eye opens and moving hurts for 1-1.5 s. Bullets already in flight are aimed t
 Each arena mixes 2-3 roles, so the player must choose what to deal with first.
 | Role | Behavior | Answer |
 |---|---|---|
-| Charger | Shows a line, then rushes along it; hits a wall and is dazed | Step aside, punish |
+| Charger | Walks around rocks until it has a clear run, shows a line, then rushes along it, stopping a little past the player; dazed, and for longer if it hits a wall | Step aside, punish |
 | Stomper | Jumps and makes a `shockwave` | Dash through it |
-| Digger | Follows with `footfall` from underground | Keep moving, hit it when it surfaces |
+| Digger | Follows with 3 `footfall` strikes from underground, each hurting for 0.35 s | Keep moving, hit it when it surfaces |
 | Shooter | One projectile pattern | Dodge, close in |
 | Shield | Blocks the front | Get behind it |
 | Healer | Green beam to another enemy | Kill first |

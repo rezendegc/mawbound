@@ -54,7 +54,7 @@ export class Effects {
   /** Runs on real time, so it keeps going during hit stop. */
   update(dt: number): void {
     this.shakeLeft = Math.max(0, this.shakeLeft - dt);
-    const size = this.shakeLeft > 0 ? this.shakeSize : 0;
+    const size = Math.ceil(this.shakeSize * (this.shakeLeft / IMPACT.shakeTime));
     const c = this.camera;
     const part = Math.min(1, dt * SETPIECE.cameraSpeed);
     c.x += (c.toX - c.x) * part;
@@ -76,7 +76,6 @@ export class Effects {
 
   hit(target: Phaser.GameObjects.Sprite, x: number, y: number, damage: number): void {
     this.stop(IMPACT.hitStop);
-    this.shake(IMPACT.hitShake);
     this.flash(target);
     this.number(x, y, damage, PALETTE.y);
   }
@@ -105,7 +104,7 @@ export class Effects {
 
   burst(x: number, y: number, radius: number): void {
     this.stop(IMPACT.burstStop);
-    this.shake(IMPACT.hurtShake);
+    this.shake(IMPACT.bigShake);
     const ring = this.scene.add.graphics({ x, y }).setDepth(55);
     this.play(IMPACT.burstTime, (t) => {
       ring.clear().fillStyle(PALETTE.c, 0.35 * (1 - t)).fillCircle(0, 0, radius);

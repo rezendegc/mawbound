@@ -37,6 +37,11 @@ export class Sfx {
     this.tone('square', 130, 45, 0.25, 0.16);
   }
 
+  /** Something bursts out of the floor. */
+  stomp(): void {
+    this.tone('square', 180, 60, 0.12, 0.07);
+  }
+
   /** Counting in. */
   tick(first: boolean): void {
     const f = first ? 1760 : 1174.66;

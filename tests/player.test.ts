@@ -163,7 +163,7 @@ describe('attacking', () => {
     p.pressAttack();
     run(p, 0.03);
     p.pressDash();
-    run(p, 0.1);
+    run(p, PLAYER.dash.time - 0.06);
     expect(p.swing).toBeNull();
     p.pressAttack();
     run(p, 0.05);

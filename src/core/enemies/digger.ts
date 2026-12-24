@@ -43,10 +43,12 @@ export class Digger extends Enemy {
         this.strikes++;
         this.last.x = world.player.x;
         this.last.y = world.player.y;
-        world.areas.push(...areasOf(
+        const marks = areasOf(
           { do: 'footfall', radius: d.strikeRadius, telegraph: d.telegraph }, 0,
           { source: this, target: world.player, bounds: world.bounds, rng: world.rng, walkSpeed: PLAYER.moveSpeed },
-        ));
+        );
+        for (const mark of marks) mark.active = d.strikeTime;
+        world.areas.push(...marks);
       } else if (this.strikes >= d.strikes && this.time >= d.telegraph) {
         this.x = this.last.x;
         this.y = this.last.y;

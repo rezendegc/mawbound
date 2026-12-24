@@ -10,8 +10,8 @@ export const DAGGER: MeleeWeaponDef = {
   knockback: 2,
   comboReset: 0.4,
   combo: [
-    { windup: 0.03, active: 0.06, recover: 0.11, arc: 60, reach: 1, weight: 1 },
-    { windup: 0.03, active: 0.06, recover: 0.11, arc: 60, reach: 1, weight: 1 },
+    { windup: 0.025, active: 0.05, recover: 0.085, arc: 60, reach: 1, weight: 1 },
+    { windup: 0.025, active: 0.05, recover: 0.085, arc: 60, reach: 1, weight: 1 },
   ],
 };
 
@@ -25,10 +25,13 @@ export const SWORD: MeleeWeaponDef = {
   knockback: 6,
   comboReset: 0.6,
   combo: [
-    { windup: 0.07, active: 0.08, recover: 0.2, arc: 120, reach: 1, weight: 1 },
-    { windup: 0.07, active: 0.08, recover: 0.2, arc: 120, reach: 1, weight: 1 },
-    { windup: 0.12, active: 0.1, recover: 0.28, arc: 200, reach: 1.15, weight: 1.8 },
+    { windup: 0.05, active: 0.07, recover: 0.14, arc: 120, reach: 1, weight: 1 },
+    { windup: 0.05, active: 0.07, recover: 0.14, arc: 120, reach: 1, weight: 1 },
+    { windup: 0.09, active: 0.08, recover: 0.2, arc: 200, reach: 1.15, weight: 1.8 },
   ],
 };
 
 export const WEAPONS: readonly MeleeWeaponDef[] = [DAGGER, SWORD];
+
+/** Weapons sold by the merchant. The dagger is owned from the start. */
+export const WEAPON_PRICES: Readonly<Record<string, number>> = { sword: 120 };

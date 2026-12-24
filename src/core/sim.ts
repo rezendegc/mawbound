@@ -1,4 +1,5 @@
 /** The economy simulator: players who learn, earn and buy. See "Targets" in progression.md. */
+import { AFFIX_MAX } from '../data/equipment';
 import { BOSS_TARGETS } from '../data/progression';
 import { ARENAS } from '../data/run';
 import { SIM } from '../data/sim';
@@ -8,36 +9,49 @@ import { applyRun, buy, upgradeCost } from './economy';
 import { Rng } from './rng';
 import { beatBoss, clearArena, die, gateRun, newRun, takeDoor, type RunState } from './run';
 import { newSave, type SaveData } from './save';
-import { expectedDps, finalStats, type Kit, type Stats } from './stats';
+import { bossStats, expectedDps, finalStats, type Kit, type Stats } from './stats';
 
 /** The kit a map's boss expects: the starting dagger and Dash, plus what a player should have by then. */
 export function expectedKit(map: number): Kit {
   const e = SIM.expectedKit;
   const past = map - 1;
-  const affixes = past ? [{ stat: 'damage' as const, value: Math.min(0.04, e.affixDamage * past) }] : [];
   return {
-    upgrades: {
-      dash: 1, might: Math.round(e.might * past), haste: Math.round(e.haste * past),
-      vitality: e.vitalityFromMap.filter((m) => map >= m).length,
-    },
-    equipment: past ? [
-      { slot: 'weapon', tier: map, affixes },
-      ...(map >= e.armorFromMap ? [{ slot: 'armor' as const, tier: map, affixes: [], hearts: 1 }] : []),
-    ] : [],
+    upgrades: { dash: 1, might: Math.round(e.might * past), haste: Math.round(e.haste * past),
+      vitality: map >= e.heartFromMap ? 1 : 0 },
+    equipment: map >= e.affixFromMap
+      ? [{ slot: 'weapon', tier: map, affixes: [{ stat: 'damage', value: AFFIX_MAX.damage }] }] : [],
     talents: [],
   };
 }
 
+const EMPTY: Kit = { upgrades: { dash: 1 }, equipment: [], talents: [] };
 const dpsOf = (s: Stats): number => s.player.baseDps * (s.player.attackSpeed ?? 1) * DAGGER.dpsFactor;
-const emptyStats = finalStats({ upgrades: { dash: 1 }, equipment: [], talents: [] });
 
-/** Win chance a kit adds over the starting dagger and Dash. Not capped: the limits test checks the kits. */
-export function kitBonus(kit: Kit): number {
-  const s = finalStats(kit);
-  const b = SIM.bonus;
-  return b.heart * (s.player.hearts - emptyStats.player.hearts)
-    + b.extraDash * Math.max(0, s.player.dash.charges - emptyStats.player.dash.charges)
-    + b.dps * (dpsOf(s) / dpsOf(emptyStats) - 1);
+/** Chance of taking fewer hits than there are hearts, when `hits` are expected and arrive at a steady rate. */
+export function exposureWin(hits: number, hearts: number): number {
+  let term = Math.exp(-hits);
+  let sum = 0;
+  for (let k = 0; k < hearts; k++) {
+    sum += term;
+    term *= hits / (k + 1);
+  }
+  return sum;
+}
+
+/** What a kit does to a boss fight: more damage makes it shorter, so fewer hits arrive. */
+const winWith = (kit: Kit): ((hits: number) => number) => {
+  const s = bossStats(kit);
+  const speed = dpsOf(s) / dpsOf(bossStats(EMPTY));
+  return (hits) => exposureWin(hits / speed, s.player.hearts);
+};
+
+/** The most win chance a kit adds over the starting dagger and Dash, for the player it helps most. */
+export function kitGain(kit: Kit): number {
+  const kitted = winWith(kit);
+  const empty = winWith(EMPTY);
+  let most = 0;
+  for (let hits = 0.1; hits <= 12; hits += 0.05) most = Math.max(most, kitted(hits) - empty(hits));
+  return most;
 }
 
 const median = (list: number[]): number => {
@@ -45,21 +59,41 @@ const median = (list: number[]): number => {
   return (s[(s.length - 1) >> 1]! + s[s.length >> 1]!) / 2;
 };
 
+/** Hits expected on the first attempt at a map's boss, for a player with the kit that map expects. */
+function firstHits(map: number): number {
+  const target = targetOf(BOSS_TARGETS[map - 1]!);
+  const win = winWith(expectedKit(map));
+  const chance = Math.min(SIM.firstWinMax, SIM.firstWin / target);
+  let hits = 0;
+  while (win(hits) > chance) hits += 0.01;
+  return hits;
+}
+
+/** Win chance by expected hits. Every attempt teaches: the hits shrink by `rate` each time. */
+const winChance = (win: (hits: number) => number, first: number, rate: number, n: number): number =>
+  Math.min(SIM.maxWin, win(first * Math.exp(-rate * (n - 1))));
+
 /** Attempts until the first win, for one player's luck. */
-function attempts(rng: Rng, rate: number, bonus: number): number {
+function attempts(rng: Rng, first: number, rate: number, kit: Kit): number {
+  const win = winWith(kit);
   let n = 1;
-  while (rng.next() >= Math.min(SIM.maxWin, SIM.firstWin + rate * (n - 1) + bonus) && n < 500) n++;
+  while (rng.next() >= winChance(win, first, rate, n) && n < 500) n++;
   return n;
 }
 
-/** Learning per attempt that makes the median player with `bonus` need `target` attempts. */
-function learnRate(target: number, bonus: number): number {
+const targetOf = (boss: (typeof BOSS_TARGETS)[number]): number => (boss.attempts[0] + boss.attempts[1]) / 2;
+
+/** Learning per attempt that makes the median player with the expected kit need `target` attempts. */
+function learnRate(map: number): number {
+  const target = targetOf(BOSS_TARGETS[map - 1]!);
+  const kit = expectedKit(map);
+  const first = firstHits(map);
   let low = 0;
   let high = 0.5;
   for (let i = 0; i < 25; i++) {
     const mid = (low + high) / 2;
     const rng = new Rng(SIM.seed);
-    const got = median(Array.from({ length: 400 }, () => attempts(rng, mid, bonus)));
+    const got = median(Array.from({ length: 400 }, () => attempts(rng, first, mid, kit)));
     if (got > target) low = mid;
     else high = mid;
   }
@@ -121,16 +155,16 @@ function onePlayer(seed: number, rates: readonly number[]): PlayerResult {
   let boughtInSession = 0;
   BOSS_TARGETS.forEach((boss, i) => {
     const map = i + 1;
+    const first = firstHits(map);
     const rate = rates[i]! * luck;
     // The same luck for both, so the difference is the kit alone.
     const rolls = rng.int(1, 0x7fffffff);
-    out.emptyAttempts.push(attempts(new Rng(rolls), rate, 0));
+    out.emptyAttempts.push(attempts(new Rng(rolls), first, rate, EMPTY));
     const kitRng = new Rng(rolls);
     // Equipment is what the map expects (loot is not simulated); upgrades are what this player bought.
     save.equipment = [...expectedKit(map).equipment];
     for (let n = 1; n <= 500; n++) {
-      const chance = Math.min(SIM.maxWin, SIM.firstWin + rate * (n - 1) + kitBonus(save));
-      const won = kitRng.next() < chance;
+      const won = kitRng.next() < winChance(winWith(save), first, rate, n);
       const full = n === 1 || rng.next() < SIM.fullRuns;
       const run = play(rng, save, map, full, won, rng.int(1, 0x7fffffff));
       const dps = dpsOf(finalStats(save));
@@ -159,19 +193,8 @@ function onePlayer(seed: number, rates: readonly number[]): PlayerResult {
   return out;
 }
 
-/** A second opinion: hits arrive at a steady rate, so a shorter fight and more hearts mean more wins. */
-export function exposureWin(hits: number, hearts: number): number {
-  let term = Math.exp(-hits);
-  let sum = 0;
-  for (let k = 0; k < hearts; k++) {
-    sum += term;
-    term *= hits / (k + 1);
-  }
-  return sum;
-}
-
 export function simulate(players = SIM.players) {
-  const rates = BOSS_TARGETS.map((b, i) => learnRate((b.attempts[0] + b.attempts[1]) / 2, kitBonus(expectedKit(i + 1))));
+  const rates = BOSS_TARGETS.map((_, i) => learnRate(i + 1));
   const results = Array.from({ length: players }, (_, i) => onePlayer(SIM.seed + i * 7919, rates));
   return { rates, results };
 }
@@ -189,8 +212,8 @@ export function summary(players = SIM.players): string[] {
   let attemptsOk = true;
   BOSS_TARGETS.forEach((b, i) => {
     const a = med((r) => r.attempts[i]!);
-    const bonus = kitBonus(expectedKit(i + 1));
-    if (bonus > 0.15) kitOk = false;
+    const bonus = kitGain(expectedKit(i + 1));
+    if (bonus > 0.33 || (i >= 3 && bonus < 0.2)) kitOk = false;
     if (a < b.attempts[0] || a > b.attempts[1]) attemptsOk = false;
     const dps = dpsOf(finalStats(expectedKit(i + 1))) / expectedDps(i + 1);
     lines.push(`${i + 1}    ${`${b.attempts[0]}-${b.attempts[1]}`.padEnd(8)}${String(a).padEnd(10)}`
@@ -204,22 +227,17 @@ export function summary(players = SIM.players): string[] {
   const cost = UPGRADES.reduce((s, u) => s
     + Array.from({ length: u.max }, (_, n) => upgradeCost(u.id, n)).reduce((x, y) => x + y, 0), 0);
   const bought = med((r) => r.levels) / levels;
+  const paid = med((r) => r.spent) / cost;
   lines.push(
-    `${mark(attemptsOk)} attempts per boss in range (${med(all)} total; learning fitted to the expected kit, players buy past it)`,
+    `${mark(attemptsOk)} attempts per boss in range (${med(all)} total)`,
     `${mark(hours >= 8 && hours <= 12)} hours to the ending: ${hours.toFixed(1)} (target 8-12)`,
     `${mark(sessions >= 0.8)} sessions of ${SIM.sessionAttempts} attempts with a purchase: ${pct(sessions)} (target 80%+)`,
-    `${mark(bought >= 0.4 && bought <= 0.6)} yard bought by the ending: ${pct(bought)} of levels, `
-      + `${pct(med((r) => r.spent) / cost)} of ${cost} gold (target about half)`,
-    `${mark(more <= 0.5)} empty kit needs ${pct(more)} more attempts (limit 50%)`,
-    `${mark(kitOk)} expected kit adds at most 15 points in this model`,
+    `${mark(paid >= 0.4 && paid <= 0.6)} yard bought by the ending: ${pct(bought)} of levels, `
+      + `${pct(paid)} of its ${cost} gold (target about half the gold)`,
+    `${mark(more <= 1)} empty kit needs ${pct(more)} more attempts (limit 100%)`,
+    `${mark(kitOk)} expected kit adds 20-33 points of win chance from map 4 on`,
     `     gold earned ${Math.round(med((r) => r.earned))}, XP ${Math.round(med((r) => r.xp))}`,
   );
-  const last = BOSS_TARGETS.length;
-  const kit = finalStats(expectedKit(last));
-  // Hits a fight that the empty kit wins 30% of the time would deal.
-  const hits = 4.8;
-  const shorter = dpsOf(emptyStats) / dpsOf(kit);
-  lines.push(`NOTE exposure cross-check, map ${last}: empty kit ${pct(exposureWin(hits, emptyStats.player.hearts))} wins, `
-    + `expected kit ${pct(exposureWin(hits * shorter, kit.player.hearts))} (rule 2 allows +15 points)`);
+  lines.push('NOTE not modelled: dash recovery, extra dash, move speed and Focus also help. Judge them by playing.');
   return lines;
 }

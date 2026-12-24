@@ -5,13 +5,14 @@ import { buildings, clampStage, mawStage, spotAt, walk, type Spot } from '../../
 import { PALETTE } from '../../data/palette';
 import { TOWN } from '../../data/town';
 import { MenuInput } from '../../ui/input';
-import { closedView, keepView, mapView, yardView, type MenuContext } from '../../ui/menus';
+import { closedView, keepView, mapView, merchantView, yardView, type MenuContext } from '../../ui/menus';
 import { Panel } from '../../ui/Panel';
 import { openSaveDialog } from '../../ui/save-dialog';
 import { FONT } from '../assets';
 import { session } from '../session';
 import { TownView } from '../TownView';
 import type { BossParams } from './BossScene';
+import type { RunParams } from './RunScene';
 
 /** The town between runs: walk up to a place and open its panel. */
 export class TownScene extends Phaser.Scene {
@@ -42,10 +43,14 @@ export class TownScene extends Phaser.Scene {
     this.add.bitmapText(8, 8, FONT, `MAW STAGE ${this.stage}/7`).setTint(PALETTE.d);
     this.purse = this.add.bitmapText(472, 8, FONT, '').setOrigin(1, 0);
     this.prompt = this.add.bitmapText(240, 260, FONT, '').setOrigin(0.5, 0).setTint(PALETTE.y).setDepth(20);
+    if (import.meta.env.DEV) {
+      this.add.bitmapText(8, 18, FONT, 'TEST: 1-7 MAW  O GATES  G GOLD').setTint(PALETTE.d);
+    }
     this.panel = new Panel(this);
     this.context = {
       panel: this.panel,
       startRun: () => this.scene.start('run', {}),
+      startAtCheckpoint: () => this.scene.start('run', { checkpoint: true } satisfies RunParams),
       startAtBoss: (id) => this.scene.start('boss', { id } satisfies BossParams),
       exportSave: () => this.dialog('Your save. Copy this text and keep it somewhere safe.', session.export()),
       importSave: () => this.dialog('Paste a save. It replaces the one you have now.'),
@@ -111,7 +116,11 @@ export class TownScene extends Phaser.Scene {
     if (spot === 'maw') this.panel.open(mapView(this.context));
     else if (spot === 'keep') this.panel.open(keepView(this.context));
     else if (spot === 'yard') this.panel.open(yardView(this.context));
-    else this.panel.open(closedView(this.panel, buildings(this.stage).find((p) => p.id === spot)!.name));
+    else if (spot === 'merchant') this.panel.open(merchantView(this.context));
+    else {
+      const place = buildings(this.stage).find((p) => p.id === spot)!;
+      this.panel.open(closedView(this.panel, place.name, place.opensAfter ?? 1));
+    }
   }
 
   private dialog(title: string, text?: string): void {
