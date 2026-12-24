@@ -27,6 +27,16 @@ export const session = {
     }
   },
   export: (): string => exportSave(session.save),
+  /** Starts over. The old save is kept under a second key. */
+  reset(): void {
+    try {
+      localStorage.setItem(`${KEY}.previous`, exportSave(session.save));
+    } catch (error) {
+      console.warn('Old save not kept:', error);
+    }
+    session.save = newSave();
+    session.store();
+  },
   /** Throws, keeping the current save, if the text is not a save. */
   import(text: string): void {
     session.save = importSave(text);

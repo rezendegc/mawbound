@@ -28,6 +28,7 @@ export class RunOverlay {
     for (const key of ['ENTER', 'E']) keyboard.on(`keydown-${key}`, () => this.pick(this.selected));
     keyboard.on('keydown-ONE', () => this.pick(0));
     keyboard.on('keydown-TWO', () => this.pick(1));
+    keyboard.on('keydown-THREE', () => this.pick(2));
     scene.input.gamepad?.on('down', (_: unknown, button: { index: number }) => {
       if (button.index === 14) this.select(this.selected - 1);
       if (button.index === 15) this.select(this.selected + 1);

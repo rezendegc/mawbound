@@ -12,8 +12,10 @@ export interface DebugHook {
   god(on: boolean): boolean;
   /** In a run: ends the current arena. In a boss fight: ends the current phase. */
   clear(): boolean;
-  /** In a run: takes door 0 or 1, or the button on the results screen. */
+  /** In a run: takes a door or a results button. On the title or in town: picks a panel row. */
   choose(index: number): boolean;
+  /** Opens the town with the Maw at this stage (1-7). The save is not changed. */
+  maw(stage: number): boolean;
   /** Adds gold, XP or one level of an upgrade to the save, and stores it. Takes effect on the next run. */
   give(what: { gold?: number; xp?: number; upgrade?: UpgradeId }): SaveData;
   save: { export(): string; import(text: string): void };
@@ -65,6 +67,9 @@ export function installDebugHook(game: Phaser.Game): void {
       const scene = active();
       scene?.debugChoose?.(index);
       return !!scene?.debugChoose;
+    },
+    maw(stage) {
+      return window.__game!.goto('town', { stage });
     },
     give({ gold = 0, xp = 0, upgrade }) {
       const { save } = session;

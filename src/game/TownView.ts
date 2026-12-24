@@ -1,0 +1,70 @@
+import type * as Phaser from 'phaser';
+import { buildings, districts, mawRadius, type Building } from '../core/town';
+import { PALETTE } from '../data/palette';
+import { MAW, TOWN } from '../data/town';
+import { FONT } from './assets';
+import { HEIGHT, WIDTH } from './config';
+
+/** Draws the town at one stage of the Maw. Placeholder shapes. */
+export class TownView {
+  private readonly scene: Phaser.Scene;
+  private readonly maw: Phaser.GameObjects.Graphics;
+  private readonly radius: number;
+  private time = 0;
+
+  constructor(scene: Phaser.Scene, stage: number) {
+    this.scene = scene;
+    this.radius = mawRadius(stage);
+    const g = scene.add.graphics();
+    g.fillStyle(PALETTE.f).fillRect(0, 0, WIDTH, HEIGHT);
+    g.lineStyle(1, PALETTE.w).strokeRect(TOWN.bounds.x - 0.5, TOWN.bounds.y - 0.5, TOWN.bounds.width + 1, TOWN.bounds.height + 1);
+    for (const d of districts(stage)) {
+      if (d.state === 'swallowed') {
+        // A broken hole where it was.
+        g.fillStyle(PALETTE.k).fillEllipse(d.x + d.width / 2, d.y + d.height / 2, d.width, d.height * 0.7);
+        g.lineStyle(1, PALETTE.g).strokeEllipse(d.x + d.width / 2, d.y + d.height / 2, d.width, d.height * 0.7);
+        continue;
+      }
+      const frayed = d.state === 'frayed';
+      g.fillStyle(PALETTE.g).fillRect(d.x, d.y, d.width, d.height);
+      g.lineStyle(1, frayed ? PALETTE.m : PALETTE.w).strokeRect(d.x + 0.5, d.y + 0.5, d.width - 1, d.height - 1);
+      this.label(d.x + d.width / 2, d.y + d.height / 2 - 3, d.width < 60 ? d.name.split(' ')[0]! : d.name,
+        frayed ? PALETTE.m : PALETTE.d);
+      if (frayed) this.label(d.x + d.width / 2, d.y + d.height / 2 + 5, 'FRAYED', PALETTE.m);
+    }
+    for (const b of buildings(stage)) this.building(g, b);
+    this.maw = scene.add.graphics().setDepth(1);
+    this.update(0);
+  }
+
+  private building(g: Phaser.GameObjects.Graphics, b: Building): void {
+    const roof = b.tent ? PALETTE.t : b.id === 'keep' ? PALETTE.b : b.open ? PALETTE.n : PALETTE.w;
+    if (b.tent) {
+      g.fillStyle(roof).fillTriangle(b.x, b.y + b.height, b.x + b.width / 2, b.y, b.x + b.width, b.y + b.height);
+      g.fillStyle(PALETTE.k).fillRect(b.x + b.width / 2 - 3, b.y + b.height - 7, 6, 7);
+      return;
+    }
+    g.fillStyle(PALETTE.g).fillRect(b.x, b.y, b.width, b.height);
+    g.fillStyle(roof).fillRect(b.x, b.y, b.width, b.height * 0.4);
+    g.fillStyle(PALETTE.k).fillRect(b.x + b.width / 2 - 4, b.y + b.height - 11, 8, 11);
+    g.lineStyle(1, PALETTE.k).strokeRect(b.x + 0.5, b.y + 0.5, b.width - 1, b.height - 1);
+    this.label(b.x + b.width / 2, b.y - 8, b.name, b.open ? PALETTE.W : PALETTE.d);
+  }
+
+  private label(x: number, y: number, text: string, color: number): void {
+    this.scene.add.bitmapText(x, y, FONT, text).setOrigin(0.5, 0).setTint(color);
+  }
+
+  /** The Maw breathes. Its edge is exactly where walking stops. */
+  update(dt: number): void {
+    this.time += dt;
+    const r = this.radius;
+    const g = this.maw.clear();
+    g.fillStyle(PALETTE.k).fillCircle(MAW.x, MAW.y, r);
+    g.lineStyle(2, PALETTE.m, 0.9).strokeCircle(MAW.x, MAW.y, r - 1);
+    for (let i = 1; i <= 3; i++) {
+      const part = (i / 3.5) * (1 + 0.08 * Math.sin(this.time * 1.5 + i));
+      g.lineStyle(1, PALETTE.w, 0.8).strokeCircle(MAW.x, MAW.y, r * part);
+    }
+  }
+}

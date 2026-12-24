@@ -67,7 +67,7 @@ export class BossScene extends StepScene {
     this.combat.player.hearts = this.run.hearts;
     this.combat.player.equip(WEAPONS[params.weapon ?? 0]!);
     this.overlay = new RunOverlay(this, (i) => this.choose(i));
-    if (import.meta.env.DEV) this.input.keyboard!.on('keydown-ESC', () => this.scene.start('practice'));
+    if (import.meta.env.DEV && this.registry.get('practice')) this.input.keyboard!.on('keydown-ESC', () => this.scene.start('practice'));
     this.tick(0);
   }
 
@@ -89,14 +89,19 @@ export class BossScene extends StepScene {
   private win(): void {
     beatBoss(this.run, this.combat.player.hearts);
     this.record();
-    this.overlay.results(this.run, ['NEW RUN', 'FIGHT AGAIN']);
+    this.overlay.results(this.run, [this.leaveLabel, 'FIGHT AGAIN']);
   }
 
   private lose(): void {
     const { health, max } = this.fight.vitals;
     die(this.run, 1 - health / max);
     this.record();
-    this.overlay.results(this.run, ['RETRY BOSS', 'NEW RUN']);
+    this.overlay.results(this.run, ['RETRY BOSS', this.leaveLabel]);
+  }
+
+  /** Where the results screen leads besides another fight. */
+  private get leaveLabel(): string {
+    return this.params.practice ? 'PRACTICE MENU' : 'BACK TO TOWN';
   }
 
   private record(): void {
@@ -107,7 +112,7 @@ export class BossScene extends StepScene {
 
   private choose(index: number): void {
     if (index === (this.run.won ? 0 : 1)) {
-      this.scene.start('run', {});
+      this.scene.start(this.params.practice ? 'practice' : 'town', {});
       return;
     }
     const { id, phase, seed, practice } = this.params;

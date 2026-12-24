@@ -47,7 +47,7 @@ export class RunScene extends StepScene {
     this.rocks = this.add.graphics().setDepth(2);
     this.status = this.add.bitmapText(472, 10, FONT, '').setOrigin(1, 0).setDepth(95).setScrollFactor(0);
     this.overlay = new RunOverlay(this, (i) => this.choose(i));
-    if (import.meta.env.DEV) this.input.keyboard!.on('keydown-ESC', () => this.scene.start('practice'));
+    if (import.meta.env.DEV && this.registry.get('practice')) this.input.keyboard!.on('keydown-ESC', () => this.scene.start('practice'));
     this.enterArena();
     this.tick(0);
   }
@@ -95,13 +95,15 @@ export class RunScene extends StepScene {
   private finish(): void {
     applyRun(session.save, this.run);
     session.store();
-    this.overlay.results(this.run, session.save.reached.includes(this.run.map) ? ['NEW RUN', 'START AT BOSS'] : ['NEW RUN']);
+    const boss = session.save.reached.includes(this.run.map) ? ['START AT BOSS'] : [];
+    this.overlay.results(this.run, ['BACK TO TOWN', 'NEW RUN', ...boss]);
   }
 
   private choose(index: number): void {
     if (this.run.stage === 'over') {
-      if (index === 1) this.scene.start('boss', { id: this.run.map } satisfies BossParams);
-      else this.scene.restart({});
+      if (index === 0) this.scene.start('town', {});
+      else if (index === 1) this.scene.restart({});
+      else this.scene.start('boss', { id: this.run.map } satisfies BossParams);
       return;
     }
     takeDoor(this.run, index);

@@ -1,0 +1,62 @@
+import * as Phaser from 'phaser';
+import { PALETTE } from '../../data/palette';
+import { MenuInput } from '../../ui/input';
+import { confirmView } from '../../ui/menus';
+import { Panel, type PanelView } from '../../ui/Panel';
+import { session } from '../session';
+
+/** Continue, start over, or (in development) practice. */
+export class TitleScene extends Phaser.Scene {
+  private panel!: Panel;
+  private menu!: MenuInput;
+
+  constructor() {
+    super('title');
+  }
+
+  create(): void {
+    this.registry.set('practice', false);
+    this.cameras.main.setBackgroundColor(PALETTE.k);
+    this.panel = new Panel(this);
+    this.menu = new MenuInput(this, {
+      up: () => this.panel.move(-1),
+      down: () => this.panel.move(1),
+      confirm: () => this.panel.confirm(),
+      back: () => this.panel.back(),
+    });
+    this.panel.open(this.main);
+  }
+
+  override update(_time: number, delta: number): void {
+    this.menu.poll(delta / 1000);
+  }
+
+  private readonly main = (): PanelView => {
+    const { save } = session;
+    const played = save.runs > 0 || save.gold > 0 || save.xp > 0 || save.reached.length > 0;
+    const play = () => this.scene.start('town', {});
+    const startOver = () => {
+      session.reset();
+      play();
+    };
+    const ask = confirmView('NEW GAME', ['THIS REPLACES YOUR SAVE.'], 'YES, START OVER', startOver,
+      () => this.panel.open(this.main));
+    return {
+      title: 'MAWBOUND',
+      rows: [
+        ...(played ? [{ label: 'CONTINUE', right: `RUNS: ${save.runs}  GOLD: ${save.gold}`, act: play }] : []),
+        { label: 'NEW GAME', act: played ? () => this.panel.open(ask) : startOver },
+        ...(import.meta.env.DEV ? [{ label: 'PRACTICE MENU', act: () => this.scene.start('practice') }] : []),
+      ],
+    };
+  };
+
+  /** Debug only: picks a row. */
+  debugChoose(index: number): void {
+    this.panel.confirm(index);
+  }
+
+  debugState() {
+    return { panel: this.panel.debugState() };
+  }
+}

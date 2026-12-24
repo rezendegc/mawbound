@@ -1,0 +1,140 @@
+import type * as Phaser from 'phaser';
+import { PALETTE } from '../data/palette';
+import { FONT } from '../game/assets';
+import { HEIGHT, WIDTH } from '../game/config';
+
+export interface PanelRow {
+  label: string;
+  /** A middle column, such as the change an upgrade makes. */
+  middle?: string;
+  right?: string;
+  /** Shown under the rows while this one is selected. */
+  note?: string;
+  dim?: boolean;
+  act?: () => void;
+}
+
+export interface PanelView {
+  title: string;
+  lines?: readonly string[];
+  rows: readonly PanelRow[];
+  /** What Esc does. Without it, nothing. */
+  back?: () => void;
+}
+
+const BOX = { x: 8, width: WIDTH - 16 };
+const ROW = 13;
+const MIDDLE = 130;
+
+/** The one menu box. A view is a function, so it can be read again after anything changes. */
+export class Panel {
+  private readonly scene: Phaser.Scene;
+  private view: (() => PanelView) | null = null;
+  private current: PanelView | null = null;
+  private parts: Phaser.GameObjects.GameObject[] = [];
+  private selected = 0;
+
+  constructor(scene: Phaser.Scene) {
+    this.scene = scene;
+  }
+
+  get isOpen(): boolean {
+    return this.view !== null;
+  }
+
+  open(view: () => PanelView): void {
+    this.view = view;
+    this.selected = 0;
+    this.draw();
+  }
+
+  close(): void {
+    this.view = this.current = null;
+    this.clear();
+  }
+
+  move(by: number): void {
+    const count = this.current?.rows.length;
+    if (!count) return;
+    this.selected = (this.selected + by + count) % count;
+    this.draw();
+  }
+
+  confirm(index = this.selected): void {
+    const row = this.current?.rows[index];
+    if (!row?.act) return;
+    this.selected = index;
+    const view = this.view;
+    row.act();
+    // Unless the row opened something else or closed the panel.
+    if (this.view === view) this.draw();
+  }
+
+  back(): void {
+    this.current?.back?.();
+  }
+
+  private clear(): void {
+    for (const p of this.parts) p.destroy();
+    this.parts = [];
+  }
+
+  private draw(): void {
+    this.clear();
+    const view = this.view!();
+    this.current = view;
+    const lines = view.lines ?? [];
+    this.selected = Math.min(this.selected, view.rows.length - 1);
+    const height = 24 + lines.length * 9 + (lines.length ? 4 : 0) + view.rows.length * ROW + 22;
+    const top = Math.max(2, Math.floor((HEIGHT - height) / 2));
+
+    const g = this.scene.add.graphics().setDepth(80);
+    this.parts.push(g);
+    g.fillStyle(PALETTE.k, 0.6).fillRect(0, 0, WIDTH, HEIGHT);
+    g.fillStyle(PALETTE.k).fillRect(BOX.x, top, BOX.width, height);
+    g.lineStyle(1, PALETTE.d).strokeRect(BOX.x + 0.5, top + 0.5, BOX.width - 1, height - 1);
+
+    this.text(WIDTH / 2, top + 7, view.title, PALETTE.y).setOrigin(0.5, 0);
+    let y = top + 20;
+    for (const line of lines) {
+      this.text(WIDTH / 2, y, line, PALETTE.W).setOrigin(0.5, 0);
+      y += 9;
+    }
+    if (lines.length) y += 4;
+
+    view.rows.forEach((row, i) => {
+      const on = i === this.selected;
+      if (on) g.fillStyle(PALETTE.g).fillRect(BOX.x + 6, y - 2, BOX.width - 12, ROW - 2);
+      const color = row.dim ? PALETTE.d : on ? PALETTE.y : PALETTE.W;
+      this.text(BOX.x + 14, y + 1, row.label, color);
+      if (row.middle) this.text(BOX.x + MIDDLE, y + 1, row.middle, color);
+      if (row.right) this.text(BOX.x + BOX.width - 14, y + 1, row.right, color).setOrigin(1, 0);
+      const zone = this.scene.add.zone(BOX.x + 6, y - 2, BOX.width - 12, ROW).setOrigin(0).setDepth(82).setInteractive();
+      zone.on('pointerover', () => { if (this.selected !== i) this.hover(i); }).on('pointerdown', () => this.confirm(i));
+      this.parts.push(zone);
+      y += ROW;
+    });
+    const note = view.rows[this.selected]?.note;
+    if (note) this.text(WIDTH / 2, y + 2, note, PALETTE.c).setOrigin(0.5, 0);
+    const back = view.back ? '  ESC BACK' : '';
+    this.text(WIDTH / 2, y + 12, `W/S SELECT  E CONFIRM${back}`, PALETTE.d).setOrigin(0.5, 0);
+  }
+
+  private hover(index: number): void {
+    this.selected = index;
+    this.draw();
+  }
+
+  private text(x: number, y: number, text: string, color: number): Phaser.GameObjects.BitmapText {
+    const t = this.scene.add.bitmapText(x, y, FONT, text.toUpperCase()).setTint(color).setDepth(81);
+    this.parts.push(t);
+    return t;
+  }
+
+  debugState() {
+    return this.current
+      ? { title: this.current.title, selected: this.selected, rows: this.current.rows.map((r) =>
+        [r.label, r.middle, r.right].filter(Boolean).join(' | ')) }
+      : null;
+  }
+}

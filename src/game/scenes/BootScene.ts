@@ -1,7 +1,7 @@
 import * as Phaser from 'phaser';
 import { loadSprites, registerSprites } from '../assets';
 
-/** Loads everything, then opens the practice menu, or a run in a real build. */
+/** Loads everything, then opens the title screen. */
 export class BootScene extends Phaser.Scene {
   constructor() {
     super('boot');
@@ -13,6 +13,6 @@ export class BootScene extends Phaser.Scene {
 
   create(): void {
     registerSprites(this);
-    this.scene.start(import.meta.env.DEV ? 'practice' : 'run');
+    this.scene.start('title');
   }
 }

@@ -65,6 +65,7 @@ window.__game.state()              // small JSON: scene, hearts, focus, gold, bu
 window.__game.goto(scene, params)  // e.g. goto('boss', { id: 1 })
 window.__game.give({ gold: 500 })   // also xp, upgrade; save.export() / save.import(text)
 window.__game.god(true)
+window.__game.maw(5)               // town with the Maw at stage 1-7; the save is not changed
 window.__game.step(seconds)        // advance the simulation deterministically
 ```
 Use this to verify work instead of playing through the game with screenshots.

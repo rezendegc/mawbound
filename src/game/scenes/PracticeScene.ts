@@ -34,7 +34,7 @@ export class PracticeScene extends Phaser.Scene {
   create(): void {
     this.items = [];
     this.label(28, 14, 'MAWBOUND PRACTICE', PALETTE.y);
-    this.label(28, 254, 'WASD OR MOUSE - ENTER OR CLICK TO PLAY - ESC COMES BACK HERE', PALETTE.d);
+    this.label(28, 254, 'WASD OR MOUSE - ENTER TO PLAY - ESC COMES BACK, AGAIN FOR THE TITLE', PALETTE.d);
     for (const { kind, title, x } of COLUMNS) {
       this.label(x, TOP - 16, title, PALETTE.c);
       PATTERNS.filter((p) => p.kind === kind).forEach((p, row) => {
@@ -71,6 +71,7 @@ export class PracticeScene extends Phaser.Scene {
     move(['W', 'UP'], 0, -1);
     move(['S', 'DOWN'], 0, 1);
     keyboard.on('keydown-ENTER', () => this.items[this.selected]!.open());
+    keyboard.on('keydown-ESC', () => this.scene.start('title', {}));
     this.select(this.selected);
   }
 
@@ -83,6 +84,7 @@ export class PracticeScene extends Phaser.Scene {
     const index = this.items.length;
     const open = () => {
       this.selected = index;
+      this.registry.set('practice', true);
       this.scene.start(scene, params);
     };
     label.setInteractive(new Phaser.Geom.Rectangle(-4, -4, label.width + 8, ROW), Phaser.Geom.Rectangle.Contains);

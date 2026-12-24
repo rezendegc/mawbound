@@ -1,7 +1,7 @@
 import * as Phaser from 'phaser';
 
 /** Same order as the glyphs in scripts/sprites/font.mjs. */
-const FONT_CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ !-/:';
+const FONT_CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ !-/:.,+>%?'()";
 export const FONT = 'font';
 const BOSS_SHEETS = ['thresher'];
 

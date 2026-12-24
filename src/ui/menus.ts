@@ -1,0 +1,76 @@
+/** What each panel says and does. */
+import { buy } from '../core/economy';
+import { yardRows } from '../core/shop';
+import { mawStage } from '../core/town';
+import { KING_LINES, MAPS } from '../data/town';
+import type { UpgradeId } from '../data/upgrades';
+import { session } from '../game/session';
+import type { Panel, PanelRow, PanelView } from './Panel';
+
+export interface MenuContext {
+  panel: Panel;
+  startRun(map: number): void;
+  startAtBoss(map: number): void;
+  exportSave(): void;
+  importSave(): void;
+  /** The save was replaced. */
+  reload(): void;
+}
+
+const closeRow = (panel: Panel): PanelRow => ({ label: 'BACK', act: () => panel.close() });
+
+/** Asks before something that cannot be undone from here. "NO" is selected first. */
+export const confirmView = (title: string, lines: string[], yes: string, act: () => void, back: () => void) =>
+  (): PanelView => ({ title, lines, back, rows: [{ label: 'NO, GO BACK', act: back }, { label: yes, act }] });
+
+export const yardView = ({ panel }: MenuContext) => (): PanelView => {
+  const { save } = session;
+  const right = { buy: '', dear: '', maxed: 'MAX', needsDash: 'NEEDS DASH' };
+  const rows: PanelRow[] = yardRows(save).map((r) => ({
+    label: `${r.name} ${r.level}/${r.max}`,
+    middle: r.change,
+    right: right[r.status] || `${r.cost} G`,
+    note: r.text,
+    dim: r.status !== 'buy',
+    act: () => buyUpgrade(r.id),
+  }));
+  return { title: 'TRAINING YARD', lines: [`GOLD: ${save.gold}`], rows: [...rows, closeRow(panel)], back: () => panel.close() };
+};
+
+function buyUpgrade(id: UpgradeId): void {
+  if (buy(session.save, id)) session.store();
+}
+
+export const mapView = (context: MenuContext) => (): PanelView => {
+  const { panel } = context;
+  const rows: PanelRow[] = MAPS.flatMap((map): PanelRow[] => {
+    if (!map.built) return [{ label: `${map.id}. ${map.name}`, right: 'SEALED', dim: true }];
+    const enter = { label: `${map.id}. ${map.name}`, right: 'ENTER', act: () => context.startRun(map.id) };
+    return session.save.reached.includes(map.id)
+      ? [enter, { label: `${map.id}. ${map.name}`, right: 'START AT BOSS', act: () => context.startAtBoss(map.id) }]
+      : [enter];
+  });
+  return { title: 'THE MAW', rows: [...rows, closeRow(panel)], back: () => panel.close() };
+};
+
+export const keepView = (context: MenuContext) => (): PanelView => {
+  const { panel } = context;
+  const { save } = session;
+  const again = () => panel.open(keepView(context));
+  const newSave = confirmView('NEW SAVE', ['THIS STARTS OVER WITH NOTHING.', 'EXPORT FIRST TO KEEP THIS ONE.'],
+    'YES, START OVER', () => { session.reset(); context.reload(); }, again);
+  return {
+    title: 'THE KEEP',
+    lines: [...KING_LINES[mawStage(save) - 1]!, '', `RUNS: ${save.runs}  BOSSES BEATEN: ${save.beaten.length}/${MAPS.length}`],
+    rows: [
+      closeRow(panel),
+      { label: 'EXPORT SAVE AS TEXT', act: () => context.exportSave() },
+      { label: 'IMPORT SAVE FROM TEXT', act: () => context.importSave() },
+      { label: 'NEW SAVE', act: () => panel.open(newSave) },
+    ],
+    back: () => panel.close(),
+  };
+};
+
+export const closedView = (panel: Panel, name: string) => (): PanelView =>
+  ({ title: name, lines: ['CLOSED. THE DOOR DOES NOT OPEN YET.'], rows: [closeRow(panel)], back: () => panel.close() });
