@@ -56,6 +56,11 @@ export class EnemyView {
     }
   }
 
+  destroy(): void {
+    this.floor.destroy();
+    this.over.destroy();
+  }
+
   /** The charge lane: a red outline that fills. */
   private drawWarning(e: Enemy): void {
     const w = e.warning;

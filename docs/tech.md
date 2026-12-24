@@ -32,15 +32,16 @@ Step types are the names in `docs/design/mechanics.md` (projectile patterns, gro
 A test runs every boss pattern headlessly and fails if an attack has no telegraph, if a phase has no opening, or if live bullets exceed 1,500. It also runs a simple dodging bot at base stats: if the bot finds no safe path, the pattern is unfair. Call `testFairness(patterns)` from `tests/helpers/fairness.ts`, in its own test file so the files run side by side.
 
 ## Set pieces
-Modules in `src/game/setpieces/`, logic in `core`. Each implements `start, update, end` and returns `failed`, `passed` or `perfect`. While active, it owns input and camera. A boss starts one with data:
+Rules in `src/core/setpieces/` (a subclass of `SetPiece`: intro, play, outro, done), drawing in `src/game/setpieces/`, one case each in `modules.ts`. Results are `failed`, `passed` or `perfect`. While active, it owns input and camera; `leeches` leaves the player free. A boss starts one with data, and its `PatternRunner` waits until `resume` is called:
 ```ts
-{ do: 'setpiece', id: 'lanes', layout: 'row', bpm: 100, chart: 'mine-1' }
+{ do: 'setpiece', id: 'lanes', chart: 'easy' }
 ```
+A chart carries its layout and bpm, because it is written to one loop (`src/data/loops.ts`).
 Charts are text, one line per beat, one character per square, so they are cheap to write and review:
 ```
 x.x.x     x = red    . = free    G = gold
-..G..     = = long red           S = striped, dash
-xx.xx
+..G..     = = long red           S = striped, dash (SSSSS)
+xx.xx     cross order: left, up, center, down, right
 ```
 `lanes` runs on a beat clock tied to the audio clock, never on frame count. A test searches every chart for a path with at most one step per beat.
 

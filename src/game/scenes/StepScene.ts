@@ -15,6 +15,7 @@ export abstract class StepScene extends Phaser.Scene {
 
   debugStep(seconds: number): void {
     this.manual = true;
+    this.combat.pieces?.mute();
     for (let left = seconds; left > 1e-9; left -= 1 / 60) this.tick(Math.min(left, 1 / 60));
   }
 

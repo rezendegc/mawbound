@@ -1,4 +1,5 @@
 import type { AreaStep, ProjectileStep, Side, Step, TelegraphShape } from '../data/pattern-types';
+import type { SetPieceStep } from '../data/setpiece-types';
 import { areasOf, type AttackContext } from './area-attacks';
 import type { Area } from './areas';
 import type { BulletPool } from './bullets';
@@ -44,6 +45,7 @@ export class PatternRunner {
   private until = 0;
   private aim = 0;
   private firing: Firing[] = [];
+  private paused = false;
 
   constructor(steps: readonly Step[], source: Point, options: RunnerOptions) {
     this.steps = steps;
@@ -60,14 +62,26 @@ export class PatternRunner {
     return this.steps[this.index] ?? null;
   }
 
+  /** Set while a set piece runs. The scene plays it and then calls `resume`. */
+  get waiting(): SetPieceStep | null {
+    return this.paused && this.step?.do === 'setpiece' ? this.step : null;
+  }
+
+  /** Goes on with the next step after `rest` seconds, for example while the attacker is stunned. */
+  resume(rest = 0): void {
+    this.paused = false;
+    this.time = 0;
+    this.until = rest;
+  }
+
   tick(dt: number, target: Point, bullets: BulletPool, areas: Area[]): void {
     if (this.index < 0) this.enter(0, target);
-    if (this.done) return;
+    if (this.done || this.paused) return;
     this.time += dt;
     while (this.time >= this.until - EPS && this.fired(this.step!)) {
       const over = this.time - this.until;
       this.enter(this.index + 1, target);
-      if (this.done) return;
+      if (this.done || this.paused) return;
       this.time = Math.max(0, over);
     }
     this.play(this.step!, target, bullets, areas);
@@ -88,6 +102,8 @@ export class PatternRunner {
       this.aim = aimAngle(step.aim ?? 'player', this.source, target, this.rng);
     } else if (step.do === 'wait' || step.do === 'open') {
       this.until = step.time;
+    } else if (step.do === 'setpiece') {
+      this.paused = true;
     } else {
       this.until = ((step.repeat ?? 1) - 1) * (step.every ?? 0);
       this.firing = isProjectile(step) ? emittersOf(step).map((e) => new Firing(e)) : [];
@@ -95,12 +111,12 @@ export class PatternRunner {
   }
 
   private fired(step: Step): boolean {
-    if (step.do === 'telegraph' || step.do === 'wait' || step.do === 'open') return true;
+    if (step.do === 'telegraph' || isIdle(step)) return true;
     return this.shots >= (step.repeat ?? 1);
   }
 
   private play(step: Step, target: Point, bullets: BulletPool, areas: Area[]): void {
-    if (step.do === 'wait' || step.do === 'open') return;
+    if (isIdle(step)) return;
     if (step.do === 'telegraph') {
       const t = this.telegraph;
       t.shape = step.shape;
@@ -145,6 +161,13 @@ export function isProjectile(step: Step): step is ProjectileStep {
   return PROJECTILES.has(step.do);
 }
 
+type IdleStep = Extract<Step, { do: 'wait' | 'open' | 'setpiece' }>;
+
+/** Steps that throw nothing. */
+function isIdle(step: Step): step is IdleStep {
+  return step.do === 'wait' || step.do === 'open' || step.do === 'setpiece';
+}
+
 export function isArea(step: Step): step is AreaStep {
-  return !isProjectile(step) && step.do !== 'telegraph' && step.do !== 'wait' && step.do !== 'open';
+  return !isProjectile(step) && step.do !== 'telegraph' && !isIdle(step);
 }

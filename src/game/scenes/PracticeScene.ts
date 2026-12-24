@@ -1,8 +1,10 @@
 import * as Phaser from 'phaser';
 import { PALETTE } from '../../data/palette';
 import { PATTERNS, STRESS } from '../../data/patterns';
+import { SETPIECE_PRACTICE } from '../../data/setpieces';
 import { FONT } from '../assets';
 import type { PatternParams } from './PatternScene';
+import type { SetPieceParams } from './SetPieceScene';
 
 interface Item {
   text: Phaser.GameObjects.BitmapText;
@@ -40,6 +42,14 @@ export class PracticeScene extends Phaser.Scene {
         this.item(x + 92, y, 'HARD', 'pattern', { id: p.id, hard: true });
       });
     }
+    this.label(336, 156, 'SET PIECES', PALETTE.c);
+    const rows = [...new Set(SETPIECE_PRACTICE.map((p) => p.row))];
+    rows.forEach((row, i) => {
+      const y = 172 + i * ROW;
+      this.label(336, y, row, PALETTE.W);
+      SETPIECE_PRACTICE.filter((p) => p.row === row)
+        .forEach((p, k) => this.item(380 + k * 28, y, p.label, 'setpiece', { id: p.id }));
+    });
     this.item(184, 186, 'MAP 1 RUN', 'run');
     this.item(184, 200, 'TEST ROOM', 'arena');
     this.item(184, 214, '1500 BULLETS', 'pattern', { id: STRESS.id });
@@ -60,7 +70,7 @@ export class PracticeScene extends Phaser.Scene {
     return this.add.bitmapText(x, y, FONT, text).setTint(color);
   }
 
-  private item(x: number, y: number, text: string, scene: string, params?: PatternParams): void {
+  private item(x: number, y: number, text: string, scene: string, params?: PatternParams | SetPieceParams): void {
     const label = this.label(x, y, text, PALETTE.d);
     const index = this.items.length;
     const open = () => {

@@ -1,0 +1,40 @@
+import { Cage } from '../../core/setpieces/cage';
+import { Lanes } from '../../core/setpieces/lanes';
+import { Leeches } from '../../core/setpieces/leeches';
+import type { SetPieceWorld } from '../../core/setpieces/setpiece';
+import { CHARTS } from '../../data/charts';
+import { LOOPS } from '../../data/loops';
+import type { ChartDef, SetPieceStep } from '../../data/setpiece-types';
+import { LoopPlayer } from '../LoopPlayer';
+import { CageView } from './CageView';
+import { LanesView } from './LanesView';
+import { LeechesView } from './LeechesView';
+import type { ActiveSetPiece, Stage } from './view';
+
+/** Builds a set piece from its boss step. A new one adds a case here, its logic in core and its view next to this file. */
+export function createSetPiece(step: SetPieceStep, world: SetPieceWorld, stage: Stage, seed: number): ActiveSetPiece {
+  switch (step.id) {
+    case 'lanes': {
+      const chart: ChartDef = CHARTS[step.chart];
+      const music = new LoopPlayer(stage.scene, LOOPS[chart.bpm]);
+      const piece = new Lanes(world, chart, music);
+      return {
+        piece, view: new LanesView(piece, stage),
+        keys: chart.layout === 'row' ? ['A', 'D', 'SPACE'] : ['W', 'A', 'S', 'D', 'SPACE'],
+        hint: 'ONE PRESS IS ONE SQUARE - TAKE GOLD - DASH ON STRIPES',
+        mute: () => { music.muted = true; },
+      };
+    }
+    case 'cage': {
+      const piece = new Cage(world, step.how);
+      return {
+        piece, view: new CageView(piece, stage), keys: ['A', 'D'],
+        hint: step.how === 'thrown' ? 'LEAVE THE CIRCLE - IF CAUGHT PRESS A AND D IN TURN' : 'PRESS A AND D IN TURN',
+      };
+    }
+    case 'leeches': {
+      const piece = new Leeches(world, step.count, seed);
+      return { piece, view: new LeechesView(piece, stage), keys: [], hint: 'KILL THE LEECHES - DO NOT HIT THE BOSS' };
+    }
+  }
+}

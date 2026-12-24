@@ -1,4 +1,4 @@
-import type { EnemyDef, EnemyId } from '../../data/enemies';
+import type { BodyDef, EnemyId } from '../../data/enemies';
 import { IMPACT } from '../../data/impact';
 import type { Area } from '../areas';
 import type { BulletPool } from '../bullets';
@@ -34,12 +34,12 @@ export abstract class Enemy implements Point {
   /** Seconds until it appears. Until then it does nothing and cannot be hit. */
   appearing: number;
   warning: Warning | null = null;
-  protected readonly base: EnemyDef;
+  protected readonly base: BodyDef;
   private pushLeft = 0;
   private pushX = 0;
   private pushY = 0;
 
-  constructor(def: EnemyDef, at: Point, appear: number) {
+  constructor(def: BodyDef, at: Point, appear: number) {
     this.base = def;
     this.id = def.id as EnemyId;
     this.x = at.x;

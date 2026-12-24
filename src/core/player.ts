@@ -96,6 +96,19 @@ export class Player<T extends Circle = Circle> {
     return events;
   }
 
+  /** Drops what the player was doing, before something else takes over. */
+  halt(): void {
+    this.swing = null;
+    this.dashBuffer.clear();
+    this.attackBuffer.clear();
+  }
+
+  /** Lets time pass while something else moves the player. */
+  rest(dt: number): void {
+    this.dash.tick(dt);
+    this.hurtLeft = Math.max(0, this.hurtLeft - dt);
+  }
+
   private slice(dt: number, input: MoveInput, targets: readonly T[], events: PlayerEvent<T>[]): void {
     const len = Math.hypot(input.moveX, input.moveY);
     const scale = len > 1 ? 1 / len : 1;

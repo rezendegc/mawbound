@@ -1,5 +1,7 @@
 /** Shapes of attack data. Step names match docs/design/mechanics.md. Angles in degrees, times in seconds, distances in px. */
 
+import type { SetPieceStep } from './setpiece-types';
+
 export type ProjectileName =
   | 'fan' | 'ring' | 'spiral' | 'counterspiral' | 'star' | 'flower' | 'rain'
   | 'snake' | 'stopgo' | 'split' | 'homing' | 'boomerang' | 'bounce';
@@ -97,7 +99,8 @@ export type Step =
   /** The attacker rests: the player's turn to attack. */
   | { do: 'open'; time: number }
   | ProjectileStep
-  | AreaStep;
+  | AreaStep
+  | SetPieceStep;
 
 export interface PatternDef {
   id: string;

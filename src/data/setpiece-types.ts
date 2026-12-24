@@ -1,0 +1,33 @@
+import type { ChartId } from './charts';
+
+/** One boss step that starts a set piece. The boss carries on when it ends. */
+export type SetPieceStep =
+  /** The chart carries its layout and speed, because it is written to one loop. */
+  | { do: 'setpiece'; id: 'lanes'; chart: ChartId }
+  /** `grab` always catches. `thrown` can be dodged: leave the circle before it lands. */
+  | { do: 'setpiece'; id: 'cage'; how: 'grab' | 'thrown' }
+  | { do: 'setpiece'; id: 'leeches'; count: 2 | 3 | 4 };
+export type SetPieceId = SetPieceStep['id'];
+
+export type LaneLayout = 'row' | 'cross';
+
+export interface ChartDef {
+  layout: LaneLayout;
+  bpm: LoopId;
+  rows: readonly string[];
+}
+
+/** Loops are named after their speed. */
+export type LoopId = 100 | 130;
+
+/** Drums and bass, one character per 16th note, one string per bar. */
+export interface LoopDef {
+  bpm: LoopId;
+  /** x = hit, o = quiet hit. */
+  kick: readonly string[];
+  snare: readonly string[];
+  hat: readonly string[];
+  crash: readonly string[];
+  /** Semitones above the low A, in base 36; a note rings until the next one. */
+  bass: readonly string[];
+}

@@ -7,7 +7,7 @@ export const ARENA = {
   width: 416,
   height: 224,
   playerStart: { x: 160, y: 150 },
-  dummy: { x: 240, y: 140, radius: 7, returnSpeed: 30 },
+  dummy: { x: 240, y: 140, radius: 7, returnSpeed: 30, health: 1000 },
   /** The hitbox dot shows when the player is this close to the trap. */
   dotRange: 40,
   retryDelay: 1.0,

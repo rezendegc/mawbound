@@ -1,17 +1,21 @@
 /** Map 1 enemies. A later map reskins a role by adding an entry here. Times in seconds, distances in px. */
 import type { Step } from './pattern-types';
 
-interface Base {
+/** What every enemy has, including those outside waves. */
+export interface BodyDef {
   id: string;
   name: string;
   radius: number;
   health: number;
+  /** Multiplies weapon knockback. */
+  push: number;
+}
+
+interface Base extends BodyDef {
   /** Share of a wave's budget. */
   cost: number;
   /** Most of this enemy in one wave. */
   limit: number;
-  /** Multiplies weapon knockback. */
-  push: number;
 }
 
 export type ChargerDef = Base & {
@@ -53,6 +57,17 @@ export type DiggerDef = Base & {
   surface: number;
 };
 export type EnemyDef = ChargerDef | ShooterDef | HealerDef | DiggerDef;
+/** Used by the `leeches` set piece. `id` names an existing sprite. */
+export type LeechDef = BodyDef & {
+  id: EnemyId;
+  steps: readonly Step[];
+  /** Distance from the boss, degrees per second around it, and px/s to get there. */
+  orbit: number;
+  turn: number;
+  speed: number;
+  /** The first shots are spread over this long. */
+  delay: number;
+};
 export type Role = EnemyDef['role'];
 
 export const BOAR: ChargerDef = {

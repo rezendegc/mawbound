@@ -17,6 +17,32 @@ export class Sfx {
     this.tone('sawtooth', 500, 60, 0.35, 0.12);
   }
 
+  /** One step in a rhythm section, or one press in a cage. */
+  pluck(frequency: number): void {
+    this.tone('triangle', frequency * 2, frequency * 2, 0.22, 0.2);
+    this.tone('square', frequency, frequency, 0.08, 0.04);
+  }
+
+  /** Gold: the step's note, an octave and a fifth higher. */
+  chime(frequency: number): void {
+    this.tone('sine', frequency * 4, frequency * 4, 0.45, 0.12);
+    this.tone('triangle', frequency * 6, frequency * 6, 0.3, 0.05);
+  }
+
+  whoosh(good: boolean): void {
+    this.tone('sawtooth', good ? 300 : 200, good ? 1200 : 120, 0.14, good ? 0.09 : 0.04);
+  }
+
+  thud(): void {
+    this.tone('square', 130, 45, 0.25, 0.16);
+  }
+
+  /** Counting in. */
+  tick(first: boolean): void {
+    const f = first ? 1760 : 1174.66;
+    this.tone('square', f, f, 0.05, 0.05);
+  }
+
   private tone(type: OscillatorType, from: number, to: number, time: number, volume: number): void {
     const c = this.context;
     if (c?.state !== 'running') return;

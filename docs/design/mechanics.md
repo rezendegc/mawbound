@@ -63,13 +63,14 @@ The boss flies to the top of the screen and the player snaps to **5 squares** at
 - Notes are visible for at least 2 beats. Speed comes from the song: 100 bpm in map 2, up to 150 in the finale.
 - Charts are written to the music: repeat a figure, then vary it. The player should feel the melody through their fingers.
 - Every beat has a square reachable with one step. A full gold run stuns the boss for 3 s, so skill is rewarded with damage.
+- Each step plays a note of the song's scale, so following the gold plays the tune.
 - A hit costs 1 heart and gives one bar of safety. No attacking here.
 
 ### `cage`: break free
 A thrown cage (dodgeable) or a scripted grab locks you in place. Alternate **A and D** to fill the bar, which drains slowly. A slow, heavy attack is on its way. Needs about 5 presses per second for 2.5 s. Failing costs 1 heart and frees you.
 
 ### `leeches`: do not hit the boss
-2-4 minions attach with a **green beam** and the boss turns green. While any lives, hitting the boss **heals** it by the same amount, up to 10% of its health per set. Kill them all to stun the boss for 2 s. They move and shoot, so it is a dodging test with a target order.
+2-4 minions attach with a **green beam** and the boss turns green. While any lives, hitting the boss **heals** it by the same amount, up to 10% of its health per set. Kill them all to stun the boss for 2 s. After 20 s the rest let go, without a stun. They move and shoot, so it is a dodging test with a target order.
 
 ### `sequence`: memory
 4-7 tiles light up in order, then the floor erupts everywhere except that path, in the same order.

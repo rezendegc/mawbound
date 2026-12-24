@@ -3,10 +3,12 @@ import { Field, type FieldEvent } from '../core/field';
 import { Focus } from '../core/focus';
 import type { Bounds, Point } from '../core/geometry';
 import { weaponDamage, type Circle } from '../core/melee';
-import { Player } from '../core/player';
+import { Player, type MoveInput } from '../core/player';
 import { Rng } from '../core/rng';
+import type { Vitals } from '../core/vitals';
 import { BURST, FIELD, FOCUS } from '../data/combat';
 import { IMPACT } from '../data/impact';
+import { PALETTE } from '../data/palette';
 import { PLAYER } from '../data/player';
 import { WEAPONS } from '../data/weapons';
 import { Hud } from '../ui/Hud';
@@ -16,6 +18,8 @@ import { Controls } from './controls';
 import { Effects } from './effects';
 import { PlayerView } from './PlayerView';
 import { drawRoom } from './room';
+import { SetPieces } from './setpieces/SetPieces';
+import { text } from './setpieces/view';
 import { Sfx } from './sfx';
 
 /** Something the player can hit. */
@@ -25,10 +29,19 @@ export interface Target extends Circle {
   update(dt: number): void;
 }
 
+/** A target that can start set pieces. */
+export interface BossTarget extends Target {
+  x: number;
+  y: number;
+  readonly vitals: Vitals;
+}
+
 export interface CombatOptions {
   room: Bounds;
   start: Point;
   targets: readonly Target[];
+  /** One of the targets. Needed for attacks with set pieces. */
+  boss?: BossTarget;
   seed: number;
   hint: string;
   /** Seconds between dying and the next try. */
@@ -45,7 +58,11 @@ export class Combat {
   readonly field: Field;
   readonly fx: Effects;
   readonly view: PlayerView;
+  /** Everything stands still. Set by P, by losing the window, and cleared by P or a click. */
+  paused = false;
+  readonly pieces: SetPieces | null;
   private readonly options: CombatOptions;
+  private readonly pauseText: Phaser.GameObjects.BitmapText;
   private readonly controls: Controls;
   private readonly hud: Hud;
   private readonly sfx: Sfx;
@@ -68,26 +85,53 @@ export class Combat {
     this.sfx = new Sfx(scene);
     this.hud = new Hud(scene, PLAYER.hearts, options.hint);
     this.spawn(0);
+    this.pieces = options.boss
+      ? new SetPieces({ scene, fx: this.fx, sfx: this.sfx, boss: options.boss, playerSprite: this.view.sprite },
+        this.field, this.focus, options.room, options.seed)
+      : null;
+    this.pauseText = text(scene, 240, 135, 'PAUSED', PALETTE.W, 4).setScrollFactor(0).setDepth(99).setVisible(false);
+    const free = (act: () => void) => () => { if (!this.paused && !this.pieces?.locked) act(); };
     this.controls = new Controls(scene, {
-      dash: () => this.player.pressDash(),
-      attack: () => this.player.pressAttack(),
-      swap: () => this.player.equip(WEAPONS[(WEAPONS.indexOf(this.player.weapon) + 1) % WEAPONS.length]!),
-      burst: () => this.burst(),
+      dash: () => {
+        if (this.paused) return;
+        if (this.pieces?.locked) this.pieces.press('dash');
+        else this.player.pressDash();
+      },
+      attack: () => {
+        if (this.paused) this.setPaused(false);
+        else free(() => this.player.pressAttack())();
+      },
+      swap: free(() => this.player.equip(WEAPONS[(WEAPONS.indexOf(this.player.weapon) + 1) % WEAPONS.length]!)),
+      burst: free(() => this.burst()),
+      pause: () => this.setPaused(!this.paused),
+      step: (key) => { if (!this.paused) this.pieces?.press(key); },
+    });
+    const lose = () => this.setPaused(true);
+    scene.game.events.on('blur', lose).on('hidden', lose);
+    scene.events.once('shutdown', () => {
+      scene.game.events.off('blur', lose).off('hidden', lose);
+      this.pieces?.pause();
     });
   }
 
   /** Advances the fight and returns the time that passed in it, which hit stop shortens. */
   tick(realDt: number, danger = Infinity): number {
-    const dt = this.fx.takeStop(realDt);
+    this.pauseText.setVisible(this.paused);
     const p = this.player;
     const input = this.controls.update(p.x, p.y);
-    for (const e of p.update(dt, input, this.options.targets)) {
-      if (e.type !== 'hit') continue;
-      this.focus.hit(Math.hypot(e.target.x - p.x, e.target.y - p.y));
-      this.strike(e.target, e.damage, e.angle, e.knockback);
+    if (this.paused) return 0;
+    const dt = this.fx.takeStop(realDt);
+    const { pieces } = this;
+    pieces?.poll(p);
+    if (pieces?.locked) {
+      input.moveX = input.moveY = 0;
+      input.aim = -Math.PI / 2;
+      p.rest(dt);
+    } else {
+      this.fight(dt, input);
     }
-    for (const t of this.options.targets) t.update(dt);
-    this.show(this.field.update(dt, p, this.focus));
+    // Hit stop must not hold up the music.
+    pieces?.update(pieces.locked ? realDt : dt);
 
     this.areaView.update(this.field);
     this.bulletView.update(this.field.bullets, this.field.lag);
@@ -109,11 +153,34 @@ export class Combat {
     return dt;
   }
 
+  setPaused(on: boolean): void {
+    if (on === this.paused) return;
+    this.paused = on;
+    if (on) this.pieces?.pause();
+    else this.pieces?.resume();
+  }
+
+  /** Normal play: the player acts, then everything that can hurt them. */
+  private fight(dt: number, input: MoveInput): void {
+    const p = this.player;
+    const extra = this.pieces?.targets ?? [];
+    const targets = extra.length ? [...this.options.targets, ...extra] : this.options.targets;
+    for (const e of p.update(dt, input, targets)) {
+      if (e.type !== 'hit') continue;
+      this.focus.hit(Math.hypot(e.target.x - p.x, e.target.y - p.y));
+      this.strike(e.target, e.damage, e.angle, e.knockback);
+    }
+    for (const t of this.options.targets) t.update(dt);
+    this.show(this.field.update(dt, p, this.focus));
+  }
+
   /** Clears the fight and puts a fresh player in a new arena, keeping weapon and god mode. */
   enterArena(start: Point, blocks: readonly Bounds[], hearts: number): void {
     const { weapon, god } = this.player;
     this.start = start;
     this.blocks = blocks;
+    this.paused = false;
+    this.pieces?.end();
     this.field.reset();
     this.focus.value = 0;
     this.spawn(WEAPONS.indexOf(weapon));
@@ -129,6 +196,7 @@ export class Combat {
   }
 
   private strike(target: Target, damage: number, angle: number, knockback: number): void {
+    if (this.pieces?.takesHit(target, damage)) return;
     target.take(damage, angle, knockback);
     this.fx.hit(target.sprite, target.x, target.y - 18, damage);
   }
@@ -141,7 +209,7 @@ export class Combat {
     this.sfx.burst();
     this.show(cleared);
     const damage = weaponDamage(p.weapon, PLAYER.baseDps) * BURST.damageFactor;
-    for (const t of this.options.targets) {
+    for (const t of [...this.options.targets, ...(this.pieces?.targets ?? [])]) {
       if (Math.hypot(t.x - p.x, t.y - p.y) > BURST.radius + t.radius) continue;
       this.strike(t, damage, Math.atan2(t.y - p.y, t.x - p.x), IMPACT.burstPush);
     }
@@ -168,7 +236,7 @@ export class Combat {
       x: r(p.x), y: r(p.y), hearts: p.hearts, weapon: p.weapon.id, dashCharges: p.dash.charges,
       invulnerable: p.invulnerable, swing: p.swing ? `${p.swing.step}:${p.swing.phase}` : null,
       focus: this.focus.value, bullets: this.field.bullets.count, areas: this.field.areas.length,
-      attack: this.field.runner?.step?.do ?? null,
+      attack: this.field.runner?.step?.do ?? null, paused: this.paused, ...this.pieces?.debugState(),
     };
   }
 }

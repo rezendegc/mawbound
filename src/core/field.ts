@@ -54,12 +54,17 @@ export class Field {
     this.bullets = new BulletPool(def.maxBullets, bounds, def.spawnGap);
   }
 
-  reset(): void {
+  /** Removes everything that was thrown; whoever threw it stays. */
+  clear(): void {
     this.bullets.clear();
     this.areas.length = 0;
+    this.nearest = Infinity;
+  }
+
+  reset(): void {
+    this.clear();
     this.runner = null;
     this.actor = null;
-    this.nearest = Infinity;
     this.lag = 0;
   }
 

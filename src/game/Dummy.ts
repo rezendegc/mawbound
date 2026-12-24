@@ -1,5 +1,6 @@
 import type * as Phaser from 'phaser';
 import type { Point } from '../core/geometry';
+import { Vitals } from '../core/vitals';
 import { ARENA } from '../data/arena';
 import { IMPACT } from '../data/impact';
 
@@ -9,6 +10,7 @@ export class Dummy {
   y: number;
   readonly radius = ARENA.dummy.radius;
   readonly sprite: Phaser.GameObjects.Sprite;
+  readonly vitals = new Vitals(ARENA.dummy.health);
   hits = 0;
   damage = 0;
   private pushLeft = 0;
@@ -27,12 +29,14 @@ export class Dummy {
   take(damage: number, angle: number, knockback: number): void {
     this.hits++;
     this.damage += damage;
+    this.vitals.take(damage);
     this.pushLeft = IMPACT.knockbackTime;
     this.vx = (Math.cos(angle) * knockback) / IMPACT.knockbackTime;
     this.vy = (Math.sin(angle) * knockback) / IMPACT.knockbackTime;
   }
 
   update(dt: number): void {
+    this.vitals.tick(dt);
     const push = Math.min(dt, this.pushLeft);
     this.pushLeft -= push;
     if (push > 0) {

@@ -2,6 +2,7 @@ import * as Phaser from 'phaser';
 import type { Rng } from '../core/rng';
 import { IMPACT } from '../data/impact';
 import { PALETTE } from '../data/palette';
+import { SETPIECE } from '../data/setpieces';
 import { FONT } from './assets';
 import { HEIGHT, WIDTH } from './config';
 
@@ -23,6 +24,7 @@ export class Effects {
   private stopLeft = 0;
   private shakeLeft = 0;
   private shakeSize = 0;
+  private readonly camera = { x: 0, y: 0, toX: 0, toY: 0 };
 
   constructor(scene: Phaser.Scene, rng: Rng) {
     this.scene = scene;
@@ -43,11 +45,23 @@ export class Effects {
     return dt - used;
   }
 
+  /** Moves the camera smoothly to a scroll position; (0, 0) is its normal place. */
+  look(x: number, y: number): void {
+    this.camera.toX = x;
+    this.camera.toY = y;
+  }
+
   /** Runs on real time, so it keeps going during hit stop. */
   update(dt: number): void {
     this.shakeLeft = Math.max(0, this.shakeLeft - dt);
     const size = this.shakeLeft > 0 ? this.shakeSize : 0;
-    this.scene.cameras.main.setScroll(size && this.rng.int(-size, size), size && this.rng.int(-size, size));
+    const c = this.camera;
+    const part = Math.min(1, dt * SETPIECE.cameraSpeed);
+    c.x += (c.toX - c.x) * part;
+    c.y += (c.toY - c.y) * part;
+    this.scene.cameras.main.setScroll(
+      Math.round(c.x) + (size && this.rng.int(-size, size)), Math.round(c.y) + (size && this.rng.int(-size, size)),
+    );
     for (let i = this.timed.length - 1; i >= 0; i--) {
       const fx = this.timed[i]!;
       fx.left -= dt;
@@ -64,8 +78,13 @@ export class Effects {
     this.stop(IMPACT.hitStop);
     this.shake(IMPACT.hitShake);
     this.flash(target);
-    const text = this.scene.add.bitmapText(x + this.rng.int(-5, 5), y, FONT, String(Math.round(damage)))
-      .setOrigin(0.5).setTint(PALETTE.y).setDepth(90);
+    this.number(x, y, damage, PALETTE.y);
+  }
+
+  /** A number that floats up. */
+  number(x: number, y: number, amount: number, color: number): void {
+    const text = this.scene.add.bitmapText(x + this.rng.int(-5, 5), y, FONT, String(Math.round(amount)))
+      .setOrigin(0.5).setTint(color).setDepth(90);
     this.play(IMPACT.numberTime, (t) => {
       text.y = Math.round(y - IMPACT.numberRise * (1 - (1 - t) ** 2));
       text.setAlpha(t < 0.6 ? 1 : (1 - t) / 0.4);
