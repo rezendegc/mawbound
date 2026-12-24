@@ -1,0 +1,18 @@
+/** What hits look and feel like. Times in seconds, distances in px. */
+export const IMPACT = {
+  /** The game freezes for this long when a swing lands. */
+  hitStop: 0.04,
+  hitShake: 2,
+  shakeTime: 0.12,
+  flashTime: 0.07,
+  numberTime: 0.6,
+  numberRise: 14,
+  /** The game freezes for this long when the player is hit. */
+  hurtStop: 0.12,
+  hurtShake: 4,
+  hurtFlashTime: 0.35,
+  /** Seconds for a pushed enemy to slide its knockback distance. */
+  knockbackTime: 0.1,
+  dashGhosts: 5,
+  dashGhostTime: 0.2,
+};

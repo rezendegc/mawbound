@@ -2,6 +2,7 @@ import * as Phaser from 'phaser';
 import { HEIGHT, WIDTH } from './game/config';
 import { installDebugHook } from './game/debug';
 import { useIntegerScaling } from './game/scale';
+import { ArenaScene } from './game/scenes/ArenaScene';
 import { BootScene } from './game/scenes/BootScene';
 
 const game = new Phaser.Game({
@@ -12,7 +13,8 @@ const game = new Phaser.Game({
   backgroundColor: '#1a1423',
   pixelArt: true,
   scale: { mode: Phaser.Scale.NONE },
-  scene: [BootScene],
+  input: { gamepad: true },
+  scene: [BootScene, ArenaScene],
 });
 
 useIntegerScaling(game);

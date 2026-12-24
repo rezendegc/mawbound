@@ -1,0 +1,68 @@
+/** Shapes of the content in this folder. `core` imports only these types. */
+
+export interface PlayerDef {
+  /** px/s. No acceleration: start and stop are instant. */
+  moveSpeed: number;
+  hitboxRadius: number;
+  hearts: number;
+  /** Seconds of invulnerability after losing hearts. */
+  hurtInvuln: number;
+  /** Seconds an early dash or attack press is remembered. */
+  inputBuffer: number;
+  /** Damage per second before the weapon's DPS factor. */
+  baseDps: number;
+  dash: DashDef;
+}
+
+export interface DashDef {
+  distance: number;
+  time: number;
+  /** Counted from the start of the dash, so it outlasts the movement. */
+  invuln: number;
+  /** Seconds to refill one charge, counted from the start of the dash. */
+  cooldown: number;
+  charges: number;
+}
+
+/** One swing in a weapon's combo. Times in seconds. */
+export interface SwingDef {
+  windup: number;
+  /** The hit area is live for this long. Each target is hit once per swing. */
+  active: number;
+  recover: number;
+  /** Full angle of the hit area, in degrees. */
+  arc: number;
+  /** Multiplies the weapon's range. */
+  reach: number;
+  /** Relative damage. Total DPS stays the same however this is split. */
+  weight: number;
+}
+
+export interface MeleeWeaponDef {
+  id: string;
+  name: string;
+  /** px from the player's center to the far edge of the hit area. */
+  range: number;
+  dpsFactor: number;
+  /** Most targets one swing can hit, nearest first. */
+  pierce: number;
+  /** Move speed multiplier while swinging. */
+  moveFactor: number;
+  /** px a small enemy is pushed. */
+  knockback: number;
+  /** Seconds without attacking before the combo starts over. */
+  comboReset: number;
+  combo: readonly SwingDef[];
+}
+
+export interface HazardDef {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rest: number;
+  /** The red outline fills for this long before the strike. */
+  telegraph: number;
+  strike: number;
+  damage: number;
+}

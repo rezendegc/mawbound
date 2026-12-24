@@ -3,6 +3,8 @@ import type * as Phaser from 'phaser';
 export interface DebugHook {
   state(): Record<string, unknown>;
   goto(scene: string, params?: object): boolean;
+  /** Stops the real clock and advances the scene. `goto` starts the clock again. */
+  step(seconds: number): boolean;
 }
 
 declare global {
@@ -13,10 +15,11 @@ declare global {
 
 /** Development builds only. See docs/tech.md, "Debug hook". */
 export function installDebugHook(game: Phaser.Game): void {
-  const active = () => game.scene.getScenes(true)[0];
+  type DebugScene = Phaser.Scene & { debugState?: () => object; debugStep?: (seconds: number) => void };
+  const active = () => game.scene.getScenes(true)[0] as DebugScene | undefined;
   window.__game = {
     state() {
-      const scene = active() as (Phaser.Scene & { debugState?: () => object }) | undefined;
+      const scene = active();
       return {
         scene: scene?.scene.key ?? null,
         fps: Math.round(game.loop.actualFps),
@@ -28,6 +31,11 @@ export function installDebugHook(game: Phaser.Game): void {
       for (const s of game.scene.getScenes(true)) game.scene.stop(s.scene.key);
       game.scene.start(key, params);
       return true;
+    },
+    step(seconds) {
+      const scene = active();
+      scene?.debugStep?.(seconds);
+      return !!scene?.debugStep;
     },
   };
 }

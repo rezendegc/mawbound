@@ -1,0 +1,102 @@
+import * as Phaser from 'phaser';
+import type { Rng } from '../core/rng';
+import { IMPACT } from '../data/impact';
+import { PALETTE } from '../data/palette';
+import { FONT } from './assets';
+import { HEIGHT, WIDTH } from './config';
+
+interface Timed {
+  left: number;
+  total: number;
+  /** `t` runs from 0 to 1. */
+  update(t: number): void;
+  end(): void;
+}
+
+/** Hit stop, screen shake, flashes, damage numbers, dash ghosts. */
+export class Effects {
+  private readonly scene: Phaser.Scene;
+  private readonly rng: Rng;
+  private readonly timed: Timed[] = [];
+  private readonly edge: Phaser.GameObjects.Graphics;
+  private stopLeft = 0;
+  private shakeLeft = 0;
+  private shakeSize = 0;
+
+  constructor(scene: Phaser.Scene, rng: Rng) {
+    this.scene = scene;
+    this.rng = rng;
+    this.edge = scene.add.graphics().setDepth(100).setScrollFactor(0).setAlpha(0);
+    for (let i = 0; i < 12; i++) {
+      this.edge.lineStyle(1, PALETTE.r, 1 - i / 12).strokeRect(i + 0.5, i + 0.5, WIDTH - 1 - i * 2, HEIGHT - 1 - i * 2);
+    }
+  }
+
+  /** Spends hit stop and returns how much of `dt` the game may simulate. */
+  takeStop(dt: number): number {
+    const used = Math.min(dt, this.stopLeft);
+    this.stopLeft -= used;
+    return dt - used;
+  }
+
+  /** Runs on real time, so it keeps going during hit stop. */
+  update(dt: number): void {
+    this.shakeLeft = Math.max(0, this.shakeLeft - dt);
+    const size = this.shakeLeft > 0 ? this.shakeSize : 0;
+    this.scene.cameras.main.setScroll(size && this.rng.int(-size, size), size && this.rng.int(-size, size));
+    for (let i = this.timed.length - 1; i >= 0; i--) {
+      const fx = this.timed[i]!;
+      fx.left -= dt;
+      if (fx.left > 0) {
+        fx.update(1 - fx.left / fx.total);
+      } else {
+        fx.end();
+        this.timed.splice(i, 1);
+      }
+    }
+  }
+
+  hit(target: Phaser.GameObjects.Sprite, x: number, y: number, damage: number): void {
+    this.stop(IMPACT.hitStop);
+    this.shake(IMPACT.hitShake);
+    this.flash(target);
+    const text = this.scene.add.bitmapText(x + this.rng.int(-5, 5), y, FONT, String(Math.round(damage)))
+      .setOrigin(0.5).setTint(PALETTE.y).setDepth(90);
+    this.play(IMPACT.numberTime, (t) => {
+      text.y = Math.round(y - IMPACT.numberRise * (1 - (1 - t) ** 2));
+      text.setAlpha(t < 0.6 ? 1 : (1 - t) / 0.4);
+    }, () => text.destroy());
+  }
+
+  hurt(player: Phaser.GameObjects.Sprite): void {
+    this.stop(IMPACT.hurtStop);
+    this.shake(IMPACT.hurtShake);
+    this.flash(player);
+    this.play(IMPACT.hurtFlashTime, (t) => this.edge.setAlpha(1 - t), () => this.edge.setAlpha(0));
+  }
+
+  ghost(sprite: Phaser.GameObjects.Sprite): void {
+    const g = this.scene.add.image(sprite.x, sprite.y, sprite.texture.key, sprite.frame.name)
+      .setOrigin(sprite.originX, sprite.originY).setFlipX(sprite.flipX).setDepth(sprite.depth - 1)
+      .setTint(PALETTE.c).setTintMode(Phaser.TintModes.FILL).setAlpha(0.6);
+    this.play(IMPACT.dashGhostTime, (t) => g.setAlpha(0.6 * (1 - t)), () => g.destroy());
+  }
+
+  private flash(sprite: Phaser.GameObjects.Sprite): void {
+    sprite.setTint(PALETTE.W).setTintMode(Phaser.TintModes.FILL);
+    this.play(IMPACT.flashTime, () => {}, () => sprite.clearTint().setTintMode(Phaser.TintModes.MULTIPLY));
+  }
+
+  private stop(seconds: number): void {
+    this.stopLeft = Math.max(this.stopLeft, seconds);
+  }
+
+  private shake(size: number): void {
+    this.shakeSize = this.shakeLeft > 0 ? Math.max(size, this.shakeSize) : size;
+    this.shakeLeft = IMPACT.shakeTime;
+  }
+
+  private play(total: number, update: (t: number) => void, end: () => void): void {
+    this.timed.push({ left: total, total, update, end });
+  }
+}
