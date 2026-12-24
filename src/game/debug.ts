@@ -1,4 +1,7 @@
 import type * as Phaser from 'phaser';
+import type { SaveData } from '../core/save';
+import { UPGRADES, type UpgradeId } from '../data/upgrades';
+import { session } from './session';
 
 export interface DebugHook {
   state(): Record<string, unknown>;
@@ -11,6 +14,9 @@ export interface DebugHook {
   clear(): boolean;
   /** In a run: takes door 0 or 1, or the button on the results screen. */
   choose(index: number): boolean;
+  /** Adds gold, XP or one level of an upgrade to the save, and stores it. Takes effect on the next run. */
+  give(what: { gold?: number; xp?: number; upgrade?: UpgradeId }): SaveData;
+  save: { export(): string; import(text: string): void };
 }
 
 declare global {
@@ -60,5 +66,15 @@ export function installDebugHook(game: Phaser.Game): void {
       scene?.debugChoose?.(index);
       return !!scene?.debugChoose;
     },
+    give({ gold = 0, xp = 0, upgrade }) {
+      const { save } = session;
+      save.gold += gold;
+      save.xp += xp;
+      const def = UPGRADES.find((u) => u.id === upgrade);
+      if (def) save.upgrades[def.id] = Math.min(def.max, (save.upgrades[def.id] ?? 0) + 1);
+      session.store();
+      return save;
+    },
+    save: { export: () => session.export(), import: (text) => session.import(text) },
   };
 }

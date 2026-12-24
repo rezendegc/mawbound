@@ -78,7 +78,7 @@ export class PlayerView {
   }
 
   private drawPips(p: Player, x: number, y: number): void {
-    const count = PLAYER.dash.charges;
+    const count = p.maxDashCharges;
     for (let i = 0; i < count; i++) {
       const left = x - count * 5 + i * 10;
       const fill = i < p.dash.charges ? 1 : i === p.dash.charges ? p.dash.rechargeProgress : 0;

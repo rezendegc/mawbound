@@ -9,8 +9,12 @@ export class Focus {
   private readonly paid: number[];
   private next = 0;
 
-  constructor(def: FocusDef) {
+  private readonly rate: number;
+
+  /** `rate` multiplies all Focus gained. */
+  constructor(def: FocusDef, rate = 1) {
     this.def = def;
+    this.rate = rate;
     this.paid = new Array<number>(Math.floor(def.grazePerSecond / def.graze)).fill(-Infinity);
   }
 
@@ -23,7 +27,7 @@ export class Focus {
   }
 
   gain(amount: number): void {
-    this.value = Math.min(this.def.max, this.value + amount);
+    this.value = Math.min(this.def.max, this.value + amount * this.rate);
   }
 
   /** Returns false if this second's graze limit is used up. */

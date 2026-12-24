@@ -10,6 +10,7 @@ import { Vitals } from '../vitals';
 
 export interface FightPlayer extends Point {
   hearts: number;
+  readonly maxHearts: number;
   readonly dead: boolean;
 }
 
@@ -140,7 +141,7 @@ export class BossFight implements Point {
   }
 
   private collect(player: FightPlayer): void {
-    if (!this.heart || player.hearts >= PLAYER.hearts) return;
+    if (!this.heart || player.hearts >= player.maxHearts) return;
     if (Math.hypot(player.x - this.heart.x, player.y - this.heart.y) > BOSS.heart.reach) return;
     player.hearts++;
     this.heart = null;

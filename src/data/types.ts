@@ -11,6 +11,8 @@ export interface PlayerDef {
   inputBuffer: number;
   /** Damage per second before the weapon's DPS factor. */
   baseDps: number;
+  /** Swing speed factor; 1 if absent. */
+  attackSpeed?: number;
   dash: DashDef;
 }
 

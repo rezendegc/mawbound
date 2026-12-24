@@ -1,5 +1,7 @@
 import { BossFight } from '../../core/bosses/fight';
+import { applyRun } from '../../core/economy';
 import { beatBoss, die, gateRun, type RunState } from '../../core/run';
+import { finalStats } from '../../core/stats';
 import { BOSS, BOSSES, findBoss } from '../../data/bosses';
 import { PLAYER } from '../../data/player';
 import { WEAPONS } from '../../data/weapons';
@@ -18,6 +20,8 @@ export interface BossParams {
   weapon?: number;
   /** Short intro. */
   retry?: boolean;
+  /** From the practice menu: base player, and nothing is saved. */
+  practice?: boolean;
   /** Practice: start at this phase, from 0. */
   phase?: number;
 }
@@ -41,11 +45,16 @@ export class BossScene extends StepScene {
     this.targets.length = 0;
     const def = findBoss(params.id ?? 1) ?? BOSSES[0]!;
     const seed = params.seed ?? params.run?.seed ?? Date.now() >>> 0;
-    this.run = params.run ?? gateRun(seed, PLAYER.hearts, def.id);
-    session.reached.add(def.id);
+    const stats = params.practice ? undefined : finalStats(session.save);
+    const hearts = stats?.player.hearts ?? PLAYER.hearts;
+    this.run = params.run ?? gateRun(seed, hearts, def.id, stats?.goldGain);
+    if (!params.practice && !session.save.reached.includes(def.id)) {
+      session.save.reached.push(def.id);
+      session.store();
+    }
 
     this.combat = new Combat(this, {
-      room: def.room, start: def.playerStart, targets: this.targets, seed, hint: '',
+      room: def.room, start: def.playerStart, targets: this.targets, seed, hint: '', stats,
       boss: (field) => {
         this.fight = new BossFight(def, field, {
           seed, phase: params.phase, intro: params.retry ? BOSS.retryIntro : BOSS.intro,
@@ -79,15 +88,21 @@ export class BossScene extends StepScene {
 
   private win(): void {
     beatBoss(this.run, this.combat.player.hearts);
-    session.firstRun = false;
+    this.record();
     this.overlay.results(this.run, ['NEW RUN', 'FIGHT AGAIN']);
   }
 
   private lose(): void {
     const { health, max } = this.fight.vitals;
     die(this.run, 1 - health / max);
-    session.firstRun = false;
+    this.record();
     this.overlay.results(this.run, ['RETRY BOSS', 'NEW RUN']);
+  }
+
+  private record(): void {
+    if (this.params.practice) return;
+    applyRun(session.save, this.run);
+    session.store();
   }
 
   private choose(index: number): void {
@@ -95,9 +110,9 @@ export class BossScene extends StepScene {
       this.scene.start('run', {});
       return;
     }
-    const { id, phase, seed } = this.params;
+    const { id, phase, seed, practice } = this.params;
     const weapon = WEAPONS.indexOf(this.combat.player.weapon);
-    this.scene.restart({ id, phase, seed, weapon, retry: true } satisfies BossParams);
+    this.scene.restart({ id, phase, seed, practice, weapon, retry: true } satisfies BossParams);
   }
 
   /** Debug only: ends the current phase. */

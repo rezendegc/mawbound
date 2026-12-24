@@ -53,6 +53,7 @@ export class RunOverlay {
       `ARENAS CLEARED: ${run.cleared}`,
       `GOLD: ${run.gold}`,
       `MATERIALS: ${run.materials}`,
+      `XP: ${run.xp}`,
     ], options);
   }
 

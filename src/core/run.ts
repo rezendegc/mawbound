@@ -1,3 +1,4 @@
+import { XP } from '../data/progression';
 import { ARENAS, RUN, type DoorType } from '../data/run';
 import { Rng } from './rng';
 
@@ -17,6 +18,9 @@ export interface RunState {
   hearts: number;
   gold: number;
   materials: number;
+  xp: number;
+  /** Gold factor from upgrades and equipment. */
+  readonly goldGain: number;
   /** Offered while the stage is `door`. */
   doors: Door[];
   won: boolean;
@@ -26,17 +30,19 @@ export interface RunState {
 export const subSeed = (seed: number, part: number): number =>
   new Rng((seed ^ Math.imul(part + 1, 0x9e3779b1)) >>> 0).int(0, 0x7fffffff);
 
-export const newRun = (seed: number, maxHearts: number, map = 1, firstRun = false): RunState => ({
-  seed, map, maxHearts, firstRun, gate: false,
+export const newRun = (seed: number, maxHearts: number, map = 1, firstRun = false, goldGain = 1): RunState => ({
+  seed, map, maxHearts, firstRun, goldGain, gate: false, xp: 0,
   stage: 'arena', arena: 0, cleared: 0, hearts: maxHearts, gold: 0, materials: 0, doors: [], won: false,
 });
 
 /** Straight to the boss. Only offered once the player has reached it. */
-export const gateRun = (seed: number, maxHearts: number, map = 1): RunState =>
-  ({ ...newRun(seed, maxHearts, map), gate: true, stage: 'boss' });
+export const gateRun = (seed: number, maxHearts: number, map = 1, goldGain = 1): RunState =>
+  ({ ...newRun(seed, maxHearts, map, false, goldGain), gate: true, stage: 'boss' });
 
 const share = (run: RunState, part: number): number =>
-  Math.round(RUN.clearGold * RUN.goldGrowth ** (run.map - 1) * part);
+  Math.round(RUN.clearGold * RUN.goldGrowth ** (run.map - 1) * part * run.goldGain);
+
+const xpFor = (run: RunState, amount: number): number => Math.round(amount * XP.mapGrowth ** (run.map - 1));
 
 /** Two different rewards out of the enabled ones. */
 export function doorsFor(seed: number, cleared: number): Door[] {
@@ -51,6 +57,7 @@ export function clearArena(run: RunState, hearts: number): void {
   run.hearts = hearts;
   run.cleared++;
   run.gold += share(run, RUN.arenaShare);
+  run.xp += xpFor(run, XP.arena);
   run.stage = 'door';
   run.doors = run.cleared < ARENAS.length ? doorsFor(run.seed, run.cleared) : ['boss'];
 }
@@ -75,13 +82,18 @@ export function beatBoss(run: RunState, hearts: number): void {
   if (run.stage !== 'boss') return;
   run.hearts = hearts;
   run.gold += share(run, run.gate ? RUN.gateWin : RUN.bossShare);
+  run.xp += xpFor(run, XP.boss);
   end(run, true);
 }
 
 /** `bossDamage` is the share of the boss's health that was removed. */
 export function die(run: RunState, bossDamage = 0): void {
   if (run.stage === 'over') return;
-  if (run.gate) run.gold += share(run, RUN.gateLoss * bossDamage);
+  if (run.gate) {
+    run.gold += share(run, RUN.gateLoss * bossDamage);
+    // Learning a boss is worth something: a little XP for the health removed.
+    run.xp += xpFor(run, XP.boss * RUN.gateLoss * bossDamage);
+  }
   run.hearts = 0;
   end(run, false);
 }

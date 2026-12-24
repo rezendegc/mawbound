@@ -5,6 +5,7 @@ import type { Bounds, Point } from '../core/geometry';
 import { weaponDamage, type Circle } from '../core/melee';
 import { Player, type MoveInput } from '../core/player';
 import { Rng } from '../core/rng';
+import { EMPTY_KIT, finalStats, type Stats } from '../core/stats';
 import type { Vitals } from '../core/vitals';
 import { BURST, FIELD, FOCUS } from '../data/combat';
 import { IMPACT } from '../data/impact';
@@ -43,6 +44,8 @@ export interface CombatOptions {
   /** One of the targets, or what builds it from the field. Needed for attacks with set pieces. */
   boss?: BossTarget | ((field: Field) => BossTarget);
   seed: number;
+  /** The player's kit. Without it: the base player, with Dash. */
+  stats?: Stats;
   hint: string;
   /** Seconds between dying and the next try. */
   retryDelay: number;
@@ -62,6 +65,7 @@ export class Combat {
   paused = false;
   readonly pieces: SetPieces | null;
   private readonly options: CombatOptions;
+  private readonly stats: Stats;
   private readonly pauseText: Phaser.GameObjects.BitmapText;
   private readonly controls: Controls;
   private readonly hud: Hud;
@@ -74,16 +78,17 @@ export class Combat {
 
   constructor(scene: Phaser.Scene, options: CombatOptions) {
     this.options = options;
+    this.stats = options.stats ?? finalStats({ ...EMPTY_KIT, upgrades: { dash: 1 } });
     this.start = options.start;
     drawRoom(scene, options.room);
-    this.focus = new Focus(FOCUS);
+    this.focus = new Focus(FOCUS, this.stats.focusGain);
     this.field = new Field(FIELD, FOCUS, PLAYER.hitboxRadius, options.room);
     this.areaView = new AreaView(scene, options.room);
     this.view = new PlayerView(scene);
     this.bulletView = new BulletView(scene, FIELD.maxBullets);
     this.fx = new Effects(scene, new Rng(options.seed));
     this.sfx = new Sfx(scene);
-    this.hud = new Hud(scene, PLAYER.hearts, options.hint);
+    this.hud = new Hud(scene, this.stats.player.hearts, options.hint);
     this.spawn(0);
     const boss = typeof options.boss === 'function' ? options.boss(this.field) : options.boss;
     this.pieces = boss
@@ -192,7 +197,7 @@ export class Combat {
   private spawn(weaponIndex: number): void {
     const { room } = this.options;
     const { start, blocks } = this;
-    this.player = new Player(PLAYER, WEAPONS[weaponIndex]!, room, start.x, start.y, blocks);
+    this.player = new Player(this.stats.player, WEAPONS[weaponIndex]!, room, start.x, start.y, blocks);
     this.deadFor = 0;
   }
 
@@ -209,7 +214,7 @@ export class Combat {
     this.fx.burst(p.x, p.y, BURST.radius);
     this.sfx.burst();
     this.show(cleared);
-    const damage = weaponDamage(p.weapon, PLAYER.baseDps) * BURST.damageFactor;
+    const damage = weaponDamage(p.weapon, this.stats.player.baseDps) * BURST.damageFactor;
     for (const t of [...this.options.targets, ...(this.pieces?.targets ?? [])]) {
       if (Math.hypot(t.x - p.x, t.y - p.y) > BURST.radius + t.radius) continue;
       this.strike(t, damage, Math.atan2(t.y - p.y, t.x - p.x), IMPACT.burstPush);

@@ -1,10 +1,11 @@
 import type * as Phaser from 'phaser';
 import { Encounter } from '../../core/enemies/encounter';
 import { clearArena, die, newRun, takeDoor, type RunState } from '../../core/run';
+import { applyRun } from '../../core/economy';
+import { finalStats } from '../../core/stats';
 import { planArena } from '../../core/waves';
 import { LAYOUTS, MEADOW_ROOM, SPAWNS } from '../../data/meadow';
 import { PALETTE } from '../../data/palette';
-import { PLAYER } from '../../data/player';
 import { WEAPONS } from '../../data/weapons';
 import { ARENAS } from '../../data/run';
 import { FONT } from '../assets';
@@ -36,9 +37,10 @@ export class RunScene extends StepScene {
     this.manual = false;
     this.targets.length = 0;
     const seed = params.seed ?? Date.now() >>> 0;
-    this.run = newRun(seed, PLAYER.hearts, 1, session.firstRun);
+    const stats = finalStats(session.save);
+    this.run = newRun(seed, stats.player.hearts, 1, session.save.runs === 0, stats.goldGain);
     this.combat = new Combat(this, {
-      room: MEADOW_ROOM, start: LAYOUTS[0]!.start, targets: this.targets, seed, hint: HINT,
+      room: MEADOW_ROOM, start: LAYOUTS[0]!.start, targets: this.targets, seed, hint: HINT, stats,
       retryDelay: RETRY_DELAY, onDeath: () => this.lose(),
     });
     this.enemies = new EnemyView(this);
@@ -91,8 +93,9 @@ export class RunScene extends StepScene {
   }
 
   private finish(): void {
-    session.firstRun = false;
-    this.overlay.results(this.run, session.reached.has(this.run.map) ? ['NEW RUN', 'START AT BOSS'] : ['NEW RUN']);
+    applyRun(session.save, this.run);
+    session.store();
+    this.overlay.results(this.run, session.save.reached.includes(this.run.map) ? ['NEW RUN', 'START AT BOSS'] : ['NEW RUN']);
   }
 
   private choose(index: number): void {

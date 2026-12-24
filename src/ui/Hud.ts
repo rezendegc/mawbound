@@ -14,7 +14,7 @@ export class Hud {
   constructor(scene: Phaser.Scene, maxHearts: number, hint: string) {
     this.hearts = Array.from({ length: maxHearts }, (_, i) =>
       scene.add.image(8 + i * 11, 8, 'heart', 0).setOrigin(0).setDepth(95).setScrollFactor(0));
-    this.weapon = scene.add.bitmapText(60, 9, FONT, '').setDepth(95).setScrollFactor(0);
+    this.weapon = scene.add.bitmapText(Math.max(60, 13 + maxHearts * 11), 9, FONT, '').setDepth(95).setScrollFactor(0);
     this.focus = scene.add.graphics().setDepth(95).setScrollFactor(0);
     this.ready = scene.add.bitmapText(BAR.x + BAR.width + 5, BAR.y, FONT, 'Q BURST')
       .setTint(PALETTE.c).setDepth(95).setScrollFactor(0).setVisible(false);

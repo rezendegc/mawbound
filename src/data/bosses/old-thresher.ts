@@ -1,5 +1,6 @@
 import type { BossDef } from '../boss-types';
 import { MEADOW_ROOM } from '../meadow';
+import { BOSS_TARGETS } from '../progression';
 
 /** Boss 1, a scarecrow with a scythe. Teaches the basics honestly. The example to copy for later bosses. */
 export const OLD_THRESHER: BossDef = {
@@ -8,7 +9,7 @@ export const OLD_THRESHER: BossDef = {
   name: 'OLD THRESHER',
   title: 'REAPER OF THE HOLLOW MEADOW',
   radius: 14,
-  seconds: 75,
+  seconds: BOSS_TARGETS[0]!.seconds,
   room: MEADOW_ROOM,
   home: { x: 240, y: 130 },
   playerStart: { x: 240, y: 226 },

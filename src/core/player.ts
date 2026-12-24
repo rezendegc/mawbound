@@ -53,6 +53,14 @@ export class Player<T extends Circle = Circle> {
     this.attackBuffer = new InputBuffer(def.inputBuffer);
   }
 
+  get maxHearts(): number {
+    return this.def.hearts;
+  }
+
+  get maxDashCharges(): number {
+    return this.def.dash.charges;
+  }
+
   get dead(): boolean {
     return this.hearts <= 0;
   }
@@ -149,7 +157,7 @@ export class Player<T extends Circle = Circle> {
       return;
     }
     const before = swing.phase;
-    swing.tick(dt, aim);
+    swing.tick(dt * (this.def.attackSpeed ?? 1), aim);
     if (before === 'windup' && swing.phase !== 'windup') events.push({ type: 'strike', swing });
     for (const target of swing.strike(this.x, this.y, targets)) {
       events.push({

@@ -71,7 +71,7 @@ Three phases unless noted, starting at 100%, 65% and 30% health. Changing phase 
 - P4, Hollow: no gimmicks, no set pieces. Three patterns, very dense, that you can only beat by dodging well.
 
 ## Boss health
-`expected DPS x 0.5 uptime x target seconds`. Expected DPS is `10 x 1.18^(map-1)`. Numbers on screen are shown multiplied by 10.
+`expected DPS x 0.5 uptime x target seconds`. Expected DPS is `32 x 1.18^(map-1)` (the table below was written for `10 x`). Numbers on screen are shown multiplied by 10.
 
 In the code, expected DPS on map 1 is the starting dagger's: `baseDps 20 x 1.6 = 32`. So real health is 3.2x the table (boss 1: 1,200), computed from the target seconds by `bossHealth`.
 

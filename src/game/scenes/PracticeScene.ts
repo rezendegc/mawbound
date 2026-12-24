@@ -56,7 +56,7 @@ export class PracticeScene extends Phaser.Scene {
     BOSSES.forEach((boss, i) => {
       const y = 172 + i * ROW;
       this.label(184, y, boss.name, PALETTE.W);
-      boss.phases.forEach((_, phase) => this.item(248 + phase * 20, y, `P${phase + 1}`, 'boss', { id: boss.id, phase }));
+      boss.phases.forEach((_, phase) => this.item(248 + phase * 20, y, `P${phase + 1}`, 'boss', { id: boss.id, phase, practice: true }));
     });
     this.item(184, 186, 'MAP 1 RUN', 'run');
     this.item(184, 200, 'TEST ROOM', 'arena');

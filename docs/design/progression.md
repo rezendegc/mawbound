@@ -9,7 +9,7 @@ The game is hard, and the player gets better more than the character does. These
 3. Power buys **shorter fights and new options**, not permission to stop dodging. No upgrade, item or talent gives damage reduction, regeneration in fights, or permanent invulnerability.
 4. The best possible kit never gives more than 7 hearts.
 
-Expected DPS grows about 1.18x per map: 1.10x from item tier (tier = map number, base `10 x 1.10^(tier-1)`) and 1.07x from upgrades, forging and affixes together.
+Expected DPS grows about 1.18x per map: 1.10x from item tier (tier = map number, base `20 x 1.10^(tier-1)`, so the starting dagger does 32 DPS) and 1.07x from upgrades, forging and affixes together.
 
 ## Training yard (gold)
 Cost of the next level: `base x growth^level`.
@@ -26,7 +26,7 @@ Cost of the next level: `base x growth^level`.
 | Focus | +3% Focus gained | 10 | 80 | 1.30 |
 | Fortune | +4% gold | 10 | 70 | 1.30 |
 
-**XP levels** give one talent point each, up to level 30. Three branches of 10: *Edge* (close range), *Drift* (dash and graze), *Arcana* (spells and range). Free respec. Talents change *how* you play; all of them together add at most 5% DPS.
+**XP:** 10 per arena cleared and 50 per boss win, x1.2 per map; level n costs `40 + 10n`. Kept on death; a lost gate fight gives a little for the health removed. **XP levels** give one talent point each, up to level 30. Three branches of 10: *Edge* (close range), *Drift* (dash and graze), *Arcana* (spells and range). Free respec. Talents change *how* you play; all of them together add at most 5% DPS.
 
 ## Equipment
 Five slots: weapon, armor, boots, charm, relic. Items are mostly about style: a new way to use a dash, a graze or a Burst. Affix values are small (2-4% each), and armor gives at most 1 heart.

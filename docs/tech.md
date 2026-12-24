@@ -63,7 +63,7 @@ One JSON object with a `version`, in localStorage, with export and import as tex
 ```ts
 window.__game.state()              // small JSON: scene, hearts, focus, gold, bullets, fps
 window.__game.goto(scene, params)  // e.g. goto('boss', { id: 1 })
-window.__game.give({ gold: 500 })
+window.__game.give({ gold: 500 })   // also xp, upgrade; save.export() / save.import(text)
 window.__game.god(true)
 window.__game.step(seconds)        // advance the simulation deterministically
 ```
