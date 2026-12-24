@@ -1,0 +1,109 @@
+# Mechanics catalog
+
+The shared vocabulary for enemies and bosses. Names here are the names used in code. Every mechanic follows **teach, test, twist**: a regular enemy or arena shows it safely, the boss tests it, a later boss combines it with something else.
+
+## 1. Projectile patterns
+| Name | Shape | How you beat it |
+|---|---|---|
+| `fan` | 3-9 bullets in a cone at you | Small sidestep |
+| `ring` | Full circle with a gap | Find the gap |
+| `spiral` | 1-4 rotating arms | Circle with the arms |
+| `counterspiral` | Two spirals turning opposite ways | Move in the diamond gaps |
+| `star` | 4-8 directions at once, angle shifts each volley | Step half a gap each volley |
+| `flower` | Bullets curve out and back like petals | Enter on the way out, leave before the return |
+| `rain` | Falls from one side, uneven columns | Read ahead, not at your feet |
+| `snake` | Stream moving in a sine wave | Follow the curve |
+| `stopgo` | Bullets freeze, then re-aim or resume | Remember where they will go |
+| `split` | One big bullet bursts into many | Get distance, or stand right beside it |
+| `homing` | Slow orbs that turn poorly | Lead them, then cut back |
+| `boomerang` | Goes out, returns to the thrower | Do not stand behind yourself |
+| `bounce` | Reflects off walls | Watch the wall, not the bullet |
+
+## 2. Ground attacks
+Red outline fills up, then it hits.
+| Name | What it does | How you beat it |
+|---|---|---|
+| `footfall` | Marks your feet 4-8 times in a row | Keep moving, do not run into a corner |
+| `eruption` | Several circles at once | Walk to clean floor |
+| `safezone` | Everything explodes *except* one marked area | Get in, in time |
+| `checker` | Alternating tiles, then the opposite tiles | Step across on the switch |
+| `crack` | Lines split the floor and stay for 5 s | Do not cut off your own exit |
+| `shockwave` | Ring expanding along the floor | Dash through it |
+
+## 3. Big attacks
+| Name | What it does | How you beat it |
+|---|---|---|
+| `wave` | Crescent 60-200 px wide that crosses the arena | Go around it, or dash through |
+| `tide` | Wall-to-wall wave with 1-2 gaps | Reach the gap |
+| `surge` | Wall-to-wall wave with **no** gap, striped white | Must dash through |
+| `boulder` | Large rolling ball that bounces once | Step aside; it can hit other enemies |
+| `sweep` | Rotating laser or arm | Run with it, or dash across |
+| `shrink` | The safe floor gets smaller | Fight closer than you like |
+
+**White stripes always mean "you must dash".** They first appear in map 2, and the map 2 gate asks for Dash (30 gold, paid by the first run).
+
+## 4. Set pieces
+Short sequences that change the rules, 10-20 s, usually between boss phases. The start always takes 1 s: bullets clear, the camera moves, and an icon shows the keys. Set piece time is not counted in a boss's target seconds.
+
+### `lanes`: the rhythm section
+The boss flies to the top of the screen and the player snaps to **5 squares** at the bottom. One key press moves exactly one square. Notes fall on the beat of the music and land on the squares.
+
+- **Row:** five squares side by side, A and D. Notes fall from the top.
+- **Cross:** one center square and four around it, W A S D. Notes come from all four sides.
+
+| Note | Meaning |
+|---|---|
+| Red | Not here on this beat |
+| Long red | This square is blocked for several beats |
+| Wide red | Covers 2-4 squares |
+| Gold | Be here on this beat: damages the boss and gives 10 Focus |
+| White striped | Whole row: press dash on the beat |
+
+- A step takes 0.08 s and early presses are buffered 0.1 s. Holding a key does not repeat.
+- Notes are visible for at least 2 beats. Speed comes from the song: 100 bpm in map 2, up to 150 in the finale.
+- Charts are written to the music: repeat a figure, then vary it. The player should feel the melody through their fingers.
+- Every beat has a square reachable with one step. A full gold run stuns the boss for 3 s, so skill is rewarded with damage.
+- A hit costs 1 heart and gives one bar of safety. No attacking here.
+
+### `cage`: break free
+A thrown cage (dodgeable) or a scripted grab locks you in place. Alternate **A and D** to fill the bar, which drains slowly. A slow, heavy attack is on its way. Needs about 5 presses per second for 2.5 s. Failing costs 1 heart and frees you.
+
+### `leeches`: do not hit the boss
+2-4 minions attach with a **green beam** and the boss turns green. While any lives, hitting the boss **heals** it by the same amount, up to 10% of its health per set. Kill them all to stun the boss for 2 s. They move and shoot, so it is a dodging test with a target order.
+
+### `sequence`: memory
+4-7 tiles light up in order, then the floor erupts everywhere except that path, in the same order.
+
+### `rally`: tennis (needs Parry, map 4 onward)
+The boss fires one orb. Parry it back; it returns faster, 3-6 times. The loser is stunned.
+
+### `chase`
+The arena scrolls and something follows. Dodge obstacles while running for 15 s.
+
+### `mirror`
+A reflection copies your movement on the other half of the arena. Neither of you may be hit.
+
+### `freeze`: red light
+An eye opens and moving hurts for 1-1.5 s. Bullets already in flight are aimed to miss you **only** if you stopped in a good place.
+
+## 5. Regular enemies by the answer they demand
+Each arena mixes 2-3 roles, so the player must choose what to deal with first.
+| Role | Behavior | Answer |
+|---|---|---|
+| Charger | Shows a line, then rushes along it; hits a wall and is dazed | Step aside, punish |
+| Stomper | Jumps and makes a `shockwave` | Dash through it |
+| Digger | Follows with `footfall` from underground | Keep moving, hit it when it surfaces |
+| Shooter | One projectile pattern | Dodge, close in |
+| Shield | Blocks the front | Get behind it |
+| Healer | Green beam to another enemy | Kill first |
+| Snatcher | Throws a `cage` | Dodge it, or mash |
+| Thornback | Raises spines that answer hits with a `ring` | Stop attacking, wait |
+| Bomber | Runs at you and explodes, hurting enemies too | Lead it into them |
+| Caster | Charges a large attack for 2 s | Interrupt it with any 3 hits |
+| Watcher | Uses `freeze` | Stop moving |
+
+## 6. Rules for combining
+1. Never two set pieces at once. At most one pattern, one ground attack and one big attack together.
+2. A new mechanic appears alone the first time.
+3. Every boss has at least one moment that asks for movement, one for attack choice, and one that changes the rules.
+4. After each set piece there is a real opening, so it feels like something was won.

@@ -1,0 +1,82 @@
+# Maps and bosses
+
+Names in `code` are defined in `mechanics.md`.
+
+## Shape of a run
+Five short arenas (about 3 minutes), then the boss. After each arena, pick one of two doors with the reward shown: gold, material, heart, event, or caged helper.
+
+**Boss gate:** once you have *reached* a boss, you can start at its door from then on, and retry straight from the defeat screen. Learning a hard boss must never mean replaying the arenas. Clearing arenas is still the way to earn gold, materials and hearts.
+
+**On death:** keep all gold and XP, keep half the materials gathered. Boss boxes only come from a win.
+
+| # | Map | Idea taught | Regular enemies | Boss |
+|---|---|---|---|---|
+| 1 | Hollow Meadow | Read telegraphs, choose targets | Boar (Charger), Sprout (Shooter, `fan`), Crow healer (Healer), Mole (Digger) | Old Thresher |
+| 2 | Drowned Mine | Rings, waves, dash timing | Crab (Stomper), Lampfish (Shooter, `ring`), Netter (Snatcher), Shell guard (Shield) | Lanternmaw |
+| 3 | Ember Foundry | Dangerous floor, positioning | Slag (Bomber), Turret (`sweep`), Bellows imp (pushes you), Smelter (Caster) | The Bellows |
+| 4 | Glass Orchard | Bouncing shots, restraint | Prism (Shooter, `split`), Thornback, Glass boar (Charger, bounces twice), Watcher | The Twin Gardeners |
+| 5 | Clockwork Chapel | Rhythm, changing speed | Pendulum (`sweep` on the beat), Ticker (Shooter, `stopgo`), Acolyte (Healer), Bell ringer (Stomper on the beat) | The Metronome |
+| 6 | Starless Library | Everything combined | Ink blot (copies the last enemy killed), Page storm (Shooter, `flower`), Censor (`safezone`), Binder (Snatcher) | Your Shadow |
+| 7 | The Swallowed Plaza | Mastery | None | Vael |
+
+One arena per map is a mini set piece that introduces what its boss will use.
+
+## Bosses
+Three phases unless noted, starting at 100%, 65% and 30% health. Changing phase clears all bullets. One heart drops at the start of the last phase.
+
+**1. Old Thresher**, a scarecrow with a scythe. *Teaches the basics honestly.*
+- P1: `fan`, then `footfall` as roots chase your feet. His scythe sticks in the ground (opening).
+- Set piece: `leeches`. Crows attach to him; hitting him feeds him.
+- P2: `wave` from each scythe swing, over rows of wheat with gaps (`tide`).
+- P3: slow single-arm `spiral` while walking at you, `boulder` hay bales.
+
+**2. Lanternmaw**, an anglerfish that carries the only light. *First rhythm boss.*
+- P1: `ring`, `shockwave` from each landing, thrown `cage` nets.
+- Set piece: `lanes`, Row, 100 bpm. It swims up to the surface and spits to the beat.
+- P2: puts out its light; `homing` orbs glow, the boss does not. First `surge`.
+- P3: `counterspiral` from two lanterns; breaking one stuns it.
+
+**3. The Bellows**, a living furnace fixed to the wall. *The floor is the enemy.*
+- P1: `sweep` lasers and `eruption`.
+- P2: inhales and exhales, pushing you and the `rain` of embers.
+- Set piece: `chase` along a conveyor belt with a crusher behind.
+- P3: `shrink` to 60% of the arena, `checker` floor, `star` volleys.
+
+**4. The Twin Gardeners**, two bodies, one health bar. *Choose who to hit.*
+- P1: one plants mirrors, one fires `bounce` shots. The one glowing green heals if hit, and they swap.
+- Set piece: `mirror`.
+- P2: `boomerang` shears from both sides, `crack` lines.
+- Set piece: `rally`, with both twins returning the orb.
+- P3: joined by a beam that turns as a `sweep`, with `flower` patterns.
+
+**5. The Metronome**, a clock face. *The main rhythm boss.* Everything lands on the beat, and must be readable with the sound off.
+- P1, 110 bpm: `star` on each beat, `stopgo` on the off-beats.
+- Set piece: `lanes`, Row, 120 bpm.
+- P2, 120 bpm: clock hands as two `sweep`s of different speeds, `shockwave` on each bar.
+- Set piece: `lanes`, Cross, 130 bpm.
+- P3, 130 bpm: `spiral` that reverses direction on the bar.
+
+**6. Your Shadow**, the prologue champion. *Beat the way you used to play.*
+- P1: your dash, dagger, spear and Burst. It grazes *your* attacks to charge, so spamming feeds it.
+- Set piece: `cage`, then `rally`.
+- P2: glaive as `boomerang`, staff as `snake`, plus `freeze`.
+- P3: one signature move from each earlier boss, in order, ending with 8 bars of `lanes`.
+
+**7. Vael.** The prologue uses phases 1-2. The finale has four phases, at 100%, 70%, 40% and 15% health.
+- P1, Hollow Hands: `counterspiral`, `footfall`, wide `wave`s.
+- Set piece: `lanes`, Row, 130 bpm, 12 s. Also in the prologue, as a taste of what is coming.
+- P2, Theft: locks one of your abilities for 10 s at a time; `cage`; `leeches` shaped like townsfolk.
+- P3, The Maw: `shrink`, `sequence`, and pieces of earlier maps falling as `boulder`s. Helpers assist here.
+- Set piece: `lanes`, switching between Row and Cross, 150 bpm.
+- P4, Hollow: no gimmicks, no set pieces. Three patterns, very dense, that you can only beat by dodging well.
+
+## Boss health
+`expected DPS x 0.5 uptime x target seconds`. Expected DPS is `10 x 1.18^(map-1)`. Numbers on screen are shown multiplied by 10.
+
+| Boss | 1 | 2 | 3 | 4 | 5 | 6 | Vael |
+|---|---|---|---|---|---|---|---|
+| Target seconds | 75 | 90 | 105 | 120 | 135 | 150 | 240 |
+| Health | 375 | 530 | 730 | 985 | 1,310 | 1,715 | 3,240 |
+| Attempts to win, typical | 3-6 | 5-8 | 8-12 | 10-15 | 10-15 | 15-20 | 20-30 |
+
+Prologue Vael ends at 40% of the finale health and every hit costs 2 hearts. Target: under 5% of first-time players win.

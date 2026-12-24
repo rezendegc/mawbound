@@ -1,0 +1,22 @@
+# Art, audio, UI, accessibility
+
+## Art
+- One 32-color palette for the whole game, in `src/data/palette.ts`. Backgrounds stay dark and low-saturation so bullets stand out.
+- Sizes: player 16x24, enemies 16-32, bosses 48-96, bullets 6-12, icons 16.
+- Animation: 4-frame walk, 2-frame idle, 3-frame attack. Sell impact with effects, not frame count.
+- **Stage 1, placeholders:** `scripts/make-sprites.mjs` turns text grids plus the palette into PNG atlases. Good enough until the game is fun.
+- **Stage 2, real art:** swap atlases with the same names and sizes. Use a CC0 pack, a commissioned artist, or your own work. Record source and license in `docs/CREDITS.md`.
+
+## Impact
+Hit stop 40 ms (80 ms on Heavy), 2 px shake, white flash, damage numbers, knockback on small enemies. When the player is hit: 120 ms freeze, red edge flash, nearby bullets cleared within 32 px.
+
+## Audio
+Sound effects are generated in code at first. Priority order: dash, graze tick, hit, player hurt, telegraph, Burst, box opening. One music track per map in 2 layers, with the second added in boss fights. Rhythm sections need a track with a fixed tempo and a clear beat; the chart is written to it. Graze ticks rise in pitch with a streak.
+
+## UI
+- Fight HUD: hearts top left, Focus bar under the player, dash pips beside it, boss health along the bottom. Nothing else.
+- Town menus: one panel at a time, usable with keyboard or gamepad alone.
+- Always show the change an item or upgrade makes ("DPS 42 -> 47").
+
+## Accessibility (part of version 1)
+Game speed 70-100%, extra hearts, screen shake slider, flash reduction, bullet outline strength, three bullet color sets, always-visible hitbox, remappable controls, hold-to-attack, hold instead of mashing in `cage`, audio delay calibration for `lanes`, wider timing in `lanes`. None of these disable rewards.
