@@ -1,0 +1,24 @@
+import type { BurstDef, FieldDef, FocusDef } from './types';
+
+export const FOCUS: FocusDef = {
+  max: 100,
+  graze: 4,
+  grazePerSecond: 40,
+  grazeRange: 14,
+  closeHit: 2,
+  closeRange: 40,
+};
+
+export const BURST: BurstDef = { cost: 100, radius: 48, damageFactor: 3 };
+
+export const FIELD: FieldDef = { maxBullets: 2000, spawnGap: 40, hurtClear: 32, dotRange: 40 };
+
+/** Limits every attack is tested against. See "Hard but fair" in docs/design/combat.md. */
+export const FAIR = {
+  /** Shortest telegraph: maps 1-3 and maps 4-6. */
+  telegraph: { easy: 0.6, hard: 0.45 },
+  /** px/s: first map and last fight. */
+  bulletSpeed: { easy: 90, hard: 160 },
+  opening: { min: 1, max: 2.5 },
+  liveBullets: 1500,
+};

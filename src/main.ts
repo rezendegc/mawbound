@@ -4,6 +4,8 @@ import { installDebugHook } from './game/debug';
 import { useIntegerScaling } from './game/scale';
 import { ArenaScene } from './game/scenes/ArenaScene';
 import { BootScene } from './game/scenes/BootScene';
+import { PatternScene } from './game/scenes/PatternScene';
+import { PracticeScene } from './game/scenes/PracticeScene';
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -14,7 +16,8 @@ const game = new Phaser.Game({
   pixelArt: true,
   scale: { mode: Phaser.Scale.NONE },
   input: { gamepad: true },
-  scene: [BootScene, ArenaScene],
+  // The practice menu exists in development builds only.
+  scene: import.meta.env.DEV ? [BootScene, PracticeScene, PatternScene, ArenaScene] : [BootScene, ArenaScene],
 });
 
 useIntegerScaling(game);

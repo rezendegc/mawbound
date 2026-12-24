@@ -1,0 +1,127 @@
+import type { BurstDef, FieldDef, FocusDef } from '../data/types';
+import { areaLive, makeShape, shapeAt, shapeDistance, type Area } from './areas';
+import { BulletPool } from './bullets';
+import type { Focus } from './focus';
+import type { Bounds, Point } from './geometry';
+import type { PatternRunner } from './runner';
+
+/** What the field needs to know about the player. */
+export interface FieldPlayer extends Point {
+  readonly dead: boolean;
+  readonly recovering: boolean;
+  hurt(amount: number): boolean;
+}
+
+export type FieldEvent =
+  /** `paid` is false once this second's graze limit is used up. */
+  | { type: 'graze'; x: number; y: number; paid: boolean }
+  | { type: 'hurt' }
+  /** A bullet was wiped away by a hit or a Burst. */
+  | { type: 'clear'; x: number; y: number };
+
+/** Attacks always move in steps this long, so they do not depend on frame rate. */
+export const FIELD_STEP = 1 / 120;
+
+/** Everything that can hurt the player, and the rules for touching it. */
+export class Field {
+  readonly bullets: BulletPool;
+  readonly areas: Area[] = [];
+  runner: PatternRunner | null = null;
+  /** px from the hitbox to the closest danger. */
+  nearest = Infinity;
+  /** Time passed since the last step, for smooth drawing. */
+  lag = 0;
+  private readonly def: FieldDef;
+  private readonly graze: number;
+  private readonly hitbox: number;
+  private readonly events: FieldEvent[] = [];
+  private readonly shape = makeShape('circle', 0, 0);
+  private readonly onClear = (x: number, y: number) => { this.events.push({ type: 'clear', x, y }); };
+
+  constructor(def: FieldDef, focus: FocusDef, hitbox: number, bounds: Bounds) {
+    this.def = def;
+    this.graze = focus.grazeRange;
+    this.hitbox = hitbox;
+    this.bullets = new BulletPool(def.maxBullets, bounds, def.spawnGap);
+  }
+
+  reset(): void {
+    this.bullets.clear();
+    this.areas.length = 0;
+    this.runner = null;
+    this.nearest = Infinity;
+    this.lag = 0;
+  }
+
+  /** Move the player first. The returned list is reused by the next call. */
+  update(dt: number, player: FieldPlayer, focus: Focus): readonly FieldEvent[] {
+    this.events.length = 0;
+    this.lag += dt;
+    while (this.lag >= FIELD_STEP - 1e-9) {
+      this.lag = Math.max(0, this.lag - FIELD_STEP);
+      focus.tick(FIELD_STEP);
+      this.step(player, focus);
+    }
+    return this.events;
+  }
+
+  /** Spends the Focus and wipes bullets. Null if there is not enough Focus. The caller deals the damage. */
+  burst(def: BurstDef, player: FieldPlayer, focus: Focus): readonly FieldEvent[] | null {
+    if (player.dead || !focus.spend(def.cost)) return null;
+    this.events.length = 0;
+    this.bullets.clearAround(player.x, player.y, def.radius, this.onClear);
+    return this.events;
+  }
+
+  private step(player: FieldPlayer, focus: Focus): void {
+    for (let i = this.areas.length - 1; i >= 0; i--) {
+      const a = this.areas[i]!;
+      a.age += FIELD_STEP;
+      if (a.age >= a.telegraph + a.active) this.areas.splice(i, 1);
+    }
+    this.runner?.tick(FIELD_STEP, player, this.bullets, this.areas);
+    this.bullets.step(FIELD_STEP, player.x, player.y);
+    this.nearest = Infinity;
+    if (player.dead) return;
+    this.touchAreas(player);
+    this.touchBullets(player, focus);
+  }
+
+  private touchAreas(player: FieldPlayer): void {
+    for (const a of this.areas) {
+      const gap = shapeDistance(shapeAt(a, a.age, this.shape), player.x, player.y) - this.hitbox;
+      this.nearest = Math.min(this.nearest, gap);
+      if (gap < 0 && areaLive(a) && player.hurt(a.damage)) this.hurt(player);
+    }
+  }
+
+  private touchBullets(player: FieldPlayer, focus: Focus): void {
+    const b = this.bullets;
+    // No Focus from bullets that cannot hurt because the player was just hit.
+    const canGraze = !player.recovering;
+    for (let i = b.count - 1; i >= 0; i--) {
+      if (!b.armed[i]) continue;
+      const dx = b.x[i]! - player.x;
+      const dy = b.y[i]! - player.y;
+      const reach = b.radius[i]! + this.hitbox;
+      const far = reach + this.def.dotRange;
+      const d2 = dx * dx + dy * dy;
+      if (d2 > far * far) continue;
+      const gap = Math.sqrt(d2) - reach;
+      this.nearest = Math.min(this.nearest, gap);
+      if (gap < 0 && player.hurt(1)) {
+        this.hurt(player);
+        return;
+      }
+      if (canGraze && gap < this.graze && !b.grazed[i]) {
+        b.grazed[i] = 1;
+        this.events.push({ type: 'graze', x: b.x[i]!, y: b.y[i]!, paid: focus.graze() });
+      }
+    }
+  }
+
+  private hurt(player: FieldPlayer): void {
+    this.events.push({ type: 'hurt' });
+    this.bullets.clearAround(player.x, player.y, this.def.hurtClear, this.onClear);
+  }
+}

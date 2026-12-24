@@ -1,0 +1,150 @@
+import type { AreaStep, ProjectileStep, Side, Step, TelegraphShape } from '../data/pattern-types';
+import { areasOf, type AttackContext } from './area-attacks';
+import type { Area } from './areas';
+import type { BulletPool } from './bullets';
+import { aimAngle, emittersOf, Firing } from './emitters';
+import type { Bounds, Point } from './geometry';
+import { Rng } from './rng';
+
+const EPS = 1e-9;
+
+/** What the attacker shows before firing. Follows the player until the shot. */
+export interface Telegraph {
+  shape: TelegraphShape;
+  angle: number;
+  /** Degrees. */
+  spread: number;
+  from: Side;
+  /** 0 to 1. */
+  progress: number;
+}
+
+export interface RunnerOptions {
+  seed: number;
+  bounds: Bounds;
+  walkSpeed: number;
+  /** Start over after the last step. */
+  loop?: boolean;
+}
+
+/** Plays a list of steps, one after another. The same seed and player path give the same attack. */
+export class PatternRunner {
+  readonly telegraph: Telegraph = { shape: 'circle', angle: 0, spread: 0, from: 'top', progress: 0 };
+  /** Times the whole list has been played. */
+  loops = 0;
+  /** The attacker. May move while the pattern runs. */
+  readonly source: Point;
+  private readonly steps: readonly Step[];
+  private readonly options: RunnerOptions;
+  private readonly rng: Rng;
+  private index = -1;
+  private time = 0;
+  private shots = 0;
+  /** When the current step ends; areas push it back. */
+  private until = 0;
+  private aim = 0;
+  private firing: Firing[] = [];
+
+  constructor(steps: readonly Step[], source: Point, options: RunnerOptions) {
+    this.steps = steps;
+    this.source = source;
+    this.options = options;
+    this.rng = new Rng(options.seed);
+  }
+
+  get done(): boolean {
+    return this.index >= this.steps.length;
+  }
+
+  get step(): Step | null {
+    return this.steps[this.index] ?? null;
+  }
+
+  tick(dt: number, target: Point, bullets: BulletPool, areas: Area[]): void {
+    if (this.index < 0) this.enter(0, target);
+    if (this.done) return;
+    this.time += dt;
+    while (this.time >= this.until - EPS && this.fired(this.step!)) {
+      const over = this.time - this.until;
+      this.enter(this.index + 1, target);
+      if (this.done) return;
+      this.time = Math.max(0, over);
+    }
+    this.play(this.step!, target, bullets, areas);
+  }
+
+  private enter(index: number, target: Point): void {
+    this.index = index;
+    if (index >= this.steps.length) {
+      this.loops++;
+      if (!this.options.loop) return;
+      this.index = 0;
+    }
+    this.time = 0;
+    this.shots = 0;
+    const step = this.step!;
+    if (step.do === 'telegraph') {
+      this.until = step.time;
+      this.aim = aimAngle(step.aim ?? 'player', this.source, target, this.rng);
+    } else if (step.do === 'wait' || step.do === 'open') {
+      this.until = step.time;
+    } else {
+      this.until = ((step.repeat ?? 1) - 1) * (step.every ?? 0);
+      this.firing = isProjectile(step) ? emittersOf(step).map((e) => new Firing(e)) : [];
+    }
+  }
+
+  private fired(step: Step): boolean {
+    if (step.do === 'telegraph' || step.do === 'wait' || step.do === 'open') return true;
+    return this.shots >= (step.repeat ?? 1);
+  }
+
+  private play(step: Step, target: Point, bullets: BulletPool, areas: Area[]): void {
+    if (step.do === 'wait' || step.do === 'open') return;
+    if (step.do === 'telegraph') {
+      const t = this.telegraph;
+      t.shape = step.shape;
+      t.spread = step.spread ?? 60;
+      t.from = step.from ?? 'top';
+      t.angle = (step.aim ?? 'player') === 'player' ? aimAngle('player', this.source, target, this.rng) : this.aim;
+      t.progress = Math.min(1, this.time / step.time);
+      return;
+    }
+    const every = step.every ?? 0;
+    while (this.shots < (step.repeat ?? 1) && this.time >= this.shots * every - EPS) {
+      if (isProjectile(step)) {
+        for (const f of this.firing) {
+          f.volley(this.shots, this.shots * every, this.source, target, this.options.bounds, this.rng, bullets);
+        }
+      } else {
+        this.addAreas(step, target, areas);
+      }
+      this.shots++;
+    }
+  }
+
+  private addAreas(step: AreaStep, target: Point, areas: Area[]): void {
+    const ctx: AttackContext = {
+      source: this.source, target, bounds: this.options.bounds, rng: this.rng, walkSpeed: this.options.walkSpeed,
+    };
+    for (const a of areasOf(step, this.shots, ctx)) {
+      areas.push(a);
+      // Cracks stay on the floor, so the attack counts as over once they have opened.
+      const busy = a.telegraph + (step.do === 'crack' ? 0 : a.active);
+      this.until = Math.max(this.until, this.time + busy);
+    }
+  }
+}
+
+const PROJECTILES = new Set<Step['do']>([
+  'fan', 'ring', 'spiral', 'counterspiral', 'star', 'flower', 'rain',
+  'snake', 'stopgo', 'split', 'homing', 'boomerang', 'bounce',
+]);
+
+export function isProjectile(step: Step): step is ProjectileStep {
+  return PROJECTILES.has(step.do);
+}
+
+export function isArea(step: Step): step is AreaStep {
+  return !isProjectile(step) && step.do !== 'telegraph' && step.do !== 'wait' && step.do !== 'open';
+}

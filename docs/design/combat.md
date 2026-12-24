@@ -48,7 +48,7 @@ Difficulty comes from reading, positioning and rhythm. The player should always 
 Rules for every enemy and boss (mechanics are listed in `mechanics.md`):
 1. Every attack has a telegraph: at least 0.6 s in maps 1-3, 0.45 s in maps 4-6, 0.4 s in the finale.
 2. Everything can be avoided at base move speed with no upgrades. Only white-striped attacks need the dash, never two within the *base* dash cooldown.
-3. Nothing spawns within 40 px of the player.
+3. Nothing spawns within 40 px of the player. A bullet that appears closer, such as from a `split`, is faded and harmless until it is 40 px away. Exception: bullets fired from an attacker's own body, which its telegraph marks, so hugging a boss is never a safe spot.
 4. Each boss pattern ends in an **opening** of 1-2.5 s. Attack uptime for an average player should be about 50%.
 5. Bullet colors: enemy = magenta or orange with a white rim; player = cyan; floor danger = red outline that fills up; white stripes = must dash; green beam or glow = hitting it heals. Nothing else uses these colors.
 6. Bullet speed 70-90 px/s in map 1, at most 160 in the final fight. Raise density and combination before speed.

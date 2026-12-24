@@ -5,6 +5,8 @@ export interface DebugHook {
   goto(scene: string, params?: object): boolean;
   /** Stops the real clock and advances the scene. `goto` starts the clock again. */
   step(seconds: number): boolean;
+  /** Hits do nothing until the scene restarts. */
+  god(on: boolean): boolean;
 }
 
 declare global {
@@ -15,7 +17,7 @@ declare global {
 
 /** Development builds only. See docs/tech.md, "Debug hook". */
 export function installDebugHook(game: Phaser.Game): void {
-  type DebugScene = Phaser.Scene & { debugState?: () => object; debugStep?: (seconds: number) => void };
+  type DebugScene = Phaser.Scene & { debugState?: () => object; debugStep?: (seconds: number) => void; debugGod?: (on: boolean) => void };
   const active = () => game.scene.getScenes(true)[0] as DebugScene | undefined;
   window.__game = {
     state() {
@@ -36,6 +38,11 @@ export function installDebugHook(game: Phaser.Game): void {
       const scene = active();
       scene?.debugStep?.(seconds);
       return !!scene?.debugStep;
+    },
+    god(on) {
+      const scene = active();
+      scene?.debugGod?.(on);
+      return !!scene?.debugGod;
     },
   };
 }

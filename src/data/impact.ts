@@ -13,6 +13,11 @@ export const IMPACT = {
   hurtFlashTime: 0.35,
   /** Seconds for a pushed enemy to slide its knockback distance. */
   knockbackTime: 0.1,
+  sparkTime: 0.25,
+  sparkSpeed: 60,
+  burstStop: 0.08,
+  burstTime: 0.3,
+  burstPush: 10,
   dashGhosts: 5,
   dashGhostTime: 0.2,
 };

@@ -1,14 +1,8 @@
 import type { MeleeWeaponDef, PlayerDef } from '../data/types';
 import { InputBuffer } from './buffer';
 import { Dash } from './dash';
+import type { Bounds } from './geometry';
 import { Swing, swingDamage, type Circle } from './melee';
-
-export interface Bounds {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
 
 export interface MoveInput {
   /** Movement direction; longer than 1 is shortened to 1. */
@@ -32,6 +26,8 @@ export class Player<T extends Circle = Circle> {
   x: number;
   y: number;
   hearts: number;
+  /** Debug only: hits do nothing. */
+  god = false;
   weapon: MeleeWeaponDef;
   readonly dash: Dash;
   swing: Swing | null = null;
@@ -65,7 +61,7 @@ export class Player<T extends Circle = Circle> {
   }
 
   get invulnerable(): boolean {
-    return this.recovering || this.dash.invulnerable;
+    return this.god || this.recovering || this.dash.invulnerable;
   }
 
   pressDash(): void {

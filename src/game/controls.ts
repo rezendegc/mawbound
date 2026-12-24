@@ -3,7 +3,7 @@ import type { MoveInput } from '../core/player';
 
 const { KeyCodes } = Phaser.Input.Keyboard;
 /** Standard gamepad button numbers. */
-const PAD = { dash: [0, 4, 6], attack: [2, 5, 7], swap: [3] } as const;
+const PAD = { dash: [0, 4, 6], attack: [2, 5, 7], swap: [3], burst: [1] } as const;
 type Action = keyof typeof PAD;
 const DEADZONE = 0.25;
 
@@ -13,7 +13,7 @@ export class Controls {
   private readonly scene: Phaser.Scene;
   private readonly on: Record<Action, () => void>;
   private readonly keys: Record<'left' | 'right' | 'up' | 'down', Phaser.Input.Keyboard.Key>;
-  private readonly held: Record<Action, boolean> = { dash: false, attack: false, swap: false };
+  private readonly held: Record<Action, boolean> = { dash: false, attack: false, swap: false, burst: false };
   private usingPad = false;
 
   /** The callbacks fire once per press, even for presses shorter than a frame. */
@@ -29,6 +29,7 @@ export class Controls {
     };
     keyboard.addKey(KeyCodes.SPACE).on('down', on.dash);
     keyboard.addKey(KeyCodes.E).on('down', on.swap);
+    keyboard.addKey(KeyCodes.Q).on('down', on.burst);
     scene.input.mouse?.disableContextMenu();
     scene.input.on('pointermove', () => { this.usingPad = false; });
     scene.input.on('pointerdown', (p: Phaser.Input.Pointer) => {

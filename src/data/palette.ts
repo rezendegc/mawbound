@@ -15,5 +15,7 @@ export const PALETTE = {
   n: 0x5c4030, // wood
   r: 0xe0364c, // hearts, floor danger
   y: 0xf2c14e, // gold, damage numbers
+  m: 0xe83fb8, // enemy bullets
+  o: 0xff8a2a, // enemy bullets, big attacks
   d: 0x6f6785, // dim text
 } as const;

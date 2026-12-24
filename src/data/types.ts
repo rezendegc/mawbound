@@ -66,3 +66,33 @@ export interface HazardDef {
   strike: number;
   damage: number;
 }
+
+export interface FocusDef {
+  max: number;
+  graze: number;
+  /** Most Focus per second from grazing. */
+  grazePerSecond: number;
+  /** px between a bullet's edge and the hitbox. */
+  grazeRange: number;
+  closeHit: number;
+  /** px between player and enemy. */
+  closeRange: number;
+}
+
+export interface BurstDef {
+  cost: number;
+  /** Bullets and enemies within this many px are hit. */
+  radius: number;
+  /** Times the weapon's average swing. */
+  damageFactor: number;
+}
+
+export interface FieldDef {
+  maxBullets: number;
+  /** Bullets that appear away from their thrower are harmless until this far from the player. */
+  spawnGap: number;
+  /** Bullets this close vanish when the player is hit. */
+  hurtClear: number;
+  /** The hitbox dot shows when danger is this close. */
+  dotRange: number;
+}

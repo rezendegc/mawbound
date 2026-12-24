@@ -17,6 +17,8 @@ Dependencies go one way: `ui` and `game` use `core` and `data`; `core` uses only
 ## Bullets
 Struct-of-arrays pool (typed arrays) of 2,000. Movement and circle collision happen in `core`, so they can be tested. One renderer draws the live ones. No allocation per frame.
 
+`Field` (`src/core/field.ts`) holds the bullets, the areas (ground and big attacks) and the running pattern, and applies hits, graze and Burst. It moves in fixed 1/120 s steps, so a seed gives the same attack at any frame rate. In `src/game/`, `Combat` puts the player, a `Field` and all drawing together; every fighting scene uses one.
+
 ## Pattern format
 Bosses are data. A boss is a list of phases, each phase a list of steps:
 ```ts
@@ -25,9 +27,9 @@ Bosses are data. A boss is a list of phases, each phase a list of steps:
 { do: 'ring', count: 24, gap: 40, speed: 75, repeat: 3, every: 0.5 }
 { do: 'open', time: 2 }
 ```
-Step types are the names in `docs/design/mechanics.md` (projectile patterns, ground attacks, big attacks), plus `telegraph, move, summon, wait, open, setpiece`. Patterns are built from a few emitters (angle, count, speed curve, turn rate), not one class each. A boss that needs something unique registers one custom step. This makes later bosses cheap: about 100 lines of data each.
+Step types are the names in `docs/design/mechanics.md` (projectile patterns, ground attacks, big attacks), plus `telegraph, move, summon, wait, open, setpiece`. Exact fields: `src/data/pattern-types.ts`. Practice versions of all attacks: `src/data/patterns/`. Patterns are built from a few emitters (angle, count, speed curve, turn rate), not one class each. A boss that needs something unique registers one custom step. This makes later bosses cheap: about 100 lines of data each.
 
-A test runs every boss pattern headlessly and fails if an attack has no telegraph, if a phase has no opening, or if live bullets exceed 1,500. It also runs a simple dodging bot at base stats: if the bot finds no safe path, the pattern is unfair.
+A test runs every boss pattern headlessly and fails if an attack has no telegraph, if a phase has no opening, or if live bullets exceed 1,500. It also runs a simple dodging bot at base stats: if the bot finds no safe path, the pattern is unfair. Call `testFairness(patterns)` from `tests/helpers/fairness.ts`, in its own test file so the files run side by side.
 
 ## Set pieces
 Modules in `src/game/setpieces/`, logic in `core`. Each implements `start, update, end` and returns `failed`, `passed` or `perfect`. While active, it owns input and camera. A boss starts one with data:

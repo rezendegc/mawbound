@@ -2,21 +2,34 @@ import type * as Phaser from 'phaser';
 import { PALETTE } from '../data/palette';
 import { FONT } from '../game/assets';
 
-/** Hearts, top left, plus the test arena's weapon name and control hints. */
+const BAR = { x: 8, y: 18, width: 60, height: 5 };
+
+/** Hearts and Focus, top left, plus the weapon name and control hints. */
 export class Hud {
   private readonly hearts: Phaser.GameObjects.Image[];
   private readonly weapon: Phaser.GameObjects.BitmapText;
+  private readonly focus: Phaser.GameObjects.Graphics;
+  private readonly ready: Phaser.GameObjects.BitmapText;
 
-  constructor(scene: Phaser.Scene, maxHearts: number) {
+  constructor(scene: Phaser.Scene, maxHearts: number, hint: string) {
     this.hearts = Array.from({ length: maxHearts }, (_, i) =>
       scene.add.image(8 + i * 11, 8, 'heart', 0).setOrigin(0).setDepth(95).setScrollFactor(0));
-    this.weapon = scene.add.bitmapText(8, 20, FONT, '').setDepth(95).setScrollFactor(0);
-    scene.add.bitmapText(8, 260, FONT, 'WASD MOVE - MOUSE AIM - CLICK ATTACK - SPACE DASH - E SWAP WEAPON')
-      .setTint(PALETTE.d).setDepth(95).setScrollFactor(0);
+    this.weapon = scene.add.bitmapText(60, 9, FONT, '').setDepth(95).setScrollFactor(0);
+    this.focus = scene.add.graphics().setDepth(95).setScrollFactor(0);
+    this.ready = scene.add.bitmapText(BAR.x + BAR.width + 5, BAR.y, FONT, 'Q BURST')
+      .setTint(PALETTE.c).setDepth(95).setScrollFactor(0).setVisible(false);
+    scene.add.bitmapText(8, 262, FONT, hint).setTint(PALETTE.d).setDepth(95).setScrollFactor(0);
   }
 
-  update(hearts: number, weaponName: string): void {
+  /** `focus` runs from 0 to 1. */
+  update(hearts: number, weaponName: string, focus: number): void {
     this.hearts.forEach((h, i) => h.setFrame(i < hearts ? 0 : 1));
     this.weapon.setText(weaponName);
+    const full = focus >= 1;
+    this.focus.clear().fillStyle(PALETTE.d).fillRect(BAR.x, BAR.y, BAR.width, BAR.height);
+    this.focus.fillStyle(PALETTE.k).fillRect(BAR.x + 1, BAR.y + 1, BAR.width - 2, BAR.height - 2);
+    this.focus.fillStyle(full ? PALETTE.W : PALETTE.c)
+      .fillRect(BAR.x + 1, BAR.y + 1, Math.round((BAR.width - 2) * focus), BAR.height - 2);
+    this.ready.setVisible(full);
   }
 }

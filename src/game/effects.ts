@@ -19,6 +19,7 @@ export class Effects {
   private readonly rng: Rng;
   private readonly timed: Timed[] = [];
   private readonly edge: Phaser.GameObjects.Graphics;
+  private readonly sparks: Phaser.GameObjects.Particles.ParticleEmitter;
   private stopLeft = 0;
   private shakeLeft = 0;
   private shakeSize = 0;
@@ -26,6 +27,9 @@ export class Effects {
   constructor(scene: Phaser.Scene, rng: Rng) {
     this.scene = scene;
     this.rng = rng;
+    this.sparks = scene.add.particles(0, 0, 'spark', {
+      emitting: false, lifespan: IMPACT.sparkTime * 1000, speed: IMPACT.sparkSpeed, alpha: { start: 1, end: 0 },
+    }).setDepth(60);
     this.edge = scene.add.graphics().setDepth(100).setScrollFactor(0).setAlpha(0);
     for (let i = 0; i < 12; i++) {
       this.edge.lineStyle(1, PALETTE.r, 1 - i / 12).strokeRect(i + 0.5, i + 0.5, WIDTH - 1 - i * 2, HEIGHT - 1 - i * 2);
@@ -73,6 +77,21 @@ export class Effects {
     this.shake(IMPACT.hurtShake);
     this.flash(player);
     this.play(IMPACT.hurtFlashTime, (t) => this.edge.setAlpha(1 - t), () => this.edge.setAlpha(0));
+  }
+
+  /** A bullet was grazed, or wiped away. */
+  spark(x: number, y: number, count: number): void {
+    this.sparks.emitParticleAt(x, y, count);
+  }
+
+  burst(x: number, y: number, radius: number): void {
+    this.stop(IMPACT.burstStop);
+    this.shake(IMPACT.hurtShake);
+    const ring = this.scene.add.graphics({ x, y }).setDepth(55);
+    this.play(IMPACT.burstTime, (t) => {
+      ring.clear().fillStyle(PALETTE.c, 0.35 * (1 - t)).fillCircle(0, 0, radius);
+      ring.lineStyle(3, PALETTE.W, 1 - t).strokeCircle(0, 0, radius * (1 - (1 - t) ** 3));
+    }, () => ring.destroy());
   }
 
   ghost(sprite: Phaser.GameObjects.Sprite): void {

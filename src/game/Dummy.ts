@@ -1,11 +1,12 @@
 import type * as Phaser from 'phaser';
+import type { Point } from '../core/geometry';
 import { ARENA } from '../data/arena';
 import { IMPACT } from '../data/impact';
 
 /** Training dummy: never dies, slides when hit, then returns to its spot. */
 export class Dummy {
-  x: number = ARENA.dummy.x;
-  y: number = ARENA.dummy.y;
+  x: number;
+  y: number;
   readonly radius = ARENA.dummy.radius;
   readonly sprite: Phaser.GameObjects.Sprite;
   hits = 0;
@@ -14,7 +15,12 @@ export class Dummy {
   private vx = 0;
   private vy = 0;
 
-  constructor(scene: Phaser.Scene) {
+  private readonly home: Point;
+
+  constructor(scene: Phaser.Scene, home: Point = ARENA.dummy) {
+    this.home = home;
+    this.x = home.x;
+    this.y = home.y;
     this.sprite = scene.add.sprite(this.x, this.y, 'dummy').setOrigin(0.5, 0.6);
   }
 
@@ -33,8 +39,8 @@ export class Dummy {
       this.x += this.vx * push;
       this.y += this.vy * push;
     } else {
-      const dx = ARENA.dummy.x - this.x;
-      const dy = ARENA.dummy.y - this.y;
+      const dx = this.home.x - this.x;
+      const dy = this.home.y - this.y;
       const dist = Math.hypot(dx, dy);
       const part = dist > 0 ? Math.min(1, (ARENA.dummy.returnSpeed * dt) / dist) : 0;
       this.x += dx * part;

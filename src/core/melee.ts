@@ -1,19 +1,10 @@
 import type { MeleeWeaponDef, SwingDef } from '../data/types';
+import { angleDiff, DEG } from './geometry';
 
 export interface Circle {
   x: number;
   y: number;
   radius: number;
-}
-
-const DEG = Math.PI / 180;
-
-/** Signed smallest angle from a to b, in radians. */
-export function angleDiff(a: number, b: number): number {
-  const d = (b - a) % (Math.PI * 2);
-  if (d > Math.PI) return d - Math.PI * 2;
-  if (d < -Math.PI) return d + Math.PI * 2;
-  return d;
 }
 
 /** True if a circle touches a pie slice at (x, y) facing `angle` (radians), `arc` degrees wide. */
@@ -45,6 +36,12 @@ export function swingDamage(weapon: MeleeWeaponDef, step: number, baseDps: numbe
     weight += s.weight;
   }
   return (baseDps * weapon.dpsFactor * time * weapon.combo[step]!.weight) / weight;
+}
+
+/** Damage of the weapon's average swing, which Burst multiplies. */
+export function weaponDamage(weapon: MeleeWeaponDef, baseDps: number): number {
+  const time = weapon.combo.reduce((sum, s) => sum + swingTime(s), 0);
+  return (baseDps * weapon.dpsFactor * time) / weapon.combo.length;
 }
 
 /** One swing in progress. Tracks who it has already hit. */
