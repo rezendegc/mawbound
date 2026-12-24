@@ -1,0 +1,94 @@
+import type * as Phaser from 'phaser';
+import { Digger } from '../core/enemies/digger';
+import type { Enemy } from '../core/enemies/enemy';
+import { Healer } from '../core/enemies/healer';
+import { PALETTE } from '../data/palette';
+import type { Target } from './Combat';
+
+interface Shown {
+  sprite: Phaser.GameObjects.Sprite;
+  target: Target;
+}
+
+/** Draws the enemies of an encounter, and offers the ones that can be hit as targets. */
+export class EnemyView {
+  private readonly scene: Phaser.Scene;
+  private readonly floor: Phaser.GameObjects.Graphics;
+  private readonly over: Phaser.GameObjects.Graphics;
+  private readonly shown = new Map<Enemy, Shown>();
+
+  constructor(scene: Phaser.Scene) {
+    this.scene = scene;
+    this.floor = scene.add.graphics().setDepth(1);
+    this.over = scene.add.graphics().setDepth(32);
+  }
+
+  /** Redraws everything and refills `targets` in place. */
+  update(enemies: readonly Enemy[], targets: Target[]): void {
+    this.floor.clear();
+    this.over.clear();
+    targets.length = 0;
+    for (const [enemy, s] of this.shown) {
+      if (enemies.includes(enemy)) continue;
+      s.sprite.destroy();
+      this.shown.delete(enemy);
+    }
+    for (const e of enemies) {
+      const s = this.shown.get(e) ?? this.add(e);
+      const under = e instanceof Digger && e.state !== 'up';
+      s.sprite.setPosition(Math.round(e.x), Math.round(e.y)).setDepth(10 + e.y / 1000)
+        .setVisible(e.appearing <= 0 && !under);
+      if (e.appearing > 0) {
+        this.floor.lineStyle(1, PALETTE.d).strokeCircle(e.x, e.y, e.radius + 2);
+        continue;
+      }
+      if (under) this.floor.fillStyle(PALETTE.n).fillEllipse(e.x, e.y + 2, 16, 8);
+      this.drawWarning(e);
+      if (e instanceof Healer && e.healing) {
+        this.over.lineStyle(2, PALETTE.e, 0.8).lineBetween(e.x, e.y, e.healing.x, e.healing.y);
+      }
+      if (!e.targetable) continue;
+      targets.push(s.target);
+      if (e.health < e.maxHealth) {
+        this.over.fillStyle(PALETTE.k).fillRect(Math.round(e.x) - 8, Math.round(e.y) - 13, 16, 3);
+        this.over.fillStyle(PALETTE.r).fillRect(Math.round(e.x) - 8, Math.round(e.y) - 13, 16 * (e.health / e.maxHealth), 3);
+      }
+    }
+  }
+
+  /** The charge lane: a red outline that fills. */
+  private drawWarning(e: Enemy): void {
+    const w = e.warning;
+    if (!w) return;
+    const cos = Math.cos(w.angle);
+    const sin = Math.sin(w.angle);
+    const strip = (length: number) => {
+      const nx = -sin * e.radius;
+      const ny = cos * e.radius;
+      const x = e.x + cos * length;
+      const y = e.y + sin * length;
+      return [
+        { x: e.x + nx, y: e.y + ny }, { x: x + nx, y: y + ny },
+        { x: x - nx, y: y - ny }, { x: e.x - nx, y: e.y - ny },
+      ] as Phaser.Math.Vector2[];
+    };
+    this.floor.fillStyle(PALETTE.r, 0.35).fillPoints(strip(w.length * w.progress), true);
+    this.floor.lineStyle(1, PALETTE.r).strokePoints(strip(w.length), true, true);
+  }
+
+  private add(enemy: Enemy): Shown {
+    const sprite = this.scene.add.sprite(enemy.x, enemy.y, enemy.id);
+    const target: Target = {
+      get x() { return enemy.x; },
+      get y() { return enemy.y; },
+      radius: enemy.radius,
+      sprite,
+      take: (damage, angle, knockback) => enemy.take(damage, angle, knockback),
+      // Enemies move with the field, not here.
+      update: () => {},
+    };
+    const shown = { sprite, target };
+    this.shown.set(enemy, shown);
+    return shown;
+  }
+}

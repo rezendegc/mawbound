@@ -10,6 +10,7 @@ export function loadSprites(scene: Phaser.Scene): void {
   scene.load.spritesheet('dummy', 'dummy.png', { frameWidth: 16, frameHeight: 24 });
   scene.load.spritesheet('heart', 'heart.png', { frameWidth: 9, frameHeight: 8 });
   scene.load.spritesheet('bullets', 'bullets.png', { frameWidth: 24, frameHeight: 24 });
+  for (const key of ['boar', 'sprout', 'crow', 'mole']) scene.load.image(key, `${key}.png`);
   scene.load.image('spark', 'spark.png');
   scene.load.image('font-sheet', 'font.png');
 }

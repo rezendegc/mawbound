@@ -1,6 +1,7 @@
 import type * as Phaser from 'phaser';
 import { areaLive, makeShape, shapeAt, type Area, type Shape } from '../core/areas';
 import type { Field } from '../core/field';
+import type { PatternRunner } from '../core/runner';
 import { DEG, type Bounds, type Point } from '../core/geometry';
 import { PALETTE } from '../data/palette';
 
@@ -33,7 +34,8 @@ export class AreaView {
       if (areaLive(a)) this.drawLive(a, s);
       else this.drawWarning(a, s, Math.min(1, a.age / a.telegraph));
     }
-    this.drawTelegraph(field);
+    if (field.runner) this.drawTelegraph(field.runner);
+    for (const runner of field.actor?.runners ?? []) this.drawTelegraph(runner);
   }
 
   /** A red outline that fills up, plus the lane if the attack will move. */
@@ -187,9 +189,8 @@ export class AreaView {
     }
   }
 
-  private drawTelegraph(field: Field): void {
-    const runner = field.runner;
-    if (runner?.step?.do !== 'telegraph') return;
+  private drawTelegraph(runner: PatternRunner): void {
+    if (runner.step?.do !== 'telegraph') return;
     const { shape, angle, spread, from, progress } = runner.telegraph;
     const { x, y } = runner.source;
     const g = this.floor;

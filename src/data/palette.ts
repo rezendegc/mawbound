@@ -18,4 +18,5 @@ export const PALETTE = {
   m: 0xe83fb8, // enemy bullets
   o: 0xff8a2a, // enemy bullets, big attacks
   d: 0x6f6785, // dim text
+  e: 0x5ee06a, // healing beam
 } as const;

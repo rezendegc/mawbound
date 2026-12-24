@@ -34,6 +34,8 @@ export interface CombatOptions {
   /** Seconds between dying and the next try. */
   retryDelay: number;
   onRetry?: () => void;
+  /** If set, death is final and this is called instead of a retry. */
+  onDeath?: () => void;
 }
 
 /** The player, everything that can hurt them, and all of its drawing. Every fighting scene uses one. */
@@ -50,9 +52,12 @@ export class Combat {
   private readonly bulletView: BulletView;
   private readonly areaView: AreaView;
   private deadFor = 0;
+  private blocks: readonly Bounds[] = [];
+  private start: Point;
 
   constructor(scene: Phaser.Scene, options: CombatOptions) {
     this.options = options;
+    this.start = options.start;
     drawRoom(scene, options.room);
     this.focus = new Focus(FOCUS);
     this.field = new Field(FIELD, FOCUS, PLAYER.hitboxRadius, options.room);
@@ -92,7 +97,9 @@ export class Combat {
 
     if (p.dead) {
       this.deadFor += dt;
-      if (this.deadFor >= this.options.retryDelay) {
+      if (this.deadFor >= this.options.retryDelay && this.options.onDeath) {
+        this.options.onDeath();
+      } else if (this.deadFor >= this.options.retryDelay) {
         this.field.reset();
         this.focus.value = 0;
         this.spawn(WEAPONS.indexOf(p.weapon));
@@ -102,9 +109,22 @@ export class Combat {
     return dt;
   }
 
+  /** Clears the fight and puts a fresh player in a new arena, keeping weapon and god mode. */
+  enterArena(start: Point, blocks: readonly Bounds[], hearts: number): void {
+    const { weapon, god } = this.player;
+    this.start = start;
+    this.blocks = blocks;
+    this.field.reset();
+    this.focus.value = 0;
+    this.spawn(WEAPONS.indexOf(weapon));
+    this.player.hearts = hearts;
+    this.player.god = god;
+  }
+
   private spawn(weaponIndex: number): void {
-    const { room, start } = this.options;
-    this.player = new Player(PLAYER, WEAPONS[weaponIndex]!, room, start.x, start.y);
+    const { room } = this.options;
+    const { start, blocks } = this;
+    this.player = new Player(PLAYER, WEAPONS[weaponIndex]!, room, start.x, start.y, blocks);
     this.deadFor = 0;
   }
 

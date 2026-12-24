@@ -61,6 +61,8 @@ Cosmetics: capes, hats, dash trails, hit effects, bell sounds, town banners. No 
 ## Gold
 A full clear pays `100 x 1.4^(map-1)`. Each arena is worth 15% and the boss 25%, so a failed run pays for what was cleared. The very first run always pays at least 30 gold (the price of Dash). Starting at the boss gate pays 40% for a win, and up to 20% for a loss, in proportion to the health you removed.
 
+Door rewards come on top, paid when the door is taken: gold adds 10% of a full clear, heart restores 1, material gives 2.
+
 ## Depth tiers
 After beating a boss, its map gets Depth 1-10. Each level: +5% enemy health, +15% gold, better box odds, and one modifier (an extra arm on spirals, faster songs, shorter openings, no hearts, and so on). Difficulty comes from the modifiers. It is optional and never required for the story.
 

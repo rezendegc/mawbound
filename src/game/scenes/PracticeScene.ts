@@ -40,6 +40,7 @@ export class PracticeScene extends Phaser.Scene {
         this.item(x + 92, y, 'HARD', 'pattern', { id: p.id, hard: true });
       });
     }
+    this.item(184, 186, 'MAP 1 RUN', 'run');
     this.item(184, 200, 'TEST ROOM', 'arena');
     this.item(184, 214, '1500 BULLETS', 'pattern', { id: STRESS.id });
 

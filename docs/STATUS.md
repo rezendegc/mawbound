@@ -1,35 +1,38 @@
 # Status
 
-**Done:** steps 00 (setup), 01 (player feel), 02 (bullets, patterns, Focus).
-**Next:** `/step 03`
+**Done:** steps 00 (setup), 01 (player feel), 02 (bullets, patterns, Focus), 03 (enemies and the run).
+**Next:** `/step setpieces`
 
 ## What exists
-- `npm run dev` (port 5173): `BootScene`, then `PracticeScene` (development menu: all 25 attacks, easy and hard, plus the test room). A real build opens `ArenaScene`, the test room.
-- `src/data/`: `player`, `weapons` (dagger, sword), `impact`, `arena`, `palette`, `combat` (Focus, Burst, field, fairness limits), `pattern-types` (step format), `patterns/` (practice version of every attack); other shapes in `types`.
-- `src/core/`, player: `player`, `dash`, `melee`, `buffer`, `focus`. Attacks: `bullets` (pool and motions), `emitters` (step to volleys), `areas` (shapes that hurt), `area-attacks` (step to areas), `runner` (plays steps), `field` (hits, graze, Burst), `pattern-rules` (static fairness checks). Also `geometry`, `hazard` (test room trap), `rng`.
-- `src/game/`: `Combat` (player + field + all drawing, used by every fighting scene), `BulletView`, `AreaView`, `PlayerView`, `controls`, `effects`, `sfx` (synthesized blips), `room`, `Dummy`, `scenes/`. `src/ui/Hud`.
-- `tests/helpers/`: `bot` (dodging bot), `fairness` (`testFairness(patterns)`), `play`. The fairness test takes about 8 s of `npm run check`.
+- `npm run dev` (port 5173): practice menu (all 25 attacks, `MAP 1 RUN`, test room). A real build opens `RunScene`.
+- A run: five Hollow Meadow arenas, a door after each (the fifth is a placeholder boss door that wins), results screen.
+- `src/data/`: `enemies` (boar, sprout, crow, mole), `run` (payouts, doors, waves), `meadow` (6 layouts), `player`, `weapons`, `combat`, `impact`, `arena` (test room), `palette`, `patterns/`.
+- `src/core/`, run: `run` (state, doors, payouts), `waves` (seeded plan), `enemies/` (one behavior per role, `encounter`).
+- `src/core/`, fighting: `player`, `dash`, `melee`, `focus`, `bullets`, `emitters`, `areas`, `runner`, `field` (its `actor` is the encounter), `pattern-rules`, `geometry`, `rng`.
+- `src/game/`: `Combat` (used by every fighting scene), `EnemyView`, `RunOverlay` (doors, results), other views, `scenes/`.
+- `tests/helpers/`: dodging bot and `testFairness(patterns)`.
 - `npm run sprites`: grids in `scripts/sprites/` to PNG sheets in `public/sprites/` (committed).
-- `window.__game` (dev only): `state()`, `goto(scene, params)`, e.g. `goto('pattern', { id: 'ring', hard: true })`, `step(seconds)` (stops the real clock until the next `goto`), `god(on)`. `give` not yet.
+- `window.__game` (dev only): `state()`, `goto('run', { seed })`, `step(seconds)`, `god(on)`, `clear()` (ends the arena), `choose(i)`. A `goto` or restart takes effect on the next frame. `give` not yet.
 - `npm run sim` is a stub.
 
 ## Known problems
 - Gamepad code has not been tried with a real gamepad.
-- 1,500 bullets take 0.9 ms per frame on an RTX 3070 Ti, measured in a hidden browser pane. Not measured on an average laptop.
-- The runner plays one attack at a time. Pattern + ground + big attack together, and `move`, `summon` and `setpiece` steps, are not built yet.
+- 1,500 bullets take 0.9 ms per frame on an RTX 3070 Ti, in a hidden pane. Not measured on an average laptop.
+- The runner plays one attack at a time. Pattern + ground + big attack together, and `move`, `summon`, `setpiece` steps, are not built yet.
+- Enemy numbers and arena length (design: about 3 minutes per run) are untested by a person. The fairness bot covers the sprout alone, not mixed waves.
 
 ## Decisions
-- Browser game for desktop browsers, shipped as a static website. Phaser 4 + TypeScript, so Claude can run and test it.
+- Desktop browser game, static website, Phaser 4 + TypeScript.
 - Skill first: every boss is beatable with the starting kit; gear helps by at most 15 points of win chance.
-- Rhythm sections (`lanes`) in bosses 2, 5, 6 and 7.
-- Boxes are earned in-game only, never sold for real money.
-- "Mawbound" and all character names are placeholders.
-- One click is one swing: holding attack is reserved for Heavy Strike. Hold-to-attack is an accessibility option (step 14).
-- A dash goes where the player moves, or where they aim if standing still, and cancels a swing.
-- Swing damage is computed from the DPS factor, so retiming a weapon keeps its DPS.
-- Bullets from an attacker's body can hit at once, even within 40 px; other bullets appear harmless until 40 px away.
-- Graze range is edge to edge. Grazing while blinking after a hit gives nothing; grazing during a dash counts.
-- Burst deals 3x the weapon's average swing within 48 px and gives no invulnerability.
+- Rhythm sections (`lanes`) in bosses 2, 5, 6 and 7. Boxes are earned, never sold. All names are placeholders.
+- One click is one swing (hold-to-attack is an option, step 14). A dash follows movement, else aim, and cancels a swing.
+- Swing damage comes from the DPS factor. Burst deals 3x average swing within 48 px, no invulnerability.
+- Body bullets can hit at once; others are harmless until 40 px away. Graze is edge to edge, and during dashes but not hurt blinks.
 - `shockwave` and `surge` are the white-striped attacks.
+- Door rewards are paid on taking the door: gold +10% of a full clear, heart +1, material +2. Materials come only from doors. Arenas 1-4 offer two doors; arena 5 only the boss door.
+- Hearts carry between arenas; Focus resets. No XP yet. "First run" is remembered only until the page reloads (no save yet).
+- Meadow rocks block walking and charges, not bullets.
 
 ## Later
+- Practice menu entries for single enemies.
+- Set piece arena for map 1 (leeches), once set pieces exist.

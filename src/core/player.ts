@@ -1,7 +1,7 @@
 import type { MeleeWeaponDef, PlayerDef } from '../data/types';
 import { InputBuffer } from './buffer';
 import { Dash } from './dash';
-import type { Bounds } from './geometry';
+import { pushOut, type Bounds } from './geometry';
 import { Swing, swingDamage, type Circle } from './melee';
 
 export interface MoveInput {
@@ -33,13 +33,15 @@ export class Player<T extends Circle = Circle> {
   swing: Swing | null = null;
   private readonly def: PlayerDef;
   private readonly bounds: Bounds;
+  private readonly blocks: readonly Bounds[];
   private readonly dashBuffer: InputBuffer;
   private readonly attackBuffer: InputBuffer;
   private hurtLeft = 0;
   private nextStep = 0;
   private sinceSwing = 0;
 
-  constructor(def: PlayerDef, weapon: MeleeWeaponDef, bounds: Bounds, x: number, y: number) {
+  constructor(def: PlayerDef, weapon: MeleeWeaponDef, bounds: Bounds, x: number, y: number, blocks: readonly Bounds[] = []) {
+    this.blocks = blocks;
     this.def = def;
     this.weapon = weapon;
     this.bounds = bounds;
@@ -162,5 +164,6 @@ export class Player<T extends Circle = Circle> {
     const r = this.def.hitboxRadius;
     this.x = Math.min(b.x + b.width - r, Math.max(b.x + r, this.x + dx));
     this.y = Math.min(b.y + b.height - r, Math.max(b.y + r, this.y + dy));
+    pushOut(this, r, this.blocks);
   }
 }

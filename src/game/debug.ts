@@ -7,6 +7,10 @@ export interface DebugHook {
   step(seconds: number): boolean;
   /** Hits do nothing until the scene restarts. */
   god(on: boolean): boolean;
+  /** In a run: ends the current arena. */
+  clear(): boolean;
+  /** In a run: takes door 0 or 1, or the button on the results screen. */
+  choose(index: number): boolean;
 }
 
 declare global {
@@ -17,7 +21,9 @@ declare global {
 
 /** Development builds only. See docs/tech.md, "Debug hook". */
 export function installDebugHook(game: Phaser.Game): void {
-  type DebugScene = Phaser.Scene & { debugState?: () => object; debugStep?: (seconds: number) => void; debugGod?: (on: boolean) => void };
+  type DebugScene = Phaser.Scene & { debugState?: () => object; debugStep?: (seconds: number) => void; debugGod?: (on: boolean) => void;
+    debugClear?: () => void; debugChoose?: (index: number) => void;
+  };
   const active = () => game.scene.getScenes(true)[0] as DebugScene | undefined;
   window.__game = {
     state() {
@@ -43,6 +49,16 @@ export function installDebugHook(game: Phaser.Game): void {
       const scene = active();
       scene?.debugGod?.(on);
       return !!scene?.debugGod;
+    },
+    clear() {
+      const scene = active();
+      scene?.debugClear?.();
+      return !!scene?.debugClear;
+    },
+    choose(index) {
+      const scene = active();
+      scene?.debugChoose?.(index);
+      return !!scene?.debugChoose;
     },
   };
 }

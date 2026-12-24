@@ -19,6 +19,14 @@ export type FieldEvent =
   /** A bullet was wiped away by a hit or a Burst. */
   | { type: 'clear'; x: number; y: number };
 
+/** Enemies: they move with the field, so they are as repeatable as the attacks. */
+export interface FieldActor {
+  step(dt: number, player: Point, bullets: BulletPool, areas: Area[]): void;
+  /** px from (x, y) to the closest body that hurts on touch. */
+  threat(x: number, y: number): number;
+  readonly runners: readonly PatternRunner[];
+}
+
 /** Attacks always move in steps this long, so they do not depend on frame rate. */
 export const FIELD_STEP = 1 / 120;
 
@@ -27,6 +35,7 @@ export class Field {
   readonly bullets: BulletPool;
   readonly areas: Area[] = [];
   runner: PatternRunner | null = null;
+  actor: FieldActor | null = null;
   /** px from the hitbox to the closest danger. */
   nearest = Infinity;
   /** Time passed since the last step, for smooth drawing. */
@@ -49,6 +58,7 @@ export class Field {
     this.bullets.clear();
     this.areas.length = 0;
     this.runner = null;
+    this.actor = null;
     this.nearest = Infinity;
     this.lag = 0;
   }
@@ -80,11 +90,20 @@ export class Field {
       if (a.age >= a.telegraph + a.active) this.areas.splice(i, 1);
     }
     this.runner?.tick(FIELD_STEP, player, this.bullets, this.areas);
+    this.actor?.step(FIELD_STEP, player, this.bullets, this.areas);
     this.bullets.step(FIELD_STEP, player.x, player.y);
     this.nearest = Infinity;
     if (player.dead) return;
+    this.touchActor(player);
     this.touchAreas(player);
     this.touchBullets(player, focus);
+  }
+
+  private touchActor(player: FieldPlayer): void {
+    if (!this.actor) return;
+    const gap = this.actor.threat(player.x, player.y) - this.hitbox;
+    this.nearest = Math.min(this.nearest, gap);
+    if (gap < 0 && player.hurt(1)) this.hurt(player);
   }
 
   private touchAreas(player: FieldPlayer): void {
