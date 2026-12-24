@@ -5,6 +5,7 @@ import { exportSave, importSave, migrate, newSave, SAVE_VERSION } from '../src/c
 import { expectedKit, kitGain, summary } from '../src/core/sim';
 import { bossStats, expectedDps, finalStats, type Kit } from '../src/core/stats';
 import { AFFIX_MAX, MAX_AFFIXES, MAX_HEARTS, SLOTS, type AffixStat } from '../src/data/equipment';
+import { ITEMS } from '../src/data/items';
 import { PLAYER } from '../src/data/player';
 import { BOSS_TARGETS, XP } from '../src/data/progression';
 import { TALENTS } from '../src/data/talents';
@@ -18,7 +19,7 @@ const bestKit = (stat: AffixStat): Kit => ({
   upgrades: allUpgrades,
   talents: TALENTS.map((t) => t.id),
   equipment: SLOTS.map((slot) => ({
-    slot, tier: 7, affixes: Array.from({ length: MAX_AFFIXES }, () => ({ stat, value: AFFIX_MAX[stat] })),
+    def: ITEMS.find((d) => d.slot === slot && (slot !== 'armor' || d.hearts))!.id, slot, tier: 1, affixes: Array.from({ length: MAX_AFFIXES }, () => ({ stat, value: AFFIX_MAX[stat] })),
     ...(slot === 'armor' ? { hearts: 1 } : {}),
   })),
 });
@@ -131,11 +132,11 @@ describe('save', () => {
 
   it('drops what breaks the rules', () => {
     const save = migrate({
-      version: 1, gold: -5, upgrades: { might: 99, armor: 3 }, talents: ['edge.lunge', 'nope'], xp: 0,
-      equipment: [{ slot: 'armor', tier: 99, hearts: 5, affixes: [{ stat: 'damage', value: 9 }] }],
+      version: SAVE_VERSION, gold: -5, upgrades: { might: 99, armor: 3 }, talents: ['edge.lunge', 'nope'], xp: 0,
+      equipment: [{ def: 'nope', slot: 'boots' }, { def: 'vest', slot: 'boots', tier: 99, hearts: 5, affixes: [{ stat: 'damage', value: 9 }] }],
     });
     expect(save).toMatchObject({ gold: 0, upgrades: { might: 5 }, talents: [] });
-    expect(save.equipment).toEqual([{ slot: 'armor', tier: 7, hearts: 1, affixes: [{ stat: 'damage', value: 0.01 }] }]);
+    expect(save.equipment).toEqual([{ def: 'vest', slot: 'armor', tier: 1, hearts: 1, affixes: [{ stat: 'damage', value: 0.01 }] }]);
   });
 });
 

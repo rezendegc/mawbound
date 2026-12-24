@@ -37,6 +37,8 @@ export class Player<T extends Circle = Circle> {
   private readonly dashBuffer: InputBuffer;
   private readonly attackBuffer: InputBuffer;
   private hurtLeft = 0;
+  /** The next swing is the first since a dash. */
+  private lunging = false;
   private nextStep = 0;
   private sinceSwing = 0;
 
@@ -128,12 +130,14 @@ export class Player<T extends Circle = Circle> {
       if (this.dash.start(dx, dy)) {
         this.dashBuffer.clear();
         this.endSwing();
+        this.lunging = true;
         events.push({ type: 'dash' });
       }
     }
     if (this.attackBuffer.pending && !this.swing && !this.dash.active) {
       this.attackBuffer.clear();
-      this.swing = new Swing(this.weapon, this.nextStep, input.aim);
+      this.swing = new Swing(this.weapon, this.nextStep, input.aim, this.lunging ? this.def.lungeReach ?? 1 : 1);
+      this.lunging = false;
     }
 
     const dashing = this.dash.active;

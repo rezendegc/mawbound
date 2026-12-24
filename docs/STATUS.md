@@ -1,10 +1,11 @@
 # Status
 
-**Done:** steps 00 (setup), 01 (player feel), 02 (bullets, patterns, Focus), 03 (enemies and the run), setpieces, 04 (boss), 05 (upgrades, XP, save, simulator), 06 (town).
-**Next:** Playtest gate A (play the loop), then `/step 07`
+**Done:** steps 00 (setup), 01 (player feel), 02 (bullets, patterns, Focus), 03 (enemies and the run), setpieces, 04 (boss), 05 (upgrades, XP, save, simulator), 06 (town), 07 (items and boxes).
+**Next:** `/step 08`, then `/step 09` (the user asked for both), then map 2. Playtest notes welcome at any time
 ## What exists
 - `npm run dev` (port 5173) and a real build open the title: CONTINUE, NEW GAME and, in dev, PRACTICE MENU (all 25 attacks, set pieces, boss phases, `MAP 1 RUN`, test room; Esc comes back).
 - Loop: town, run, boss, results, town. Town: walk with WASD, E at the Maw (maps), training yard (all nine upgrades) or keep (king, export/import as text, new save). The merchant sells the sword (120 gold); a save starts with the dagger alone and E swaps owned weapons. Rest are closed. `data/town`, `core/town` (stage, walking), `core/shop` (yard rows), `ui/Panel` + `ui/input` (menus), `ui/menus`, `ui/save-dialog`, `game/TownView`, scenes `TitleScene`, `TownScene`.
+- Loot: `data/items` (15 map 1 items, odds, prices), `core/loot` (boxes, safety net, dust, crafting), `core/gear` (item rules in fights), `ui/gear-menus` (kit: I in town; merchant), `game/BoxOpening`. Boss wins pay boxes (2 the first time); merchant boxes and crafting need a beaten boss and an opened box. Debug: `give({ boxes, item })`. Loot is not in the simulator.
 - A run: five Hollow Meadow arenas, a door after each, a checkpoint after the third (`CHECKPOINT_EVERY` in `data/run`, kept in the save), then the boss, results screen. `core/path` walks enemies around rocks.
 - Boss: `BossFight` in `src/core/bosses/` (phases, changes, heart, defeat), `BossScene` and `BossView` in `src/game/`, data and a how-to in `src/data/bosses/`. Once reached, results screens offer the boss gate (stored in the save).
 - `src/data/`: `enemies` (boar, sprout, crow, mole), `run` (payouts, doors, waves), `meadow` (6 layouts), `player`, `weapons`, `combat`, `impact`, `arena` (test room), `palette`, `patterns/`. `src/core/`, run: `run` (state, doors, payouts), `waves` (seeded plan), `enemies/` (one behavior per role, `encounter`). `src/core/`, fighting: `player`, `dash`, `melee`, `focus`, `bullets`, `emitters`, `areas`, `runner`, `field` (its `actor` is the encounter), `pattern-rules`, `geometry`, `rng`.

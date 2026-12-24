@@ -13,6 +13,8 @@ export interface PlayerDef {
   baseDps: number;
   /** Swing speed factor; 1 if absent. */
   attackSpeed?: number;
+  /** Reach factor of the first swing after a dash; 1 if absent. */
+  lungeReach?: number;
   dash: DashDef;
 }
 

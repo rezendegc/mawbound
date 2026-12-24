@@ -1,9 +1,8 @@
 /** What each panel says and does. */
-import { buy, buyWeapon } from '../core/economy';
+import { buy } from '../core/economy';
 import { yardRows } from '../core/shop';
 import { mawStage } from '../core/town';
 import { KING_LINES, MAPS } from '../data/town';
-import { WEAPON_PRICES, WEAPONS } from '../data/weapons';
 import type { UpgradeId } from '../data/upgrades';
 import { session } from '../game/session';
 import type { Panel, PanelRow, PanelView } from './Panel';
@@ -13,6 +12,8 @@ export interface MenuContext {
   startRun(map: number): void;
   startAtCheckpoint(map: number): void;
   startAtBoss(map: number): void;
+  /** Plays the opening of the oldest box, if there is one. */
+  openBox(): void;
   exportSave(): void;
   importSave(): void;
   /** The save was replaced. */
@@ -42,20 +43,6 @@ export const yardView = ({ panel }: MenuContext) => (): PanelView => {
 function buyUpgrade(id: UpgradeId): void {
   if (buy(session.save, id)) session.store();
 }
-
-export const merchantView = ({ panel }: MenuContext) => (): PanelView => {
-  const { save } = session;
-  const rows: PanelRow[] = WEAPONS.filter((w) => w.id in WEAPON_PRICES).map((w) => {
-    const owned = save.weapons.includes(w.id);
-    const price = WEAPON_PRICES[w.id]!;
-    return {
-      label: w.name, right: owned ? 'OWNED' : `${price} G`, dim: owned || save.gold < price,
-      note: owned ? 'SWAP WITH E DURING A RUN' : 'LONGER REACH, HITS SEVERAL ENEMIES',
-      act: () => { if (buyWeapon(save, w.id)) session.store(); },
-    };
-  });
-  return { title: 'MERCHANT', lines: [`GOLD: ${save.gold}`], rows: [...rows, closeRow(panel)], back: () => panel.close() };
-};
 
 export const mapView = (context: MenuContext) => (): PanelView => {
   const { panel } = context;

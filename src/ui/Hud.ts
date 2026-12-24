@@ -22,7 +22,7 @@ export class Hud {
   }
 
   /** `focus` runs from 0 to 1. */
-  update(hearts: number, weaponName: string, focus: number): void {
+  update(hearts: number, weaponName: string, focus: number, burst = focus >= 1): void {
     this.hearts.forEach((h, i) => h.setFrame(i < hearts ? 0 : 1));
     this.weapon.setText(weaponName);
     const full = focus >= 1;
@@ -30,6 +30,6 @@ export class Hud {
     this.focus.fillStyle(PALETTE.k).fillRect(BAR.x + 1, BAR.y + 1, BAR.width - 2, BAR.height - 2);
     this.focus.fillStyle(full ? PALETTE.W : PALETTE.c)
       .fillRect(BAR.x + 1, BAR.y + 1, Math.round((BAR.width - 2) * focus), BAR.height - 2);
-    this.ready.setVisible(full);
+    this.ready.setVisible(burst);
   }
 }

@@ -1,4 +1,5 @@
 import { AFFIX_MAX, AFFIX_TOTAL, MAX_BOSS_HEARTS, MAX_HEARTS, type AffixStat, type Item } from '../data/equipment';
+import { itemDef, RULES, type RuleId, type Traits } from '../data/items';
 import { PLAYER } from '../data/player';
 import { SCALING } from '../data/progression';
 import { TALENTS } from '../data/talents';
@@ -17,7 +18,13 @@ export interface Stats {
   player: PlayerDef;
   focusGain: number;
   goldGain: number;
+  traits: Traits;
+  rules: ReadonlySet<RuleId>;
 }
+
+const NO_TRAITS: Traits = {
+  dashDistance: 0, grazeRange: 0, closeRange: 0, burstRadius: 0, hurtClear: 0, knockback: 0, startFocus: 0, burstCost: 0,
+};
 
 export const EMPTY_KIT: Kit = { upgrades: {}, equipment: [], talents: [] };
 
@@ -38,21 +45,28 @@ export function finalStats(kit: Kit): Stats {
   const talentDps = TALENTS.reduce((sum, t) => sum + (kit.talents.includes(t.id) ? t.dps ?? 0 : 0), 0);
   const armor = Math.min(1, kit.equipment.find((i) => i.slot === 'armor')?.hearts ?? 0);
   const { dash } = PLAYER;
+  const defs = kit.equipment.flatMap((i) => itemDef(i.def) ?? []);
+  const traits = { ...NO_TRAITS };
+  for (const d of defs) for (const [key, value] of Object.entries(d.traits ?? {})) traits[key as keyof Traits] += value;
   return {
     player: {
       ...PLAYER,
       baseDps: PLAYER.baseDps * (1 + up('might')) * (1 + affix('damage')) * (1 + talentDps),
+      ...(defs.some((d) => d.rule === 'lunge') ? { lungeReach: RULES.lunge } : {}),
       attackSpeed: (1 + up('haste')) * (1 + affix('attackSpeed')),
       moveSpeed: (PLAYER.moveSpeed + up('swiftness')) * (1 + affix('moveSpeed')),
       hearts: Math.min(MAX_HEARTS, PLAYER.hearts + up('vitality') + armor),
       dash: {
         ...dash,
+        distance: dash.distance + traits.dashDistance,
         charges: up('dash') ? dash.charges + up('extraDash') : 0,
         cooldown: dash.cooldown - up('recovery'),
       },
     },
     focusGain: (1 + up('focus')) * (1 + affix('focusGain')),
     goldGain: (1 + up('fortune')) * (1 + affix('goldGain')),
+    traits,
+    rules: new Set(defs.flatMap((d) => d.rule ?? [])),
   };
 }
 

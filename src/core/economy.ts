@@ -3,6 +3,7 @@ import { TALENTS } from '../data/talents';
 import { UPGRADES, type UpgradeId } from '../data/upgrades';
 import type { MeleeWeaponDef } from '../data/types';
 import { WEAPON_PRICES, WEAPONS } from '../data/weapons';
+import { earnBoxes } from './loot';
 import { isCheckpoint, type RunState } from './run';
 import type { SaveData } from './save';
 
@@ -70,5 +71,6 @@ export function applyRun(save: SaveData, run: RunState): void {
   save.gold += run.gold;
   save.materials += run.materials;
   save.xp += run.xp;
+  earnBoxes(save, run);
   if (run.won && !save.beaten.includes(run.map)) save.beaten.push(run.map);
 }

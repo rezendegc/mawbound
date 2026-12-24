@@ -1,5 +1,8 @@
 import type * as Phaser from 'phaser';
+import { makeItem, wear } from '../core/loot';
+import { Rng } from '../core/rng';
 import type { SaveData } from '../core/save';
+import { itemDef } from '../data/items';
 import { UPGRADES, type UpgradeId } from '../data/upgrades';
 import { session } from './session';
 
@@ -16,8 +19,8 @@ export interface DebugHook {
   choose(index: number): boolean;
   /** Opens the town with the Maw at this stage (1-7). The save is not changed. */
   maw(stage: number): boolean;
-  /** Adds gold, XP or one level of an upgrade to the save, and stores it. Takes effect on the next run. */
-  give(what: { gold?: number; xp?: number; upgrade?: UpgradeId }): SaveData;
+  /** Adds gold, XP, boxes, one level of an upgrade or a worn item (by id) to the save, and stores it. Takes effect on the next run. */
+  give(what: { gold?: number; xp?: number; upgrade?: UpgradeId; boxes?: number; item?: string }): SaveData;
   save: { export(): string; import(text: string): void };
 }
 
@@ -71,12 +74,18 @@ export function installDebugHook(game: Phaser.Game): void {
     maw(stage) {
       return window.__game!.goto('town', { stage });
     },
-    give({ gold = 0, xp = 0, upgrade }) {
+    give({ gold = 0, xp = 0, upgrade, boxes = 0, item }) {
       const { save } = session;
       save.gold += gold;
       save.xp += xp;
       const def = UPGRADES.find((u) => u.id === upgrade);
       if (def) save.upgrades[def.id] = Math.min(def.max, (save.upgrades[def.id] ?? 0) + 1);
+      for (let i = 0; i < boxes; i++) save.boxes.push({ kind: 'boss', map: 1 });
+      const made = itemDef(item);
+      if (made) {
+        save.bag.push(makeItem(new Rng(save.boxSeed), made));
+        wear(save, save.bag.at(-1)!);
+      }
       session.store();
       return save;
     },

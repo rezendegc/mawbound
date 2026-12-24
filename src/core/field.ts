@@ -41,7 +41,8 @@ export class Field {
   /** Time passed since the last step, for smooth drawing. */
   lag = 0;
   private readonly def: FieldDef;
-  private readonly graze: number;
+  /** px between a bullet's edge and the hitbox. Items can change it during a fight. */
+  grazeRange: number;
   private readonly hitbox: number;
   private readonly events: FieldEvent[] = [];
   private readonly shape = makeShape('circle', 0, 0);
@@ -49,7 +50,7 @@ export class Field {
 
   constructor(def: FieldDef, focus: FocusDef, hitbox: number, bounds: Bounds) {
     this.def = def;
-    this.graze = focus.grazeRange;
+    this.grazeRange = focus.grazeRange;
     this.hitbox = hitbox;
     this.bullets = new BulletPool(def.maxBullets, bounds, def.spawnGap);
   }
@@ -137,7 +138,7 @@ export class Field {
         this.hurt(player);
         return;
       }
-      if (canGraze && gap < this.graze && !b.grazed[i]) {
+      if (canGraze && gap < this.grazeRange && !b.grazed[i]) {
         b.grazed[i] = 1;
         this.events.push({ type: 'graze', x: b.x[i]!, y: b.y[i]!, paid: focus.graze() });
       }

@@ -1,7 +1,9 @@
 import * as Phaser from 'phaser';
+import type { TrailPart } from '../core/gear';
 import type { MoveInput, Player } from '../core/player';
 import { IMPACT } from '../data/impact';
 import { PALETTE } from '../data/palette';
+import { RULES } from '../data/items';
 import { PLAYER } from '../data/player';
 import type { Effects } from './effects';
 
@@ -44,6 +46,13 @@ export class PlayerView {
     if (showDot) {
       this.over.fillStyle(PALETTE.c).fillCircle(x, y, PLAYER.hitboxRadius);
       this.over.fillStyle(PALETTE.W).fillCircle(x, y, PLAYER.hitboxRadius - 1);
+    }
+  }
+
+  /** The bullet-cutting trail of Reaper's Stride. Call after `update`. */
+  drawTrail(trail: readonly TrailPart[]): void {
+    for (const t of trail) {
+      this.over.fillStyle(PALETTE.c, 0.45 * (t.left / RULES.trail.time)).fillCircle(t.x, t.y, RULES.trail.radius);
     }
   }
 

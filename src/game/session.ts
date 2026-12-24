@@ -3,16 +3,19 @@ import { exportSave, importSave, newSave, type SaveData } from '../core/save';
 
 const KEY = 'mawbound.save';
 
+/** Each new save gets its own boxes. */
+const freshSave = (): SaveData => ({ ...newSave(), boxSeed: (Date.now() % 0x7ffffffe) + 1 });
+
 function load(): SaveData {
   let text: string | null = null;
   try {
     text = localStorage.getItem(KEY);
-    return text ? importSave(text) : newSave();
+    return text ? importSave(text) : freshSave();
   } catch (error) {
     // Keep what could not be read, so the next write does not destroy it.
     if (text) localStorage.setItem(`${KEY}.broken`, text);
     console.warn('Save not loaded:', error);
-    return newSave();
+    return freshSave();
   }
 }
 
@@ -34,7 +37,7 @@ export const session = {
     } catch (error) {
       console.warn('Old save not kept:', error);
     }
-    session.save = newSave();
+    session.save = freshSave();
     session.store();
   },
   /** Throws, keeping the current save, if the text is not a save. */

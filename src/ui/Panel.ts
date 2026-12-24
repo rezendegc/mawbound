@@ -9,7 +9,9 @@ export interface PanelRow {
   middle?: string;
   right?: string;
   /** Shown under the rows while this one is selected. */
-  note?: string;
+  note?: string | readonly string[];
+  /** Color of the label and middle column while the row is not selected. */
+  tint?: number;
   dim?: boolean;
   act?: () => void;
 }
@@ -18,6 +20,8 @@ export interface PanelView {
   title: string;
   lines?: readonly string[];
   rows: readonly PanelRow[];
+  /** Room kept for the longest note, in lines. */
+  noteLines?: number;
   /** What Esc does. Without it, nothing. */
   back?: () => void;
 }
@@ -45,6 +49,11 @@ export class Panel {
   open(view: () => PanelView): void {
     this.view = view;
     this.selected = 0;
+    this.draw();
+  }
+
+  /** Reads the view again, after something outside the panel changed. */
+  refresh(): void {
     this.draw();
   }
 
@@ -85,7 +94,7 @@ export class Panel {
     this.current = view;
     const lines = view.lines ?? [];
     this.selected = Math.min(this.selected, view.rows.length - 1);
-    const height = 24 + lines.length * 9 + (lines.length ? 4 : 0) + view.rows.length * ROW + 22;
+    const height = 24 + lines.length * 9 + (lines.length ? 4 : 0) + view.rows.length * ROW + 22 + ((view.noteLines ?? 1) - 1) * 9;
     const top = Math.max(2, Math.floor((HEIGHT - height) / 2));
 
     const g = this.scene.add.graphics().setDepth(80);
@@ -106,8 +115,9 @@ export class Panel {
       const on = i === this.selected;
       if (on) g.fillStyle(PALETTE.g).fillRect(BOX.x + 6, y - 2, BOX.width - 12, ROW - 2);
       const color = row.dim ? PALETTE.d : on ? PALETTE.y : PALETTE.W;
-      this.text(BOX.x + 14, y + 1, row.label, color);
-      if (row.middle) this.text(BOX.x + MIDDLE, y + 1, row.middle, color);
+      const own = on ? color : row.tint ?? color;
+      this.text(BOX.x + 14, y + 1, row.label, row.middle ? color : own);
+      if (row.middle) this.text(BOX.x + MIDDLE, y + 1, row.middle, own);
       if (row.right) this.text(BOX.x + BOX.width - 14, y + 1, row.right, color).setOrigin(1, 0);
       const zone = this.scene.add.zone(BOX.x + 6, y - 2, BOX.width - 12, ROW).setOrigin(0).setDepth(82).setInteractive();
       zone.on('pointerover', () => { if (this.selected !== i) this.hover(i); }).on('pointerdown', () => this.confirm(i));
@@ -115,7 +125,11 @@ export class Panel {
       y += ROW;
     });
     const note = view.rows[this.selected]?.note;
-    if (note) this.text(WIDTH / 2, y + 2, note, PALETTE.c).setOrigin(0.5, 0);
+    for (const line of typeof note === 'string' ? [note] : note ?? []) {
+      this.text(WIDTH / 2, y + 2, line, PALETTE.c).setOrigin(0.5, 0);
+      y += 9;
+    }
+    y = top + height - 22;
     const back = view.back ? '  ESC BACK' : '';
     this.text(WIDTH / 2, y + 12, `W/S SELECT  E CONFIRM${back}`, PALETTE.d).setOrigin(0.5, 0);
   }

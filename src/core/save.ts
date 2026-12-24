@@ -1,11 +1,13 @@
-import { AFFIX_MAX, MAX_AFFIXES, SLOTS, type Item } from '../data/equipment';
+import { AFFIX_MAX, MAX_AFFIXES, type Item } from '../data/equipment';
+import { BOXES, itemDef, SAFETY, type BoxKind } from '../data/items';
 import { TALENTS } from '../data/talents';
 import { UPGRADES, type UpgradeId } from '../data/upgrades';
 import { DAGGER, WEAPONS } from '../data/weapons';
 import { levelFor } from './economy';
+import type { SafetyCount } from './loot';
 import { isCheckpoint } from './run';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 export interface SaveData {
   version: number;
@@ -25,11 +27,25 @@ export interface SaveData {
   beaten: number[];
   /** Furthest checkpoint per map id: how many arenas a run from it skips. */
   checkpoints: Record<string, number>;
+  /** Items owned and not worn. */
+  bag: Item[];
+  /** Unopened, oldest first. */
+  boxes: { kind: BoxKind; map: number }[];
+  /** Boxes since the last good one, per kind. */
+  safety: Record<BoxKind, SafetyCount>;
+  /** Decides what the next box holds. */
+  boxSeed: number;
+  dust: number;
+  /** Merchant boxes left. */
+  stock: number;
+  /** Maps whose boxes have been opened: their items can be crafted. */
+  pools: number[];
 }
 
 export const newSave = (): SaveData => ({
   version: SAVE_VERSION, gold: 0, materials: 0, xp: 0, upgrades: {}, talents: [], weapons: [DAGGER.id], equipment: [],
-  runs: 0, reached: [], beaten: [], checkpoints: {},
+  runs: 0, reached: [], beaten: [], checkpoints: {}, bag: [], boxes: [], safety: { boss: { epic: 0, legendary: 0 }, merchant: { epic: 0, legendary: 0 } },
+  boxSeed: 1, dust: 0, stock: BOXES.stock, pools: [],
 });
 
 type Json = Record<string, unknown>;
@@ -41,6 +57,9 @@ const MIGRATIONS: readonly ((old: Json) => Json)[] = [
   (old) => ({ ...old, version: 2, weapons: [DAGGER.id] }),
   // Whoever has reached a boss has passed the checkpoint after arena 3.
   (old) => ({ ...old, version: 3, checkpoints: Object.fromEntries(maps(old.reached).map((id) => [id, 3])) }),
+  // Boxes arrived. Bosses already beaten pay theirs now.
+  (old) => ({ ...old, version: 4, equipment: [], stock: BOXES.stock,
+    boxes: maps(old.beaten).flatMap((map) => Array.from({ length: BOXES.firstWin }, () => ({ kind: 'boss', map }))) }),
 ];
 
 const isObject = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -53,24 +72,27 @@ const checkpoints = (v: unknown): Record<string, number> => Object.fromEntries(
     .map(([map, at]) => [map, count(at)]),
 );
 
+const safety = (v: unknown): SafetyCount => {
+  const at = isObject(v) ? v : {};
+  return { epic: Math.min(SAFETY.epic - 1, count(at.epic)), legendary: Math.min(SAFETY.legendary - 1, count(at.legendary)) };
+};
+
 function items(v: unknown): Item[] {
-  const worn = new Map<string, Item>();
-  for (const raw of list(v)) {
-    if (!isObject(raw)) continue;
-    const slot = SLOTS.find((s) => s === raw.slot);
-    if (!slot) continue;
+  return list(v).flatMap((raw) => {
+    if (!isObject(raw)) return [];
+    const def = itemDef(typeof raw.def === 'string' ? raw.def : undefined);
+    if (!def) return [];
     const affixes = list(raw.affixes).flatMap((a) => {
       if (!isObject(a) || typeof a.value !== 'number' || !(a.value > 0)) return [];
       const stat = (Object.keys(AFFIX_MAX) as (keyof typeof AFFIX_MAX)[]).find((s) => s === a.stat);
       return stat ? [{ stat, value: Math.min(a.value, AFFIX_MAX[stat]) }] : [];
     }).slice(0, MAX_AFFIXES);
-    worn.set(slot, {
-      slot, tier: Math.min(7, Math.max(1, count(raw.tier))), affixes,
-      ...(slot === 'armor' && count(raw.hearts) ? { hearts: 1 } : {}),
-    });
-  }
-  return [...worn.values()];
+    return [{ def: def.id, slot: def.slot, tier: def.map, affixes, ...(def.hearts ? { hearts: def.hearts } : {}) }];
+  });
 }
+
+/** One item per slot. */
+const worn = (v: unknown): Item[] => [...new Map(items(v).map((i) => [i.slot, i])).values()];
 
 /** Brings any older save up to date and drops what the game does not know. Throws on a newer or broken one. */
 export function migrate(input: unknown): SaveData {
@@ -94,8 +116,12 @@ export function migrate(input: unknown): SaveData {
   return {
     version: SAVE_VERSION, gold: count(data.gold), materials: count(data.materials), xp, upgrades, talents,
     weapons: WEAPONS.map((w) => w.id).filter((id) => id === DAGGER.id || list(data.weapons).includes(id)),
-    equipment: items(data.equipment), runs: count(data.runs), reached: maps(data.reached), beaten: maps(data.beaten),
+    equipment: worn(data.equipment), runs: count(data.runs), reached: maps(data.reached), beaten: maps(data.beaten),
     checkpoints: checkpoints(data.checkpoints),
+    bag: items(data.bag), dust: count(data.dust), stock: Math.min(BOXES.stock, count(data.stock)), pools: maps(data.pools),
+    boxes: list(data.boxes).flatMap((b) => (isObject(b) && count(b.map) ? [{ kind: b.kind === 'merchant' ? 'merchant' as const : 'boss' as const, map: count(b.map) }] : [])),
+    safety: { boss: safety(isObject(data.safety) && data.safety.boss), merchant: safety(isObject(data.safety) && data.safety.merchant) },
+    boxSeed: count(data.boxSeed) || 1,
   };
 }
 

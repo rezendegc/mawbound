@@ -51,10 +51,12 @@ export class Swing {
   readonly def: SwingDef;
   /** Follows the aim during windup, then locks. */
   angle: number;
+  private readonly reach: number;
   private time = 0;
   private readonly hit = new Set<Circle>();
 
-  constructor(weapon: MeleeWeaponDef, step: number, angle: number) {
+  constructor(weapon: MeleeWeaponDef, step: number, angle: number, reach = 1) {
+    this.reach = reach;
     this.weapon = weapon;
     this.step = step;
     this.def = weapon.combo[step]!;
@@ -62,7 +64,7 @@ export class Swing {
   }
 
   get range(): number {
-    return this.weapon.range * this.def.reach;
+    return this.weapon.range * this.def.reach * this.reach;
   }
 
   get phase(): 'windup' | 'active' | 'recover' | 'done' {

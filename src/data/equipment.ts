@@ -1,4 +1,4 @@
-/** Equipment as stats see it. Items themselves arrive with loot. */
+/** Equipment as stats see it. The items are in `items.ts`. */
 export const SLOTS = ['weapon', 'armor', 'boots', 'charm', 'relic'] as const;
 export type Slot = (typeof SLOTS)[number];
 
@@ -21,6 +21,8 @@ export const AFFIX_TOTAL: Readonly<Record<keyof typeof AFFIX_MAX, number>> = {
 export type AffixStat = keyof typeof AFFIX_MAX;
 
 export interface Item {
+  /** Id in `ITEMS`. The simulator uses items without one. */
+  def?: string;
   slot: Slot;
   /** The map it came from. A higher tier brings new effects, not more damage. */
   tier: number;

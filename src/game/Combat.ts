@@ -1,6 +1,7 @@
 import type * as Phaser from 'phaser';
 import { Field, type FieldEvent } from '../core/field';
 import { Focus } from '../core/focus';
+import { Gear } from '../core/gear';
 import type { Bounds, Point } from '../core/geometry';
 import { weaponDamage, type Circle } from '../core/melee';
 import { Player, type MoveInput } from '../core/player';
@@ -12,7 +13,7 @@ import { IMPACT } from '../data/impact';
 import { PALETTE } from '../data/palette';
 import { PLAYER } from '../data/player';
 import { WEAPONS } from '../data/weapons';
-import type { MeleeWeaponDef } from '../data/types';
+import type { BurstDef, MeleeWeaponDef } from '../data/types';
 import { Hud } from '../ui/Hud';
 import { AreaView } from './AreaView';
 import { BulletView } from './BulletView';
@@ -63,12 +64,14 @@ export class Combat {
   readonly focus: Focus;
   readonly field: Field;
   readonly fx: Effects;
+  readonly gear: Gear;
   readonly view: PlayerView;
   /** Everything stands still. Set by P, by losing the window, and cleared by P or a click. */
   paused = false;
   readonly pieces: SetPieces | null;
   private readonly options: CombatOptions;
   private readonly stats: Stats;
+  private readonly burstDef: BurstDef;
   private readonly pauseText: Phaser.GameObjects.BitmapText;
   private readonly controls: Controls;
   private readonly hud: Hud;
@@ -84,8 +87,13 @@ export class Combat {
     this.stats = options.stats ?? finalStats({ ...EMPTY_KIT, upgrades: { dash: 1 } });
     this.start = options.start;
     drawRoom(scene, options.room);
-    this.focus = new Focus(FOCUS, this.stats.focusGain);
-    this.field = new Field(FIELD, FOCUS, PLAYER.hitboxRadius, options.room);
+    const { traits } = this.stats;
+    const focus = { ...FOCUS, grazeRange: FOCUS.grazeRange + traits.grazeRange, closeRange: FOCUS.closeRange + traits.closeRange };
+    const cost = BURST.cost + traits.burstCost;
+    this.burstDef = { cost, radius: BURST.radius + traits.burstRadius, damageFactor: (BURST.damageFactor * cost) / BURST.cost };
+    this.focus = new Focus(focus, this.stats.focusGain);
+    this.field = new Field({ ...FIELD, hurtClear: FIELD.hurtClear + traits.hurtClear }, focus, PLAYER.hitboxRadius, options.room);
+    this.gear = new Gear(this.stats.rules, this.field, this.focus);
     this.areaView = new AreaView(scene, options.room, () => this.sfx.stomp());
     this.view = new PlayerView(scene);
     this.bulletView = new BulletView(scene, FIELD.maxBullets);
@@ -148,7 +156,8 @@ export class Combat {
     this.areaView.update(this.field);
     this.bulletView.update(this.field.bullets, this.field.lag);
     this.view.update(dt, p, input, Math.min(danger, this.field.nearest) < FIELD.dotRange, this.fx);
-    this.hud.update(p.hearts, p.weapon.name, this.focus.value / FOCUS.max);
+    this.hud.update(p.hearts, p.weapon.name, this.focus.value / FOCUS.max, this.focus.value >= this.burstDef.cost);
+    this.view.drawTrail(this.gear.trail);
     this.fx.update(realDt);
 
     if (p.dead) {
@@ -157,7 +166,6 @@ export class Combat {
         this.options.onDeath();
       } else if (this.deadFor >= this.options.retryDelay) {
         this.field.reset();
-        this.focus.value = 0;
         this.spawn(WEAPONS.indexOf(p.weapon));
         this.options.onRetry?.();
       }
@@ -180,10 +188,13 @@ export class Combat {
     for (const e of p.update(dt, input, targets)) {
       if (e.type !== 'hit') continue;
       this.focus.hit(Math.hypot(e.target.x - p.x, e.target.y - p.y));
-      this.strike(e.target, e.damage, e.angle, e.knockback);
+      this.strike(e.target, e.damage, e.angle, e.knockback * (1 + this.stats.traits.knockback));
     }
     for (const t of this.options.targets) t.update(dt);
-    this.show(this.field.update(dt, p, this.focus));
+    for (const cut of this.gear.before(dt, p)) this.fx.spark(cut.x, cut.y, 2);
+    const events = this.field.update(dt, p, this.focus);
+    this.gear.after(events, p);
+    this.show(events);
   }
 
   /** Clears the fight and puts a fresh player in a new arena, keeping weapon and god mode. */
@@ -194,7 +205,6 @@ export class Combat {
     this.paused = false;
     this.pieces?.end();
     this.field.reset();
-    this.focus.value = 0;
     this.spawn(WEAPONS.indexOf(weapon));
     this.player.hearts = hearts;
     this.player.god = god;
@@ -203,6 +213,8 @@ export class Combat {
   private spawn(weaponIndex: number): void {
     const { room } = this.options;
     const { start, blocks } = this;
+    this.gear.reset();
+    this.focus.value = Math.min(FOCUS.max, this.stats.traits.startFocus);
     this.player = new Player(this.stats.player, WEAPONS[weaponIndex]!, room, start.x, start.y, blocks);
     this.deadFor = 0;
   }
@@ -215,14 +227,15 @@ export class Combat {
 
   private burst(): void {
     const p = this.player;
-    const cleared = this.field.burst(BURST, p, this.focus);
+    const cleared = this.field.burst(this.burstDef, p, this.focus);
     if (!cleared) return;
-    this.fx.burst(p.x, p.y, BURST.radius);
+    this.gear.burst(cleared.length);
+    this.fx.burst(p.x, p.y, this.burstDef.radius);
     this.sfx.burst();
     this.show(cleared);
-    const damage = weaponDamage(p.weapon, this.stats.player.baseDps) * BURST.damageFactor;
+    const damage = weaponDamage(p.weapon, this.stats.player.baseDps) * this.burstDef.damageFactor;
     for (const t of [...this.options.targets, ...(this.pieces?.targets ?? [])]) {
-      if (Math.hypot(t.x - p.x, t.y - p.y) > BURST.radius + t.radius) continue;
+      if (Math.hypot(t.x - p.x, t.y - p.y) > this.burstDef.radius + t.radius) continue;
       this.strike(t, damage, Math.atan2(t.y - p.y, t.x - p.x), IMPACT.burstPush);
     }
   }

@@ -89,7 +89,7 @@ export class BossScene extends StepScene {
   private win(): void {
     beatBoss(this.run, this.combat.player.hearts);
     this.record();
-    this.overlay.results(this.run, [this.leaveLabel, 'FIGHT AGAIN']);
+    this.overlay.results(this.run, [this.leaveLabel, 'FIGHT AGAIN'], this.params.practice ? [] : [`BOXES TO OPEN IN TOWN: ${session.save.boxes.length}`]);
   }
 
   private lose(): void {

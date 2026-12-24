@@ -7,7 +7,7 @@ import { HEIGHT, WIDTH } from './config';
 
 /** Seconds before a screen takes input, so a swing does not pick a door. */
 const ARM = 0.6;
-const BOX = { width: 110, height: 60, gap: 24, tightGap: 6, y: 110 };
+const BOX = { width: 110, height: 60, gap: 24, tightGap: 6, y: 124 };
 
 /** The door choice and the results screen. */
 export class RunOverlay {
@@ -51,12 +51,12 @@ export class RunOverlay {
     this.show(`ARENA ${run.arena + 1} CLEARED`, lines, labels);
   }
 
-  results(run: RunState, options: string[]): void {
+  results(run: RunState, options: string[], extra: string[] = []): void {
     this.show(run.won ? 'VICTORY' : 'DEFEAT', [
       `ARENAS CLEARED: ${run.cleared}`,
       `GOLD: ${run.gold}`,
       `MATERIALS: ${run.materials}`,
-      `XP: ${run.xp}`,
+      `XP: ${run.xp}`, ...extra,
     ], options);
   }
 

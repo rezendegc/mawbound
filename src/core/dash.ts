@@ -30,6 +30,11 @@ export class Dash {
     return this.charges >= this.def.charges ? 1 : 1 - this.recharge / this.def.cooldown;
   }
 
+  /** Takes time off the charge being refilled. */
+  hurry(seconds: number): void {
+    if (this.charges < this.def.charges) this.recharge = Math.max(EPS, this.recharge - seconds);
+  }
+
   /** Direction must be a unit vector. Returns false if no charge is ready. */
   start(dirX: number, dirY: number): boolean {
     if (this.active || this.charges <= 0) return false;
