@@ -34,8 +34,9 @@ export class AreaView {
       if (areaLive(a)) this.drawLive(a, s);
       else this.drawWarning(a, s, Math.min(1, a.age / a.telegraph));
     }
-    if (field.runner) this.drawTelegraph(field.runner);
-    for (const runner of field.actor?.runners ?? []) this.drawTelegraph(runner);
+    for (const runner of [...(field.runner ? [field.runner] : []), ...(field.actor?.runners ?? [])]) {
+      for (const part of runner.parts) this.drawTelegraph(part);
+    }
   }
 
   /** A red outline that fills up, plus the lane if the attack will move. */

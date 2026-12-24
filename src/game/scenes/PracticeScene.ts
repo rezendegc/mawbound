@@ -1,8 +1,10 @@
 import * as Phaser from 'phaser';
+import { BOSSES } from '../../data/bosses';
 import { PALETTE } from '../../data/palette';
 import { PATTERNS, STRESS } from '../../data/patterns';
 import { SETPIECE_PRACTICE } from '../../data/setpieces';
 import { FONT } from '../assets';
+import type { BossParams } from './BossScene';
 import type { PatternParams } from './PatternScene';
 import type { SetPieceParams } from './SetPieceScene';
 
@@ -50,6 +52,12 @@ export class PracticeScene extends Phaser.Scene {
       SETPIECE_PRACTICE.filter((p) => p.row === row)
         .forEach((p, k) => this.item(380 + k * 28, y, p.label, 'setpiece', { id: p.id }));
     });
+    this.label(184, 156, 'BOSSES', PALETTE.c);
+    BOSSES.forEach((boss, i) => {
+      const y = 172 + i * ROW;
+      this.label(184, y, boss.name, PALETTE.W);
+      boss.phases.forEach((_, phase) => this.item(248 + phase * 20, y, `P${phase + 1}`, 'boss', { id: boss.id, phase }));
+    });
     this.item(184, 186, 'MAP 1 RUN', 'run');
     this.item(184, 200, 'TEST ROOM', 'arena');
     this.item(184, 214, '1500 BULLETS', 'pattern', { id: STRESS.id });
@@ -70,7 +78,7 @@ export class PracticeScene extends Phaser.Scene {
     return this.add.bitmapText(x, y, FONT, text).setTint(color);
   }
 
-  private item(x: number, y: number, text: string, scene: string, params?: PatternParams | SetPieceParams): void {
+  private item(x: number, y: number, text: string, scene: string, params?: PatternParams | SetPieceParams | BossParams): void {
     const label = this.label(x, y, text, PALETTE.d);
     const index = this.items.length;
     const open = () => {

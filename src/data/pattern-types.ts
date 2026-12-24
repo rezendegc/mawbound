@@ -100,6 +100,12 @@ export type Step =
   | { do: 'open'; time: number }
   | ProjectileStep
   | AreaStep
+  /** The attacker walks for `time`. Going home, it stops on arrival. */
+  | { do: 'move'; to: 'player' | 'home'; speed: number; time: number }
+  /** Plays several lists at once and ends with the longest. At most one projectile, one ground and one big attack. */
+  | { do: 'together'; tracks: readonly (readonly Step[])[] }
+  /** Runs a step registered in `src/core/bosses/custom.ts`. It must warn for `telegraph` seconds first. */
+  | { do: 'custom'; id: string; telegraph: number }
   | SetPieceStep;
 
 export interface PatternDef {

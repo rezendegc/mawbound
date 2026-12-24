@@ -27,7 +27,7 @@ Bosses are data. A boss is a list of phases, each phase a list of steps:
 { do: 'ring', count: 24, gap: 40, speed: 75, repeat: 3, every: 0.5 }
 { do: 'open', time: 2 }
 ```
-Step types are the names in `docs/design/mechanics.md` (projectile patterns, ground attacks, big attacks), plus `telegraph, move, summon, wait, open, setpiece`. Exact fields: `src/data/pattern-types.ts`. Practice versions of all attacks: `src/data/patterns/`. Patterns are built from a few emitters (angle, count, speed curve, turn rate), not one class each. A boss that needs something unique registers one custom step. This makes later bosses cheap: about 100 lines of data each.
+Step types are the names in `docs/design/mechanics.md` (projectile patterns, ground attacks, big attacks), plus `telegraph, move, together, custom, wait, open, setpiece` (`summon` is not built yet). `together` plays several lists at once. Exact fields: `src/data/pattern-types.ts`. Practice versions of all attacks: `src/data/patterns/`. Patterns are built from a few emitters (angle, count, speed curve, turn rate), not one class each. A boss that needs something unique registers one custom step. This makes later bosses cheap: about 100 lines of data each. How to add one: `src/data/bosses/README.md`. `BossFight` (`src/core/bosses/fight.ts`) runs the phases.
 
 A test runs every boss pattern headlessly and fails if an attack has no telegraph, if a phase has no opening, or if live bullets exceed 1,500. It also runs a simple dodging bot at base stats: if the bot finds no safe path, the pattern is unfair. Call `testFairness(patterns)` from `tests/helpers/fairness.ts`, in its own test file so the files run side by side.
 

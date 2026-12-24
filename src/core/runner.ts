@@ -2,12 +2,15 @@ import type { AreaStep, ProjectileStep, Side, Step, TelegraphShape } from '../da
 import type { SetPieceStep } from '../data/setpiece-types';
 import { areasOf, type AttackContext } from './area-attacks';
 import type { Area } from './areas';
+import { CUSTOM_STEPS, type CustomTick } from './bosses/custom';
 import type { BulletPool } from './bullets';
 import { aimAngle, emittersOf, Firing } from './emitters';
-import type { Bounds, Point } from './geometry';
+import { clamp, type Bounds, type Point } from './geometry';
 import { Rng } from './rng';
 
 const EPS = 1e-9;
+/** px a walking attacker keeps from the player, and from the walls. */
+const WALK_GAP = 24;
 
 /** What the attacker shows before firing. Follows the player until the shot. */
 export interface Telegraph {
@@ -26,6 +29,10 @@ export interface RunnerOptions {
   walkSpeed: number;
   /** Start over after the last step. */
   loop?: boolean;
+  /** Where a loop starts over; the steps before it play once. */
+  loopFrom?: number;
+  /** Where `move` to home goes. */
+  home?: Point;
 }
 
 /** Plays a list of steps, one after another. The same seed and player path give the same attack. */
@@ -46,6 +53,9 @@ export class PatternRunner {
   private aim = 0;
   private firing: Firing[] = [];
   private paused = false;
+  /** The lists of a `together` step. */
+  private tracks: PatternRunner[] = [];
+  private custom: CustomTick | null = null;
 
   constructor(steps: readonly Step[], source: Point, options: RunnerOptions) {
     this.steps = steps;
@@ -60,6 +70,11 @@ export class PatternRunner {
 
   get step(): Step | null {
     return this.steps[this.index] ?? null;
+  }
+
+  /** The runners at work right now: this one, or one per track of a `together` step. */
+  get parts(): readonly PatternRunner[] {
+    return this.step?.do === 'together' ? this.tracks : [this];
   }
 
   /** Set while a set piece runs. The scene plays it and then calls `resume`. */
@@ -84,7 +99,9 @@ export class PatternRunner {
       if (this.done || this.paused) return;
       this.time = Math.max(0, over);
     }
-    this.play(this.step!, target, bullets, areas);
+    const step = this.step!;
+    if (isActing(step)) this.act(step, dt, target, bullets, areas);
+    else this.play(step, target, bullets, areas);
   }
 
   private enter(index: number, target: Point): void {
@@ -92,7 +109,7 @@ export class PatternRunner {
     if (index >= this.steps.length) {
       this.loops++;
       if (!this.options.loop) return;
-      this.index = 0;
+      this.index = this.options.loopFrom ?? 0;
     }
     this.time = 0;
     this.shots = 0;
@@ -104,6 +121,18 @@ export class PatternRunner {
       this.until = step.time;
     } else if (step.do === 'setpiece') {
       this.paused = true;
+    } else if (step.do === 'move') {
+      this.until = step.time;
+    } else if (step.do === 'together') {
+      this.until = Infinity;
+      this.tracks = step.tracks.map((track) => new PatternRunner(track, this.source, {
+        ...this.options, seed: this.rng.int(0, 0x7fffffff), loop: false,
+      }));
+    } else if (step.do === 'custom') {
+      this.until = Infinity;
+      const start = CUSTOM_STEPS[step.id];
+      if (!start) throw new Error(`No custom step '${step.id}'`);
+      this.custom = start({ telegraph: step.telegraph, source: this.source, bounds: this.options.bounds, rng: this.rng });
     } else {
       this.until = ((step.repeat ?? 1) - 1) * (step.every ?? 0);
       this.firing = isProjectile(step) ? emittersOf(step).map((e) => new Firing(e)) : [];
@@ -111,11 +140,39 @@ export class PatternRunner {
   }
 
   private fired(step: Step): boolean {
-    if (step.do === 'telegraph' || isIdle(step)) return true;
+    if (step.do === 'telegraph' || isIdle(step) || isActing(step)) return true;
     return this.shots >= (step.repeat ?? 1);
   }
 
-  private play(step: Step, target: Point, bullets: BulletPool, areas: Area[]): void {
+  /** Steps that last until they say so. */
+  private act(step: ActingStep, dt: number, target: Point, bullets: BulletPool, areas: Area[]): void {
+    let over: boolean;
+    if (step.do === 'move') {
+      over = this.walk(step.to === 'home' ? this.options.home ?? this.source : target, step.speed * dt,
+        step.to === 'home' ? 0 : WALK_GAP) && step.to === 'home';
+    } else if (step.do === 'together') {
+      for (const track of this.tracks) track.tick(dt, target, bullets, areas);
+      over = this.tracks.every((track) => track.done);
+    } else {
+      over = this.custom!(dt, target, bullets, areas);
+    }
+    if (over) this.until = this.time;
+  }
+
+  /** Returns true on arrival. */
+  private walk(to: Point, step: number, gap: number): boolean {
+    const { source, options: { bounds: b } } = this;
+    const dx = to.x - source.x;
+    const dy = to.y - source.y;
+    const left = Math.hypot(dx, dy) - gap;
+    if (left <= EPS) return true;
+    const part = Math.min(step, left) / (left + gap);
+    source.x = clamp(source.x + dx * part, b.x + WALK_GAP, b.x + b.width - WALK_GAP);
+    source.y = clamp(source.y + dy * part, b.y + WALK_GAP, b.y + b.height - WALK_GAP);
+    return left <= step;
+  }
+
+  private play(step: ShownStep, target: Point, bullets: BulletPool, areas: Area[]): void {
     if (isIdle(step)) return;
     if (step.do === 'telegraph') {
       const t = this.telegraph;
@@ -168,6 +225,13 @@ function isIdle(step: Step): step is IdleStep {
   return step.do === 'wait' || step.do === 'open' || step.do === 'setpiece';
 }
 
+type ActingStep = Extract<Step, { do: 'move' | 'together' | 'custom' }>;
+type ShownStep = Exclude<Step, ActingStep>;
+
+function isActing(step: Step): step is ActingStep {
+  return step.do === 'move' || step.do === 'together' || step.do === 'custom';
+}
+
 export function isArea(step: Step): step is AreaStep {
-  return !isProjectile(step) && step.do !== 'telegraph' && !isIdle(step);
+  return !isProjectile(step) && step.do !== 'telegraph' && !isIdle(step) && !isActing(step);
 }

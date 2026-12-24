@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clearArena, die, newRun, takeDoor, type RunState } from '../src/core/run';
+import { beatBoss, clearArena, die, gateRun, newRun, takeDoor, type RunState } from '../src/core/run';
 import { planArena } from '../src/core/waves';
 import { ENEMIES, type EnemyId } from '../src/data/enemies';
 import { LAYOUTS, SPAWNS } from '../src/data/meadow';
@@ -12,6 +12,7 @@ function playThrough(run: RunState): string[] {
     if (run.stage === 'arena') clearArena(run, run.hearts);
     doors.push(run.doors.join('/'));
     takeDoor(run, 0);
+    beatBoss(run, run.hearts);
   }
   return doors;
 }
@@ -48,6 +49,15 @@ describe('payouts', () => {
     const later = newRun(1, 4);
     die(later);
     expect(later.gold).toBe(0);
+  });
+
+  it('pays less from the boss gate, and for a loss by the damage done', () => {
+    const won = gateRun(1, 4);
+    beatBoss(won, 1);
+    expect(won).toMatchObject({ stage: 'over', won: true, gold: 40 });
+    const lost = gateRun(1, 4);
+    die(lost, 0.5);
+    expect(lost).toMatchObject({ stage: 'over', won: false, gold: 10 });
   });
 
   it('restores a heart, up to the maximum', () => {

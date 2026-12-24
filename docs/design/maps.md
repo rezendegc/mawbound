@@ -27,8 +27,8 @@ Three phases unless noted, starting at 100%, 65% and 30% health. Changing phase 
 **1. Old Thresher**, a scarecrow with a scythe. *Teaches the basics honestly.*
 - P1: `fan`, then `footfall` as roots chase your feet. His scythe sticks in the ground (opening).
 - Set piece: `leeches`. Crows attach to him; hitting him feeds him.
-- P2: `wave` from each scythe swing, over rows of wheat with gaps (`tide`).
-- P3: slow single-arm `spiral` while walking at you, `boulder` hay bales.
+- P2: `wave` from each scythe swing, then rows of wheat with gaps (`tide`), then a `fan` over the wheat. Not `wave` over `tide`: both are big attacks.
+- P3: slow single-arm `spiral` while walking at you, with `boulder` hay bales, then with `footfall`.
 
 **2. Lanternmaw**, an anglerfish that carries the only light. *First rhythm boss.*
 - P1: `ring`, `shockwave` from each landing, thrown `cage` nets.
@@ -72,6 +72,8 @@ Three phases unless noted, starting at 100%, 65% and 30% health. Changing phase 
 
 ## Boss health
 `expected DPS x 0.5 uptime x target seconds`. Expected DPS is `10 x 1.18^(map-1)`. Numbers on screen are shown multiplied by 10.
+
+In the code, expected DPS on map 1 is the starting dagger's: `baseDps 20 x 1.6 = 32`. So real health is 3.2x the table (boss 1: 1,200), computed from the target seconds by `bossHealth`.
 
 | Boss | 1 | 2 | 3 | 4 | 5 | 6 | Vael |
 |---|---|---|---|---|---|---|---|

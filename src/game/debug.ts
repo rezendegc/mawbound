@@ -7,7 +7,7 @@ export interface DebugHook {
   step(seconds: number): boolean;
   /** Hits do nothing until the scene restarts. */
   god(on: boolean): boolean;
-  /** In a run: ends the current arena. */
+  /** In a run: ends the current arena. In a boss fight: ends the current phase. */
   clear(): boolean;
   /** In a run: takes door 0 or 1, or the button on the results screen. */
   choose(index: number): boolean;

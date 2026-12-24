@@ -5,20 +5,20 @@ import { planArena } from '../../core/waves';
 import { LAYOUTS, MEADOW_ROOM, SPAWNS } from '../../data/meadow';
 import { PALETTE } from '../../data/palette';
 import { PLAYER } from '../../data/player';
+import { WEAPONS } from '../../data/weapons';
 import { ARENAS } from '../../data/run';
 import { FONT } from '../assets';
 import { Combat, type Target } from '../Combat';
 import { EnemyView } from '../EnemyView';
 import { RunOverlay } from '../RunOverlay';
+import { session } from '../session';
+import type { BossParams } from './BossScene';
 import { StepScene } from './StepScene';
 
 const HINT = 'WASD MOVE - CLICK ATTACK - SPACE DASH - Q BURST - E SWAP WEAPON';
 const RETRY_DELAY = 1;
 
-/** True until one run has ended. Kept in memory only, until there is a save. */
-let firstRun = true;
-
-/** A run through map 1: five arenas, a door after each, then results. */
+/** A run through map 1: five arenas, a door after each, then the boss, which has its own scene. */
 export class RunScene extends StepScene {
   private run!: RunState;
   private encounter!: Encounter;
@@ -36,7 +36,7 @@ export class RunScene extends StepScene {
     this.manual = false;
     this.targets.length = 0;
     const seed = params.seed ?? Date.now() >>> 0;
-    this.run = newRun(seed, PLAYER.hearts, 1, firstRun);
+    this.run = newRun(seed, PLAYER.hearts, 1, session.firstRun);
     this.combat = new Combat(this, {
       room: MEADOW_ROOM, start: LAYOUTS[0]!.start, targets: this.targets, seed, hint: HINT,
       retryDelay: RETRY_DELAY, onDeath: () => this.lose(),
@@ -91,20 +91,24 @@ export class RunScene extends StepScene {
   }
 
   private finish(): void {
-    firstRun = false;
-    this.overlay.results(this.run);
+    session.firstRun = false;
+    this.overlay.results(this.run, session.reached.has(this.run.map) ? ['NEW RUN', 'START AT BOSS'] : ['NEW RUN']);
   }
 
   private choose(index: number): void {
     if (this.run.stage === 'over') {
-      this.scene.restart({});
+      if (index === 1) this.scene.start('boss', { id: this.run.map } satisfies BossParams);
+      else this.scene.restart({});
       return;
     }
     takeDoor(this.run, index);
     this.overlay.close();
-    // The boss door is a placeholder: taking it wins.
-    if (this.run.won) this.finish();
-    else this.enterArena();
+    if (this.run.stage === 'boss') {
+      const weapon = WEAPONS.indexOf(this.combat.player.weapon);
+      this.scene.start('boss', { id: this.run.map, run: this.run, weapon } satisfies BossParams);
+    } else {
+      this.enterArena();
+    }
   }
 
   private showStatus(): void {

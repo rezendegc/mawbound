@@ -9,6 +9,9 @@ export const RUN = {
   goldGrowth: 1.4,
   arenaShare: 0.15,
   bossShare: 0.25,
+  /** Starting at the boss gate: for a win, and for a loss with the boss almost dead. */
+  gateWin: 0.4,
+  gateLoss: 0.2,
   /** The very first run pays at least this: the price of Dash. */
   firstRunGold: 30,
   /** Share of materials kept on death. */

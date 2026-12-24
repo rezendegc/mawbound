@@ -48,12 +48,12 @@ export class RunOverlay {
     this.show(`ARENA ${run.cleared} CLEARED`, ['CHOOSE A DOOR'], labels);
   }
 
-  results(run: RunState): void {
+  results(run: RunState, options: string[]): void {
     this.show(run.won ? 'VICTORY' : 'DEFEAT', [
       `ARENAS CLEARED: ${run.cleared}`,
       `GOLD: ${run.gold}`,
       `MATERIALS: ${run.materials}`,
-    ], ['NEW RUN']);
+    ], options);
   }
 
   close(): void {

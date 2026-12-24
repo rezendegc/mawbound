@@ -8,7 +8,9 @@ export interface RunState {
   readonly map: number;
   readonly maxHearts: number;
   readonly firstRun: boolean;
-  stage: 'arena' | 'door' | 'over';
+  /** Started at the boss gate: pays less, because there were no arenas. */
+  readonly gate: boolean;
+  stage: 'arena' | 'door' | 'boss' | 'over';
   /** Current arena, from 0. */
   arena: number;
   cleared: number;
@@ -25,9 +27,13 @@ export const subSeed = (seed: number, part: number): number =>
   new Rng((seed ^ Math.imul(part + 1, 0x9e3779b1)) >>> 0).int(0, 0x7fffffff);
 
 export const newRun = (seed: number, maxHearts: number, map = 1, firstRun = false): RunState => ({
-  seed, map, maxHearts, firstRun,
+  seed, map, maxHearts, firstRun, gate: false,
   stage: 'arena', arena: 0, cleared: 0, hearts: maxHearts, gold: 0, materials: 0, doors: [], won: false,
 });
+
+/** Straight to the boss. Only offered once the player has reached it. */
+export const gateRun = (seed: number, maxHearts: number, map = 1): RunState =>
+  ({ ...newRun(seed, maxHearts, map), gate: true, stage: 'boss' });
 
 const share = (run: RunState, part: number): number =>
   Math.round(RUN.clearGold * RUN.goldGrowth ** (run.map - 1) * part);
@@ -49,14 +55,13 @@ export function clearArena(run: RunState, hearts: number): void {
   run.doors = run.cleared < ARENAS.length ? doorsFor(run.seed, run.cleared) : ['boss'];
 }
 
-/** The reward is paid on taking the door. The boss door is a placeholder that wins the run. */
+/** The reward is paid on taking the door. */
 export function takeDoor(run: RunState, index: number): void {
   const door = run.doors[index];
   if (run.stage !== 'door' || !door) return;
   run.doors = [];
   if (door === 'boss') {
-    run.gold += share(run, RUN.bossShare);
-    end(run, true);
+    run.stage = 'boss';
     return;
   }
   if (door === 'gold') run.gold += share(run, RUN.doors.gold.share);
@@ -66,8 +71,17 @@ export function takeDoor(run: RunState, index: number): void {
   run.stage = 'arena';
 }
 
-export function die(run: RunState): void {
+export function beatBoss(run: RunState, hearts: number): void {
+  if (run.stage !== 'boss') return;
+  run.hearts = hearts;
+  run.gold += share(run, run.gate ? RUN.gateWin : RUN.bossShare);
+  end(run, true);
+}
+
+/** `bossDamage` is the share of the boss's health that was removed. */
+export function die(run: RunState, bossDamage = 0): void {
   if (run.stage === 'over') return;
+  if (run.gate) run.gold += share(run, RUN.gateLoss * bossDamage);
   run.hearts = 0;
   end(run, false);
 }

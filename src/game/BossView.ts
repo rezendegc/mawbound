@@ -1,0 +1,120 @@
+import type * as Phaser from 'phaser';
+import type { BossFight } from '../core/bosses/fight';
+import { clamp } from '../core/geometry';
+import type { Vitals } from '../core/vitals';
+import { BOSS } from '../data/bosses';
+import { IMPACT } from '../data/impact';
+import { PALETTE } from '../data/palette';
+import { BossBar } from '../ui/BossBar';
+import type { BossTarget, Combat } from './Combat';
+import { text } from './setpieces/view';
+
+const FRAME = { idle: 0, attack: 1, rest: 2, stagger: 3 };
+/** Share of the intro spent falling in, and px fallen. */
+const FALL = { time: 0.3, height: 150 };
+/** Intros shorter than this skip the name card. */
+const CARD_TIME = 1;
+const BLAST_EVERY = 0.22;
+const CLEAR_RING = 90;
+
+/** Draws a boss fight, and is what the player hits. Knows no particular boss. */
+export class BossView implements BossTarget {
+  readonly sprite: Phaser.GameObjects.Sprite;
+  private readonly fight: BossFight;
+  private readonly floor: Phaser.GameObjects.Graphics;
+  private readonly bar: BossBar;
+  private readonly heart: Phaser.GameObjects.Image;
+  private readonly card: Phaser.GameObjects.BitmapText[] = [];
+  private readonly end: Phaser.GameObjects.BitmapText;
+  private shown: BossFight['state'] = 'intro';
+  private landed = false;
+  private blasts = 0;
+  private time = 0;
+
+  constructor(scene: Phaser.Scene, fight: BossFight) {
+    this.fight = fight;
+    const { def } = fight;
+    // The origin puts the hit circle on the chest.
+    this.sprite = scene.add.sprite(def.home.x, def.home.y, def.sprite, FRAME.idle).setOrigin(0.5, 0.6);
+    this.floor = scene.add.graphics().setDepth(2);
+    this.heart = scene.add.image(0, 0, 'heart', 0).setDepth(9).setVisible(false);
+    this.bar = new BossBar(scene, def.name, def.phases.slice(1).map((p) => p.from));
+    const x = def.room.x + def.room.width / 2;
+    if (fight.introTime > CARD_TIME) {
+      this.card.push(text(scene, x, 58, def.name, PALETTE.y, 4), text(scene, x, 78, def.title, PALETTE.W));
+    }
+    this.end = text(scene, x, 70, 'DEFEATED', PALETTE.y, 4).setVisible(false);
+  }
+
+  get x(): number { return this.fight.x; }
+  set x(value: number) { this.fight.x = value; }
+  get y(): number { return this.fight.y; }
+  set y(value: number) { this.fight.y = value; }
+  get radius(): number { return this.fight.radius; }
+  get vitals(): Vitals { return this.fight.vitals; }
+
+  /** Bosses are too heavy to be pushed. */
+  take(damage: number): void {
+    this.fight.take(damage);
+  }
+
+  /** The fight moves with the field, and drawing happens in `draw`. */
+  update(): void {}
+
+  draw(dt: number, combat: Combat): void {
+    const { fight, sprite } = this;
+    this.time += dt;
+    if (fight.state !== this.shown) {
+      this.shown = fight.state;
+      if (fight.state === 'change' || fight.state === 'defeat') {
+        combat.fx.burst(fight.x, fight.y, CLEAR_RING);
+        combat.sfx.burst();
+      }
+    }
+    let y = fight.y;
+    if (fight.state === 'intro') {
+      const t = clamp(fight.time / (fight.introTime * FALL.time), 0, 1);
+      y -= FALL.height * (1 - t * t);
+      if (t === 1 && !this.landed) {
+        this.landed = true;
+        combat.fx.shake(IMPACT.hurtShake);
+        combat.sfx.thud();
+      }
+    }
+    for (const line of this.card) line.setVisible(fight.state === 'intro' && this.landed);
+    this.end.setVisible(fight.state === 'defeat' || fight.state === 'done');
+
+    const shiver = fight.state === 'change' || fight.state === 'defeat' ? Math.round(Math.sin(this.time * 50)) : 0;
+    sprite.setPosition(Math.round(fight.x) + shiver, Math.round(y)).setDepth(10 + fight.y / 1000).setFrame(this.pose());
+    this.floor.clear().fillStyle(PALETTE.k, 0.45).fillEllipse(Math.round(fight.x), Math.round(fight.y) + 18, 34, 10);
+    if (fight.state === 'defeat') this.fall(combat);
+    if (fight.state === 'done') {
+      sprite.setVisible(false);
+      this.floor.clear();
+    }
+
+    this.heart.setVisible(!!fight.heart);
+    if (fight.heart) this.heart.setPosition(fight.heart.x, fight.heart.y + Math.round(Math.sin(this.time * 5) * 2));
+    const fill = fight.state === 'intro' ? clamp(fight.time / fight.introTime, 0, 1) : 1;
+    this.bar.update((fill * fight.vitals.health) / fight.vitals.max);
+  }
+
+  private pose(): number {
+    const { fight } = this;
+    if (fight.state === 'change' || fight.state === 'defeat' || fight.vitals.stunned) return FRAME.stagger;
+    if (fight.open) return FRAME.rest;
+    return fight.attacking ? FRAME.attack : FRAME.idle;
+  }
+
+  /** Comes apart in a row of small blasts. */
+  private fall({ fx, sfx }: Combat): void {
+    const { fight, sprite } = this;
+    while (fight.time > this.blasts * BLAST_EVERY && fight.time < BOSS.defeat - 0.4) {
+      const angle = this.blasts++ * 2.4;
+      fx.spark(fight.x + Math.cos(angle) * 14, fight.y + Math.sin(angle) * 16, 8);
+      fx.shake(IMPACT.hitShake);
+      sfx.thud();
+    }
+    sprite.setAlpha(clamp((BOSS.defeat - fight.time) / 0.8, 0, 1));
+  }
+}

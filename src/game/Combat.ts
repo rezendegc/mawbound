@@ -40,8 +40,8 @@ export interface CombatOptions {
   room: Bounds;
   start: Point;
   targets: readonly Target[];
-  /** One of the targets. Needed for attacks with set pieces. */
-  boss?: BossTarget;
+  /** One of the targets, or what builds it from the field. Needed for attacks with set pieces. */
+  boss?: BossTarget | ((field: Field) => BossTarget);
   seed: number;
   hint: string;
   /** Seconds between dying and the next try. */
@@ -65,7 +65,7 @@ export class Combat {
   private readonly pauseText: Phaser.GameObjects.BitmapText;
   private readonly controls: Controls;
   private readonly hud: Hud;
-  private readonly sfx: Sfx;
+  readonly sfx: Sfx;
   private readonly bulletView: BulletView;
   private readonly areaView: AreaView;
   private deadFor = 0;
@@ -85,8 +85,9 @@ export class Combat {
     this.sfx = new Sfx(scene);
     this.hud = new Hud(scene, PLAYER.hearts, options.hint);
     this.spawn(0);
-    this.pieces = options.boss
-      ? new SetPieces({ scene, fx: this.fx, sfx: this.sfx, boss: options.boss, playerSprite: this.view.sprite },
+    const boss = typeof options.boss === 'function' ? options.boss(this.field) : options.boss;
+    this.pieces = boss
+      ? new SetPieces({ scene, fx: this.fx, sfx: this.sfx, boss, playerSprite: this.view.sprite },
         this.field, this.focus, options.room, options.seed)
       : null;
     this.pauseText = text(scene, 240, 135, 'PAUSED', PALETTE.W, 4).setScrollFactor(0).setDepth(99).setVisible(false);

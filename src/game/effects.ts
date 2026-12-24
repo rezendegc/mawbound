@@ -129,7 +129,7 @@ export class Effects {
     this.stopLeft = Math.max(this.stopLeft, seconds);
   }
 
-  private shake(size: number): void {
+  shake(size: number): void {
     this.shakeSize = this.shakeLeft > 0 ? Math.max(size, this.shakeSize) : size;
     this.shakeLeft = IMPACT.shakeTime;
   }

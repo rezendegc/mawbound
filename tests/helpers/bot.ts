@@ -32,8 +32,12 @@ export class DodgeBot {
   private readonly cost = new Float32Array(SIZE * SIZE * (DEPTH + 1));
   private readonly shape = makeShape('circle', 0, 0);
 
-  constructor(bounds: Bounds) {
+  private readonly hug: number;
+
+  /** With `hug`, it tries to stay within that many px of the attacker, as a player with a dagger must. */
+  constructor(bounds: Bounds, hug = 0) {
     this.bounds = bounds;
+    this.hug = hug;
     this.ahead = new BulletPool(FIELD.maxBullets, bounds, FIELD.spawnGap);
   }
 
@@ -199,11 +203,12 @@ export class DodgeBot {
   /** Where the bot likes to end up: away from walls and from the attacker. */
   private endCost(field: Field, x: number, y: number): number {
     const b = this.bounds;
-    const attacker = field.runner!.source;
+    const attacker = field.runner?.source ?? { x: b.x + b.width / 2, y: b.y + b.height / 2 };
     // A turning laser is outrun near its middle, so there the bot comes closer.
     const laser = field.areas.some((a) => a.spin);
     const far = Math.hypot(x - attacker.x, y - attacker.y);
     const wall = Math.min(x - b.x, b.x + b.width - x, y - b.y, b.y + b.height - y);
+    if (this.hug) return Math.max(0, far - this.hug) * 0.05 + this.wallCost(field, x, y);
     return (Math.max(0, (laser ? 45 : RESPECT) - far) + Math.max(0, far - (laser ? 70 : Infinity))
       + Math.max(0, 40 - wall)) * 0.05 + this.wallCost(field, x, y);
   }
