@@ -7,6 +7,7 @@ import type { Field } from '../field';
 import { clamp, type Point } from '../geometry';
 import { subSeed } from '../run';
 import { PatternRunner } from '../runner';
+import { Lanterns } from './lanterns';
 import { Theft } from './theft';
 import { Vitals } from '../vitals';
 
@@ -42,6 +43,8 @@ export class BossFight implements Point {
   phase: number;
   /** A heart on the floor, waiting to be picked up. */
   heart: Point | null = null;
+  /** Those of the current phase. */
+  lanterns: Lanterns | null = null;
   readonly introTime: number;
   private readonly theft: Theft;
   private readonly field: Field;
@@ -117,6 +120,7 @@ export class BossFight implements Point {
     if (this.vitals.health > this.floor + 1e-9) return;
     this.field.clear();
     this.field.runner = null;
+    if (this.lanterns) this.field.actor = this.lanterns = null;
     this.vitals.stunLeft = 0;
     this.theft.drop();
     if (this.phase === this.def.phases.length - 1) {
@@ -139,7 +143,15 @@ export class BossFight implements Point {
   }
 
   private begin(): void {
-    const { first = [], loop } = this.def.phases[this.phase]!;
+    const { first = [], loop, lanterns } = this.def.phases[this.phase]!;
+    if (lanterns) {
+      this.lanterns = new Lanterns(lanterns, this, this.def.room, subSeed(this.seed, 20 + this.phase), (seconds) => {
+        this.vitals.stun(seconds);
+        this.field.runner?.stun(seconds);
+        this.field.clear();
+      });
+      this.field.actor = this.lanterns;
+    }
     this.field.runner = new PatternRunner([...first, ...loop], this, {
       seed: subSeed(this.seed, this.phase), bounds: this.def.room, walkSpeed: PLAYER.moveSpeed,
       home: this.def.home, loop: true, loopFrom: first.length,

@@ -84,7 +84,7 @@ export class BossScene extends StepScene {
     }
     // Before Combat, so the player can only hit a boss that can be hurt.
     this.targets.length = 0;
-    if (this.fight.hittable) this.targets.push(this.view);
+    if (this.fight.hittable) this.targets.push(this.view, ...this.view.lanterns.targets);
     const dt = this.combat.tick(realDt);
     if (this.overlay.open) return;
     this.fight.update(dt, this.combat.player);

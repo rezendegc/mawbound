@@ -1,6 +1,4 @@
 /** The shape of a run: arenas, waves, door rewards and payouts. */
-import type { EnemyId } from './enemies';
-
 export type DoorType = 'gold' | 'heart' | 'material' | 'event' | 'helper';
 
 export const RUN = {
@@ -26,6 +24,9 @@ export const RUN = {
   } satisfies Record<DoorType, { enabled: boolean; label: string; share?: number; amount?: number }>,
 };
 
+/** Arenas before the boss, on every map. */
+export const ARENA_COUNT = 5;
+
 /** A checkpoint follows every this many arenas, except the last one: the boss gate does that job. */
 export const CHECKPOINT_EVERY = 3;
 
@@ -40,11 +41,3 @@ export const WAVES = {
   spawnDistance: 90,
 };
 
-/** Each arena: enemies that appear alone first, then one mixed wave per budget. */
-export const ARENAS: readonly { intro: readonly EnemyId[]; budgets: readonly number[] }[] = [
-  { intro: ['sprout', 'boar'], budgets: [4] },
-  { intro: ['mole'], budgets: [6, 7] },
-  { intro: ['crow'], budgets: [7, 8] },
-  { intro: [], budgets: [8, 9, 10] },
-  { intro: [], budgets: [10, 11, 12] },
-];

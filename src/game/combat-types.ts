@@ -6,11 +6,13 @@ import type { Stats } from '../core/stats';
 import type { Loadout } from '../core/unlocks';
 import type { Vitals } from '../core/vitals';
 import type { PlayerLook } from './assets';
+import type { Asker } from './setpieces/SetPieces';
 
 /** Something the player can hit. */
 export interface Target extends Circle {
   readonly sprite: Phaser.GameObjects.Sprite;
-  take(damage: number, angle: number, knockback: number): void;
+  /** False if the hit was stopped. */
+  take(damage: number, angle: number, knockback: number): boolean | void;
   update(dt: number): void;
 }
 
@@ -25,6 +27,9 @@ export interface CombatOptions {
   room: Bounds;
   start: Point;
   targets: readonly Target[];
+  /** Who asks for set pieces, if not the field's pattern. */
+  asker?: () => Asker;
+  colors?: { floor: number; tile: number };
   /** One of the targets, or what builds it from the field. Needed for attacks with set pieces. */
   boss?: BossTarget | ((field: Field) => BossTarget);
   seed: number;

@@ -1,9 +1,10 @@
 import { expectedDps } from '../../core/stats';
 import type { BossDef } from '../boss-types';
 import { SCALING } from '../progression';
+import { LANTERNMAW } from './lanternmaw';
 import { OLD_THRESHER } from './old-thresher';
 
-export const BOSSES: readonly BossDef[] = [OLD_THRESHER];
+export const BOSSES: readonly BossDef[] = [OLD_THRESHER, LANTERNMAW];
 
 export const findBoss = (id: number): BossDef | undefined => BOSSES.find((b) => b.id === id);
 

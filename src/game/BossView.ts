@@ -1,5 +1,6 @@
 import type * as Phaser from 'phaser';
 import type { BossFight } from '../core/bosses/fight';
+import { LanternsView } from './LanternsView';
 import { clamp } from '../core/geometry';
 import type { Vitals } from '../core/vitals';
 import { ABILITIES, type AbilityId } from '../data/abilities';
@@ -23,6 +24,9 @@ export class BossView implements BossTarget {
   readonly sprite: Phaser.GameObjects.Sprite;
   private readonly fight: BossFight;
   private readonly floor: Phaser.GameObjects.Graphics;
+  private readonly dim: Phaser.GameObjects.Rectangle;
+  /** The lamps of the current phase. */
+  readonly lanterns: LanternsView;
   private readonly bar: BossBar;
   private readonly heart: Phaser.GameObjects.Image;
   private readonly card: Phaser.GameObjects.BitmapText[] = [];
@@ -39,6 +43,9 @@ export class BossView implements BossTarget {
     // The origin puts the hit circle on the chest.
     this.sprite = scene.add.sprite(def.home.x, def.home.y, def.sprite, FRAME.idle).setOrigin(0.5, 0.6);
     this.floor = scene.add.graphics().setDepth(2);
+    this.lanterns = new LanternsView(scene);
+    const { x: left, y: top, width, height } = def.room;
+    this.dim = scene.add.rectangle(left, top, width, height, PALETTE.k, 0.6).setOrigin(0).setDepth(2.2).setVisible(false);
     this.heart = scene.add.image(0, 0, 'heart', 0).setDepth(9).setVisible(false);
     this.bar = new BossBar(scene, def.name, def.phases.slice(1).map((p) => (p.from - (def.end ?? 0)) / (1 - (def.end ?? 0))));
     const x = def.room.x + def.room.width / 2;
@@ -90,6 +97,11 @@ export class BossView implements BossTarget {
     const shiver = fight.state === 'change' || fight.state === 'defeat' ? Math.round(Math.sin(this.time * 50)) : 0;
     sprite.setPosition(Math.round(fight.x) + shiver, Math.round(y)).setDepth(10 + fight.y / 1000).setFrame(this.pose());
     this.floor.clear().fillStyle(PALETTE.k, 0.45).fillEllipse(Math.round(fight.x), Math.round(fight.y) + 18, 34, 10);
+    const dark = !!fight.def.phases[fight.phase]!.dark && fight.state === 'fight';
+    this.dim.setVisible(dark);
+    if (dark) sprite.setTint(0x5a5478);
+    else sprite.clearTint();
+    this.lanterns.update(fight.lanterns);
     if (fight.state === 'defeat') this.fall(combat);
     if (fight.state === 'done') {
       sprite.setVisible(false);

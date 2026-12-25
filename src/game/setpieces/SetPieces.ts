@@ -2,6 +2,7 @@ import type * as Phaser from 'phaser';
 import { Leeches } from '../../core/setpieces/leeches';
 import type { SetPieceKey, SetPieceResult } from '../../core/setpieces/setpiece';
 import type { Field, FieldActor } from '../../core/field';
+import type { SetPieceStep } from '../../data/setpiece-types';
 import type { Focus } from '../../core/focus';
 import type { Bounds } from '../../core/geometry';
 import type { Player } from '../../core/player';
@@ -14,6 +15,12 @@ import { keyCaps, text, type ActiveSetPiece, type Stage } from './view';
 const RESULTS: Record<SetPieceResult, [string, number]> = {
   failed: ['FAILED', PALETTE.r], passed: ['PASSED', PALETTE.W], perfect: ['PERFECT', PALETTE.y],
 };
+
+/** Who asks for set pieces: the boss's pattern, or an arena. */
+export interface Asker {
+  readonly waiting: SetPieceStep | null;
+  resume(rest?: number): void;
+}
 
 /** Starts the set piece a boss asks for, owns the controls and camera meanwhile, and gives them back. */
 export class SetPieces {
@@ -30,7 +37,10 @@ export class SetPieces {
   private label: Phaser.GameObjects.BitmapText | null = null;
   private muted = false;
 
-  constructor(stage: Stage, field: Field, focus: Focus, bounds: Bounds, seed: number) {
+  private readonly asker: () => Asker | null;
+
+  constructor(stage: Stage, field: Field, focus: Focus, bounds: Bounds, seed: number, asker = (): Asker | null => field.runner) {
+    this.asker = asker;
     this.stage = stage;
     this.field = field;
     this.focus = focus;
@@ -53,7 +63,7 @@ export class SetPieces {
 
   /** Starts what the boss's current step asks for, if anything. */
   poll(player: Player<Target>): void {
-    const step = this.field.runner?.waiting;
+    const step = this.asker()?.waiting;
     if (!step || this.active || player.dead) return;
     const { scene, boss } = this.stage;
     this.field.clear();
@@ -122,7 +132,7 @@ export class SetPieces {
     this.dropKeys();
     this.label?.destroy();
     this.label = null;
-    this.field.runner?.resume(this.stage.boss.vitals.stunLeft);
+    this.asker()?.resume(this.stage.boss.vitals.stunLeft);
   }
 
   /** Debug: from now on the beat follows simulation time. */

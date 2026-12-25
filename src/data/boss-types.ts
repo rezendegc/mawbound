@@ -1,6 +1,16 @@
 import type { Bounds, Point } from '../core/geometry';
 import type { Step } from './pattern-types';
 
+export interface LanternsDef {
+  health: number;
+  /** Seconds a broken one stays out. */
+  relight: number;
+  /** Seconds the boss and the other lantern stop when one breaks. */
+  stun: number;
+  /** Placed beside where the boss stands when the phase starts. */
+  lamps: readonly { offset: Point; steps: readonly Step[] }[];
+}
+
 export interface BossPhase {
   /** Starts when health falls to this share. The first phase has 1. */
   from: number;
@@ -12,6 +22,9 @@ export interface BossPhase {
   heart?: boolean;
   /** Locks one of the player's abilities at a time, each for this many seconds. */
   steals?: number;
+  /** The boss puts out its light and the room goes dim. Bullets stay bright. */
+  dark?: boolean;
+  lanterns?: LanternsDef;
 }
 
 export interface BossDef {

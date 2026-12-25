@@ -46,7 +46,30 @@ xxG.. .Gx.. x.G.x ..x.G
 ..G.. xGx.x .xGxx SSSSS
 `);
 
+/** Map 2's arena: the boss's figure with nothing else going on. */
+const MINE_INTRO = chart(`
+..G.. .Gx.. ..G.. ..xG.
+..G.. .Gx.. ..G.. xx.xx
+.Gx.. G.x.. .Gx.. ..G..
+..xG. ..x.G ..xG. SSSSS
+`);
+
+/** Lanternmaw: a rocking figure (middle, left, middle, right), repeated, then carried to the edges. */
+const LANTERN = chart(`
+..G.. .G... ..G.. ...G.
+x.G.. .Gx.. ..G.x ..xG.
+..G.x .Gx.. G.x.. .Gx..
+x.G.. ..xG. ..x.G SSSSS
+
+..xGx ..G.x .Gx.. x.G..
+..xG. .xGx. ..xG. ..x.G
+...G. x.G.. .Gx.. G.x..
+=G..x =.G.x =..G. SSSSS
+`);
+
 export const CHARTS = {
+  mineIntro: { layout: 'row', bpm: 100, rows: MINE_INTRO },
+  lantern: { layout: 'row', bpm: 100, rows: LANTERN },
   easy: { layout: 'row', bpm: 100, rows: EASY },
   medium: { layout: 'row', bpm: 130, rows: MEDIUM },
   hard: { layout: 'cross', bpm: 130, rows: HARD },

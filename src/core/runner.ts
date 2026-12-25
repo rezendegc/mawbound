@@ -53,6 +53,7 @@ export class PatternRunner {
   private aim = 0;
   private firing: Firing[] = [];
   private paused = false;
+  private stunLeft = 0;
   /** The lists of a `together` step. */
   private tracks: PatternRunner[] = [];
   private custom: CustomTick | null = null;
@@ -89,7 +90,16 @@ export class PatternRunner {
     this.until = rest;
   }
 
+  /** Holds everything for a while. */
+  stun(seconds: number): void {
+    this.stunLeft = Math.max(this.stunLeft, seconds);
+  }
+
   tick(dt: number, target: Point, bullets: BulletPool, areas: Area[]): void {
+    if (this.stunLeft > 0) {
+      this.stunLeft -= dt;
+      return;
+    }
     if (this.index < 0) this.enter(0, target);
     if (this.done || this.paused) return;
     this.time += dt;

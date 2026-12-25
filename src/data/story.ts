@@ -35,6 +35,17 @@ export const SCENES = {
     king('The Maw took Market Street while you were down there. The merchant lives in a tent now.'),
     king('We hurt it, and it grew. Nobody can say why. I will ask the scholars.'),
   ],
+  secondBoss: [
+    king('You got the lantern out of that mine. The miners say it sang the whole way up.'),
+    king('The Old Woods are fraying. Do not send anyone there who cannot run.'),
+    king('It grew again. My scholars have a theory. I have told them to keep it.'),
+  ],
 } as const satisfies Record<string, readonly Line[]>;
 
 export type SceneId = keyof typeof SCENES;
+
+/** Said once on arriving in town after a map's boss falls. */
+export const AFTER_BOSS: readonly { map: number; scene: SceneId }[] = [
+  { map: 1, scene: 'firstBoss' },
+  { map: 2, scene: 'secondBoss' },
+];

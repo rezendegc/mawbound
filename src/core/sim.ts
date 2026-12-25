@@ -3,7 +3,7 @@ import { AFFIX_MAX, SLOTS, type Item } from '../data/equipment';
 import { BOSS_TARGETS } from '../data/progression';
 import { FORGE } from '../data/forge';
 import { RESOURCES, SITES, type Resources } from '../data/helpers';
-import { ARENAS } from '../data/run';
+import { ARENA_COUNT } from '../data/run';
 import { SIM } from '../data/sim';
 import { UPGRADES } from '../data/upgrades';
 import { DAGGER } from '../data/weapons';
@@ -207,8 +207,8 @@ function onePlayer(seed: number, rates: readonly number[]): PlayerResult {
       const run = play(rng, save, map, full, won, rng.int(1, 0x7fffffff));
       const dps = dpsOf(finalStats(save));
       const fight = (boss.seconds * expectedDps(map)) / dps;
-      out.minutes += (full ? (SIM.minutes.arenas * run.cleared) / ARENAS.length : 0)
-        + SIM.minutes.between + (run.cleared === ARENAS.length || !full ? (won ? fight : fight * rng.next()) / 60 : 0);
+      out.minutes += (full ? (SIM.minutes.arenas * run.cleared) / ARENA_COUNT : 0)
+        + SIM.minutes.between + (run.cleared === ARENA_COUNT || !full ? (won ? fight : fight * rng.next()) / 60 : 0);
       out.earned += run.gold;
       out.rescues += run.freed;
       out.fromDoors += run.materials;

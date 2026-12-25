@@ -4,8 +4,8 @@ import { beatBoss, checkpointRun, clearArena, die, gateRun, isCheckpoint, newRun
 import { migrate, newSave } from '../src/core/save';
 import { planArena } from '../src/core/waves';
 import { ENEMIES, type EnemyId } from '../src/data/enemies';
-import { LAYOUTS, SPAWNS } from '../src/data/meadow';
-import { ARENAS, RUN, WAVES } from '../src/data/run';
+import { MEADOW } from '../src/data/maps/meadow';
+import { RUN, WAVES } from '../src/data/run';
 
 /** Plays a whole run, always taking the first door. */
 function playThrough(run: RunState): string[] {
@@ -20,6 +20,8 @@ function playThrough(run: RunState): string[] {
 }
 
 const countGoldDoors = (doors: string[]) => doors.filter((d) => d.startsWith('gold')).length;
+
+const { arenas: ARENAS, layouts: LAYOUTS, spawns: SPAWNS } = MEADOW;
 
 describe('payouts', () => {
   it('pays arenas, boss and gold doors on victory', () => {

@@ -1,4 +1,4 @@
-/** Map 1 enemies. A later map reskins a role by adding an entry here. Times in seconds, distances in px. */
+/** Enemies of every map. A later map reskins a role by adding an entry here. Times in seconds, distances in px. */
 import type { Step } from './pattern-types';
 
 /** What every enemy has, including those outside waves. */
@@ -63,7 +63,46 @@ export type DiggerDef = Base & {
   /** Time above ground: the opening. */
   surface: number;
 };
-export type EnemyDef = ChargerDef | ShooterDef | HealerDef | DiggerDef;
+/** Walks up, then jumps onto where the player stood and sends a `shockwave` from the landing. */
+export type StomperDef = Base & {
+  role: 'stomper';
+  speed: number;
+  /** Walking time between jumps. */
+  rest: number;
+  /** The landing spot is shown, then it is in the air. */
+  aim: number;
+  air: number;
+  /** Longest jump in px. */
+  jump: number;
+  wave: { telegraph: number; speed: number; width: number; reach: number };
+  /** Catching its breath after landing: the opening. */
+  recover: number;
+};
+/** Keeps its distance and throws a `cage`. */
+export type SnatcherDef = Base & {
+  role: 'snatcher';
+  speed: number;
+  keep: number;
+  /** Seconds before the first throw, and between throws. */
+  first: number;
+  every: number;
+};
+/** Turns slowly to face the player and blocks everything from the front. */
+export type ShieldDef = Base & {
+  role: 'shield';
+  speed: number;
+  /** Degrees per second it can turn. */
+  turn: number;
+  /** Degrees to each side of where it faces that the shield covers. */
+  cover: number;
+  /** It slams when the player is this close in front. */
+  reach: number;
+  telegraph: number;
+  strikeRadius: number;
+  /** Stuck after a slam: it cannot turn. */
+  recover: number;
+};
+export type EnemyDef = ChargerDef | ShooterDef | HealerDef | DiggerDef | StomperDef | SnatcherDef | ShieldDef;
 /** Used by the `leeches` set piece. `id` names an existing sprite. */
 /** Crows, or townsfolk for Vael. */
 export type LeechLook = 'crow' | 'folk';
@@ -106,5 +145,32 @@ export const MOLE: DiggerDef = {
   speed: 45, rest: 1.2, strikes: 3, every: 0.6, telegraph: 0.75, strikeRadius: 20, strikeTime: 0.35, surface: 2.2,
 };
 
-export const ENEMIES = { boar: BOAR, sprout: SPROUT, crow: CROW, mole: MOLE } satisfies Record<string, EnemyDef>;
+export const CRAB: StomperDef = {
+  id: 'crab', name: 'CRAB', role: 'stomper', radius: 9, health: 130, cost: 3, limit: 1, push: 0.3,
+  speed: 34, rest: 1.4, aim: 0.6, air: 0.45, jump: 110,
+  wave: { telegraph: 0.6, speed: 70, width: 8, reach: 72 }, recover: 2,
+};
+
+export const LAMPFISH: ShooterDef = {
+  id: 'lampfish', name: 'LAMPFISH', role: 'shooter', radius: 7, health: 90, cost: 2, limit: 2, push: 0.3,
+  delay: 1.5,
+  steps: [
+    { do: 'telegraph', shape: 'circle', time: 0.7 },
+    { do: 'ring', count: 14, gap: 70, drift: 50, speed: 62, repeat: 2, every: 0.9 },
+    { do: 'wait', time: 0.8 },
+    { do: 'open', time: 2.2 },
+  ],
+};
+
+export const NETTER: SnatcherDef = {
+  id: 'netter', name: 'NETTER', role: 'snatcher', radius: 7, health: 80, cost: 3, limit: 1, push: 0.8,
+  speed: 40, keep: 110, first: 2.5, every: 8,
+};
+
+export const SHELL: ShieldDef = {
+  id: 'shell', name: 'SHELL GUARD', role: 'shield', radius: 9, health: 120, cost: 3, limit: 2, push: 0.2,
+  speed: 30, turn: 80, cover: 75, reach: 30, telegraph: 0.7, strikeRadius: 18, recover: 1.6,
+};
+
+export const ENEMIES = { boar: BOAR, sprout: SPROUT, crow: CROW, mole: MOLE, crab: CRAB, lampfish: LAMPFISH, netter: NETTER, shell: SHELL } satisfies Record<string, EnemyDef>;
 export type EnemyId = keyof typeof ENEMIES;

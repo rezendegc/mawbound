@@ -1,6 +1,6 @@
 import { ENEMIES, type EnemyId } from '../data/enemies';
-import { LAYOUTS } from '../data/meadow';
-import { ARENAS, WAVES } from '../data/run';
+import { runMap } from '../data/maps';
+import { WAVES } from '../data/run';
 import { Rng } from './rng';
 import { subSeed } from './run';
 
@@ -11,9 +11,9 @@ export interface ArenaPlan {
 }
 
 /** Layouts in a seeded order, so a run does not repeat one. */
-function layoutOrder(seed: number): number[] {
+function layoutOrder(seed: number, count: number): number[] {
   const rng = new Rng(subSeed(seed, 0));
-  const order = LAYOUTS.map((_, i) => i);
+  const order = Array.from({ length: count }, (_, i) => i);
   for (let i = order.length - 1; i > 0; i--) {
     const j = rng.int(0, i);
     [order[i], order[j]] = [order[j]!, order[i]!];
@@ -44,11 +44,12 @@ function mixedWave(rng: Rng, known: readonly EnemyId[], budget: number): EnemyId
   return wave;
 }
 
-export function planArena(runSeed: number, index: number): ArenaPlan {
+export function planArena(runSeed: number, index: number, map = 1): ArenaPlan {
+  const { arenas, layouts } = runMap(map);
   const seed = subSeed(runSeed, 1 + index);
   const rng = new Rng(seed);
-  const def = ARENAS[index]!;
-  const known = ARENAS.slice(0, index + 1).flatMap((a) => a.intro);
+  const def = arenas[index]!;
+  const known = arenas.slice(0, index + 1).flatMap((a) => a.intro);
   const waves = [...def.intro.map((id) => [id]), ...def.budgets.map((b) => mixedWave(rng, known, b))];
-  return { layout: layoutOrder(runSeed)[index]!, seed, waves };
+  return { layout: layoutOrder(runSeed, layouts.length)[index]!, seed, waves };
 }

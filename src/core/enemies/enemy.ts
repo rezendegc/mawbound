@@ -3,6 +3,7 @@ import { IMPACT } from '../../data/impact';
 import type { Area } from '../areas';
 import type { BulletPool } from '../bullets';
 import { clamp, pushOut, type Bounds, type Point } from '../geometry';
+import { clearLine, nextStep } from '../path';
 import type { Rng } from '../rng';
 
 /** What an enemy can see and add to. */
@@ -62,13 +63,15 @@ export abstract class Enemy implements Point {
     return !this.dead && this.appearing <= 0;
   }
 
-  take(damage: number, angle: number, knockback: number): void {
-    if (!this.targetable) return;
+  /** Returns false if the hit was stopped. */
+  take(damage: number, angle: number, knockback: number): boolean {
+    if (!this.targetable) return true;
     this.health -= damage;
     const push = (knockback * this.base.push) / IMPACT.knockbackTime;
     this.pushLeft = IMPACT.knockbackTime;
     this.pushX = Math.cos(angle) * push;
     this.pushY = Math.sin(angle) * push;
+    return true;
   }
 
   step(dt: number, world: World): void {
@@ -86,6 +89,16 @@ export abstract class Enemy implements Point {
   /** px from (x, y) to the part of its body that hurts now. */
   threat(_x: number, _y: number): number {
     return Infinity;
+  }
+
+  /** Walks up to `gap` px from the goal, around rocks. */
+  protected walkToward(goal: Point, step: number, gap: number, world: World): void {
+    const seen = clearLine(this, goal, this.radius, world.blocks);
+    if (seen && Math.hypot(goal.x - this.x, goal.y - this.y) <= gap) return;
+    const to = seen ? goal : nextStep(this, goal, this.radius, world.blocks, world.bounds);
+    const dist = Math.hypot(to.x - this.x, to.y - this.y) || 1;
+    const part = Math.min(dist, step) / dist;
+    this.move((to.x - this.x) * part, (to.y - this.y) * part, world);
   }
 
   protected abstract act(dt: number, world: World): void;

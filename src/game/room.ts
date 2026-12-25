@@ -8,11 +8,11 @@ const WALL = 4;
 const OUTSIDE = 60;
 
 /** Draws the floor, and walls that hide the parts of attacks that reach outside. */
-export function drawRoom(scene: Phaser.Scene, room: Bounds): void {
+export function drawRoom(scene: Phaser.Scene, room: Bounds, colors?: { floor: number; tile: number }): void {
   const { x, y, width, height } = room;
   const floor = scene.add.graphics();
-  floor.fillStyle(PALETTE.f).fillRect(x, y, width, height);
-  floor.fillStyle(PALETTE.g);
+  floor.fillStyle(colors?.floor ?? PALETTE.f).fillRect(x, y, width, height);
+  floor.fillStyle(colors?.tile ?? PALETTE.g);
   for (let ty = 0; ty * TILE < height; ty++) {
     for (let tx = ty % 2; tx * TILE < width; tx += 2) floor.fillRect(x + tx * TILE, y + ty * TILE, TILE, TILE);
   }

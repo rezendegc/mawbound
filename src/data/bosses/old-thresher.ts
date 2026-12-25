@@ -1,5 +1,5 @@
 import type { BossDef } from '../boss-types';
-import { MEADOW_ROOM } from '../meadow';
+import { MEADOW_ROOM } from '../maps/meadow';
 import { BOSS_TARGETS } from '../progression';
 
 /** Boss 1, a scarecrow with a scythe. Teaches the basics honestly. The example to copy for later bosses. */

@@ -21,8 +21,8 @@ export class Charger extends Enemy {
     this.def = def;
   }
 
-  override take(damage: number, angle: number, knockback: number): void {
-    super.take(damage, angle, this.state === 'rush' ? 0 : knockback);
+  override take(damage: number, angle: number, knockback: number): boolean {
+    return super.take(damage, angle, this.state === 'rush' ? 0 : knockback);
   }
 
   override threat(x: number, y: number): number {

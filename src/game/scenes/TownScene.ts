@@ -72,8 +72,8 @@ export class TownScene extends Phaser.Scene {
     this.panel = new Panel(this);
     this.context = {
       panel: this.panel,
-      startRun: () => this.scene.start('run', {}),
-      startAtCheckpoint: () => this.scene.start('run', { checkpoint: true } satisfies RunParams),
+      startRun: (map) => this.scene.start('run', { map } satisfies RunParams),
+      startAtCheckpoint: (map) => this.scene.start('run', { map, checkpoint: true } satisfies RunParams),
       startAtBoss: (id) => this.scene.start('boss', { id } satisfies BossParams),
       openBox: () => this.openBox(),
       exportSave: () => this.dialog('Your save. Copy this text and keep it somewhere safe.', session.export()),

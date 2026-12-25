@@ -1,5 +1,6 @@
 import { ENEMIES, type EnemyDef, type EnemyId } from '../../data/enemies';
 import { WAVES } from '../../data/run';
+import type { SetPieceStep } from '../../data/setpiece-types';
 import type { Area } from '../areas';
 import type { BulletPool } from '../bullets';
 import type { FieldActor } from '../field';
@@ -10,13 +11,18 @@ import { Charger } from './charger';
 import { Digger } from './digger';
 import type { Enemy, World } from './enemy';
 import { Healer } from './healer';
+import { Shield } from './shield';
 import { Shooter } from './shooter';
+import { Snatcher } from './snatcher';
+import { Stomper } from './stomper';
 
 export interface EncounterOptions {
   seed: number;
   bounds: Bounds;
   blocks: readonly Bounds[];
   spawns: readonly Point[];
+  /** Played before the first wave. */
+  opening?: SetPieceStep;
 }
 
 /** The waves of one arena. */
@@ -31,15 +37,36 @@ export class Encounter implements FieldActor {
   private readonly options: EncounterOptions;
   private readonly rng: Rng;
   private gap = 0;
+  private opening: SetPieceStep | null;
 
   constructor(waves: readonly (readonly EnemyId[])[], options: EncounterOptions) {
     this.waves = waves;
     this.options = options;
     this.rng = new Rng(options.seed);
+    this.opening = options.opening ?? null;
+  }
+
+  /** The set piece asked for: the arena's own, or a snatcher's net. */
+  get waiting(): SetPieceStep | null {
+    return this.opening ?? this.asker?.wants ?? null;
+  }
+
+  /** Where the set piece comes from: a snatcher, or the back of the room. */
+  get asking(): Point | null {
+    return this.asker;
+  }
+
+  resume(): void {
+    if (this.opening) this.opening = null;
+    else this.asker?.resume();
+  }
+
+  private get asker(): Snatcher | null {
+    return this.enemies.find((e): e is Snatcher => e instanceof Snatcher && !!e.wants) ?? null;
   }
 
   step(dt: number, player: Point, bullets: BulletPool, areas: Area[]): void {
-    if (this.done) return;
+    if (this.done || this.opening) return;
     this.prune();
     if (!this.enemies.length) {
       if (this.wave >= this.waves.length) {
@@ -72,6 +99,7 @@ export class Encounter implements FieldActor {
 
   /** Debug: ends the arena at once. */
   killAll(): void {
+    this.opening = null;
     this.wave = this.waves.length;
     for (const e of this.enemies) e.health = 0;
     this.prune();
@@ -108,6 +136,12 @@ export class Encounter implements FieldActor {
         return new Healer(def, at, WAVES.appear);
       case 'digger':
         return new Digger(def, at, WAVES.appear);
+      case 'stomper':
+        return new Stomper(def, at, WAVES.appear);
+      case 'snatcher':
+        return new Snatcher(def, at, WAVES.appear);
+      case 'shield':
+        return new Shield(def, at, WAVES.appear);
     }
   }
 }

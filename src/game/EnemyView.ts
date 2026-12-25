@@ -2,6 +2,8 @@ import type * as Phaser from 'phaser';
 import { Digger } from '../core/enemies/digger';
 import type { Enemy } from '../core/enemies/enemy';
 import { Healer } from '../core/enemies/healer';
+import { Shield } from '../core/enemies/shield';
+import { Stomper } from '../core/enemies/stomper';
 import { PALETTE } from '../data/palette';
 import type { Target } from './Combat';
 
@@ -36,7 +38,9 @@ export class EnemyView {
     for (const e of enemies) {
       const s = this.shown.get(e) ?? this.add(e);
       const under = e instanceof Digger && e.state !== 'up';
-      s.sprite.setPosition(Math.round(e.x), Math.round(e.y)).setDepth(10 + e.y / 1000)
+      const leap = e instanceof Stomper ? e.leap : null;
+      const lift = leap === null ? 0 : Math.sin(Math.PI * leap) * 40;
+      s.sprite.setPosition(Math.round(e.x), Math.round(e.y - lift)).setDepth(10 + e.y / 1000)
         .setVisible(e.appearing <= 0 && !under);
       if (e.appearing > 0) {
         this.floor.lineStyle(1, PALETTE.d).strokeCircle(e.x, e.y, e.radius + 2);
@@ -44,6 +48,12 @@ export class EnemyView {
       }
       if (under) this.floor.fillStyle(PALETTE.n).fillEllipse(e.x, e.y + 2, 16, 8);
       this.drawWarning(e);
+      if (leap !== null) this.floor.fillStyle(PALETTE.k, 0.6).fillEllipse(e.x, e.y + 4, 16, 8);
+      if (e instanceof Stomper && e.marking !== null) {
+        this.floor.fillStyle(PALETTE.r, 0.35).fillCircle(e.spot.x, e.spot.y, e.radius * e.marking);
+        this.floor.lineStyle(1, PALETTE.r).strokeCircle(e.spot.x, e.spot.y, e.radius);
+      }
+      if (e instanceof Shield) this.drawShield(e);
       if (e instanceof Healer && e.healing) {
         this.over.lineStyle(2, PALETTE.e, 0.8).lineBetween(e.x, e.y, e.healing.x, e.healing.y);
       }
@@ -59,6 +69,12 @@ export class EnemyView {
   destroy(): void {
     this.floor.destroy();
     this.over.destroy();
+  }
+
+  /** An arc on the side that blocks; it flashes when it stops a hit. */
+  private drawShield(e: Shield): void {
+    this.over.lineStyle(3, e.blocked < 0.15 ? PALETTE.W : PALETTE.l);
+    this.over.beginPath().arc(e.x, e.y, e.radius + 4, e.facing - e.cover, e.facing + e.cover).strokePath();
   }
 
   /** The charge lane: a red outline that fills. */

@@ -80,7 +80,7 @@ export interface MapDef {
 
 export const MAPS: readonly MapDef[] = [
   { id: 1, name: 'HOLLOW MEADOW', built: true },
-  { id: 2, name: 'MAP 2', built: false },
+  { id: 2, name: 'DROWNED MINE', built: true },
   { id: 3, name: 'MAP 3', built: false },
   { id: 4, name: 'MAP 4', built: false },
   { id: 5, name: 'MAP 5', built: false },

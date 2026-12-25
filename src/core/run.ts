@@ -1,6 +1,6 @@
 import { FLASK_EFFECT, type FlaskKind } from '../data/forge';
 import { XP } from '../data/progression';
-import { ARENAS, CHECKPOINT_EVERY, RUN, type DoorType } from '../data/run';
+import { ARENA_COUNT, CHECKPOINT_EVERY, RUN, type DoorType } from '../data/run';
 import { Rng } from './rng';
 
 export type Door = DoorType | 'boss';
@@ -45,7 +45,7 @@ export const newRun = (seed: number, maxHearts: number, map = 1, firstRun = fals
 });
 
 /** Whether clearing this many arenas of a map opens a checkpoint. */
-export const isCheckpoint = (cleared: number, arenas = ARENAS.length): boolean =>
+export const isCheckpoint = (cleared: number, arenas = ARENA_COUNT): boolean =>
   cleared > 0 && cleared < arenas && cleared % CHECKPOINT_EVERY === 0;
 
 /** Starts after the `from` arenas before a checkpoint. They pay nothing, and hearts are full. */
@@ -89,7 +89,7 @@ export function clearArena(run: RunState, hearts: number): void {
   run.gold += share(run, RUN.arenaShare);
   run.xp += xpFor(run, XP.arena);
   run.stage = 'door';
-  run.doors = run.arena + 1 < ARENAS.length ? doorsFor(run.seed, run.arena + 1, run.caged) : ['boss'];
+  run.doors = run.arena + 1 < ARENA_COUNT ? doorsFor(run.seed, run.arena + 1, run.caged) : ['boss'];
 }
 
 /** The reward is paid on taking the door. */

@@ -1,5 +1,6 @@
 /** What each panel says and does. */
 import { buy } from '../core/economy';
+import { runMap } from '../data/maps';
 import type { SaveData } from '../core/save';
 import { yardRows } from '../core/shop';
 import { mawStage } from '../core/town';
@@ -59,6 +60,9 @@ export const mapView = (context: MenuContext) => (): PanelView => {
       const open = beaten.includes(map.id - 1);
       return [{ label: `${map.id}. ${map.name}`, right: open ? 'NOT BUILT YET' : 'SEALED', dim: true }];
     }
+    // Each map opens when the boss before it falls.
+    if (map.id > 1 && !beaten.includes(map.id - 1)) return [{ label: `${map.id}. ${map.name}`, right: 'SEALED', dim: true }];
+    if (runMap(map.id).needsDash && !session.save.upgrades.dash) return [{ label: `${map.id}. ${map.name}`, right: 'NEEDS DASH', dim: true }];
     const from = checkpoints[map.id];
     const enter = { label: `${map.id}. ${map.name}`, right: 'ENTER', act: () => context.startRun(map.id) };
     return [

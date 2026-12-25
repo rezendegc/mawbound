@@ -1,0 +1,10 @@
+import { MEADOW } from './meadow';
+import { MINE } from './mine';
+import type { RunMapDef } from './types';
+
+export type { ArenaDef, ArenaLayout, RunMapDef } from './types';
+
+/** The maps a run can be played on. */
+export const RUN_MAPS: readonly RunMapDef[] = [MEADOW, MINE];
+
+export const runMap = (id: number): RunMapDef => RUN_MAPS.find((m) => m.id === id) ?? MEADOW;

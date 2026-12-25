@@ -6,6 +6,8 @@ import { FOLK, KING } from './people.mjs';
 import { PLAYER } from './player.mjs';
 import { THRESHER } from './thresher.mjs';
 import { VAEL } from './vael.mjs';
+import { CRAB, LAMPFISH, LANTERN, NETTER, SHELL } from './mine.mjs';
+import { LANTERNMAW } from './lanternmaw.mjs';
 
 /** The champion in the Dawn Set, and the First Dawn cape: gold over white. */
 const DAWN_COLORS = { b: 't', B: 'T', l: 'W', y: 'r', T: 'r' };
@@ -22,6 +24,12 @@ export const SHEETS = [
   { name: 'crow', width: 16, height: 16, frames: CROW },
   { name: 'mole', width: 16, height: 16, frames: MOLE },
   { name: 'thresher', width: 48, height: 48, frames: THRESHER },
+  { name: 'crab', width: 16, height: 16, frames: CRAB },
+  { name: 'lampfish', width: 16, height: 16, frames: LAMPFISH },
+  { name: 'netter', width: 16, height: 16, frames: NETTER },
+  { name: 'shell', width: 16, height: 16, frames: SHELL },
+  { name: 'lantern', width: 16, height: 16, frames: LANTERN },
+  { name: 'lanternmaw', width: 48, height: 48, frames: LANTERNMAW },
   { name: 'vael', width: 48, height: 48, frames: VAEL },
   { name: 'heart', width: 9, height: 8, frames: HEART },
   { name: 'bullets', width: 24, height: 24, frames: BULLETS },

@@ -5,11 +5,12 @@ import { applyRun, outfit, reachCheckpoint } from '../../core/economy';
 import { finalStats } from '../../core/stats';
 import { loadoutOf } from '../../core/unlocks';
 import { planArena } from '../../core/waves';
-import { LAYOUTS, MEADOW_ROOM, SPAWNS } from '../../data/meadow';
+import { runMap, type RunMapDef } from '../../data/maps';
 import { FOCUS } from '../../data/combat';
 import { PALETTE } from '../../data/palette';
 import { WEAPONS } from '../../data/weapons';
-import { ARENAS } from '../../data/run';
+import { ARENA_COUNT } from '../../data/run';
+import { ArenaHost } from '../ArenaHost';
 import { FONT } from '../assets';
 import { Combat, type Target } from '../Combat';
 import { EnemyView } from '../EnemyView';
@@ -24,13 +25,17 @@ const RETRY_DELAY = 1;
 
 export interface RunParams {
   seed?: number;
+  /** 1 if absent. */
+  map?: number;
   /** Start at the map's checkpoint, if it has one. */
   checkpoint?: boolean;
 }
 
-/** A run through map 1: five arenas, a door after each, then the boss, which has its own scene. */
+/** A run through a map: five arenas, a door after each, then the boss, which has its own scene. */
 export class RunScene extends StepScene {
   private run!: RunState;
+  private map!: RunMapDef;
+  private host!: ArenaHost;
   private encounter!: Encounter;
   private enemies!: EnemyView;
   private overlay!: RunOverlay;
@@ -49,15 +54,17 @@ export class RunScene extends StepScene {
     this.targets.length = 0;
     const seed = params.seed ?? Date.now() >>> 0;
     const stats = finalStats(session.save);
-    const from = params.checkpoint ? session.save.checkpoints[1] : undefined;
+    const map = this.map = runMap(params.map ?? 1);
+    const from = params.checkpoint ? session.save.checkpoints[map.id] : undefined;
     this.run = from
-      ? checkpointRun(seed, stats.player.hearts, from, 1, stats.goldGain)
-      : newRun(seed, stats.player.hearts, 1, session.save.runs === 0, stats.goldGain);
+      ? checkpointRun(seed, stats.player.hearts, from, map.id, stats.goldGain)
+      : newRun(seed, stats.player.hearts, map.id, session.save.runs === 0, stats.goldGain);
     outfit(session.save, this.run);
     const loadout = loadoutOf(session.save);
     const hint = HINT + (loadout.weapons.length > 1 ? ' - E SWAP WEAPON' : '') + (import.meta.env.DEV ? TEST_HINT : '');
     this.combat = new Combat(this, {
-      room: MEADOW_ROOM, start: LAYOUTS[0]!.start, targets: this.targets, seed, hint, stats, loadout,
+      room: map.room, start: map.layouts[0]!.start, targets: this.targets, seed, hint, stats, loadout, colors: map.colors,
+      boss: () => (this.host = new ArenaHost(this, map)), asker: () => this.encounter,
       retryDelay: RETRY_DELAY, onDeath: () => this.lose(),
     });
     this.enemies = new EnemyView(this);
@@ -74,24 +81,26 @@ export class RunScene extends StepScene {
       this.overlay.tick(realDt);
       return;
     }
+    this.host.follow(this.encounter.asking, !!this.combat.pieces?.running);
     this.combat.tick(realDt);
     this.enemies.update(this.encounter.enemies, this.targets);
     this.showStatus();
-    if (this.encounter.done && !this.combat.player.dead) this.win();
+    if (this.encounter.done && !this.combat.pieces?.running && !this.combat.player.dead) this.win();
   }
 
   private enterArena(): void {
-    const plan = planArena(this.run.seed, this.run.arena);
-    const layout = LAYOUTS[plan.layout]!;
+    const plan = planArena(this.run.seed, this.run.arena, this.map.id);
+    const layout = this.map.layouts[plan.layout]!;
+    const setpiece = this.map.arenas[this.run.arena]!.setpiece;
     this.combat.enterArena(layout.start, layout.rocks, this.run.hearts);
     this.encounter = new Encounter(plan.waves, {
-      seed: plan.seed, bounds: MEADOW_ROOM, blocks: layout.rocks, spawns: SPAWNS,
+      seed: plan.seed, bounds: this.map.room, blocks: layout.rocks, spawns: this.map.spawns, opening: setpiece?.step,
     });
     this.combat.field.actor = this.encounter;
     this.combat.focus.value = Math.min(FOCUS.max, this.combat.focus.value + drinkFocus(this.run));
     this.rocks.clear();
     for (const r of layout.rocks) {
-      this.rocks.fillStyle(PALETTE.w).fillRect(r.x, r.y, r.width, r.height);
+      this.rocks.fillStyle(this.map.colors.rock).fillRect(r.x, r.y, r.width, r.height);
       this.rocks.lineStyle(1, PALETTE.k).strokeRect(r.x + 0.5, r.y + 0.5, r.width - 1, r.height - 1);
     }
     this.enemies.update(this.encounter.enemies, this.targets);
@@ -119,9 +128,9 @@ export class RunScene extends StepScene {
     const { map } = this.run;
     const from = session.save.checkpoints[map];
     this.options = [
-      ...(from ? [{ label: `RETRY FROM ARENA ${from + 1}`, act: () => { this.scene.restart({ checkpoint: true } satisfies RunParams); } }] : []),
+      ...(from ? [{ label: `RETRY FROM ARENA ${from + 1}`, act: () => { this.scene.restart({ map, checkpoint: true } satisfies RunParams); } }] : []),
       { label: 'BACK TO TOWN', act: () => { this.scene.start('town', {}); } },
-      { label: 'NEW RUN', act: () => { this.scene.restart({}); } },
+      { label: 'NEW RUN', act: () => { this.scene.restart({ map } satisfies RunParams); } },
       ...(session.save.reached.includes(map)
         ? [{ label: 'START AT BOSS', act: () => { this.scene.start('boss', { id: map } satisfies BossParams); } }] : []),
     ];
@@ -146,7 +155,7 @@ export class RunScene extends StepScene {
   private showStatus(): void {
     const { run, encounter } = this;
     this.status.setText(
-      `ARENA ${run.arena + 1}/${ARENAS.length}  WAVE ${encounter.wave}/${encounter.waves.length}`
+      `ARENA ${run.arena + 1}/${ARENA_COUNT}  WAVE ${encounter.wave}/${encounter.waves.length}`
       + `  GOLD ${run.gold}  MAT ${run.materials}`,
     );
   }

@@ -7,9 +7,11 @@ import { Focus } from '../src/core/focus';
 import { Player } from '../src/core/player';
 import { FIELD, FOCUS } from '../src/data/combat';
 import { BOAR, MOLE, type EnemyId } from '../src/data/enemies';
-import { LAYOUTS, MEADOW_ROOM, SPAWNS } from '../src/data/meadow';
+import { MEADOW, MEADOW_ROOM } from '../src/data/maps/meadow';
 import { PLAYER } from '../src/data/player';
 import { DAGGER } from '../src/data/weapons';
+
+const { layouts: LAYOUTS, spawns: SPAWNS } = MEADOW;
 
 function fight(waves: EnemyId[][], seed = 3, layout = 0) {
   const { start, rocks } = LAYOUTS[layout]!;

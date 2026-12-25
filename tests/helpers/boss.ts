@@ -96,8 +96,9 @@ function bossProblems(def: BossDef): string[] {
   const limits = {
     telegraph: FAIR.telegraph[map], bulletSpeed: FAIR.bulletSpeed[map], opening: FAIR.opening, dash: PLAYER.dash,
   };
-  const problems = def.phases.flatMap(({ first, loop }, i) => [
+  const problems = def.phases.flatMap(({ first, loop, lanterns }, i) => [
     ...(first ? patternProblems(first, limits) : []), ...patternProblems(loop, limits),
+    ...(lanterns?.lamps.flatMap((l) => patternProblems(l.steps, limits)) ?? []),
   ].map((p) => `phase ${i + 1}: ${p}`));
   if (def.phases[0]?.from !== 1) problems.push('the first phase must start at 1');
   def.phases.forEach((p, i) => {
@@ -117,7 +118,7 @@ function expectFair(result: FightResult, def: BossDef, label: string): void {
 }
 
 /** The whole check for one boss: data, full fights, and each phase for longer than a fight lasts. */
-export function testBoss(def: BossDef): void {
+export function testBoss(def: BossDef, over = 0.2, under = 0.13): void {
   describe(def.name, () => {
     it('has fair data', () => expect(bossProblems(def)).toEqual([]));
 
@@ -126,10 +127,10 @@ export function testBoss(def: BossDef): void {
         const result = playBoss(def, seed);
         expectFair(result, def, `seed ${seed}`);
         expect(result.won).toBe(true);
-        // Boss 1: 65 to 90 s around a target of 75.
+        // Boss 1: 65 to 90 s around a target of 75. Later bosses ask for 15% either way.
         const planned = def.seconds * (1 - (def.end ?? 0));
-        expect(result.time).toBeGreaterThan(planned * 0.87);
-        expect(result.time).toBeLessThan(planned * 1.2);
+        expect(result.time).toBeGreaterThan(planned * (1 - under));
+        expect(result.time).toBeLessThan(planned * (1 + over));
       }
     }, 60_000);
 

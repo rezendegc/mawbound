@@ -1,7 +1,7 @@
 import { ABILITIES } from '../data/abilities';
 import { PLAYER } from '../data/player';
 import { PROLOGUE } from '../data/prologue';
-import type { SceneId } from '../data/story';
+import { AFTER_BOSS, type SceneId } from '../data/story';
 import { UPGRADES } from '../data/upgrades';
 import { WEAPONS } from '../data/weapons';
 import type { SaveData } from './save';
@@ -35,9 +35,10 @@ export const kingScene = (save: SaveData): SceneId => (save.firstDawn ? 'kingWin
 
 /** The scene waiting in town, if any. Marks it as seen. */
 export function nextTownScene(save: SaveData): SceneId | null {
-  if (save.beaten.length === 0 || save.seen.includes('firstBoss')) return null;
-  save.seen.push('firstBoss');
-  return 'firstBoss';
+  const next = AFTER_BOSS.find(({ map, scene }) => save.beaten.includes(map) && !save.seen.includes(scene));
+  if (!next) return null;
+  save.seen.push(next.scene);
+  return next.scene;
 }
 
 /** Breaks text into lines of at most `width` characters, at spaces. */

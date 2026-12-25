@@ -1,4 +1,4 @@
-import { SPROUT } from '../src/data/enemies';
+import { LAMPFISH, SPROUT } from '../src/data/enemies';
 import { testFairness } from './helpers/fairness';
 
-testFairness([{ id: SPROUT.id, kind: 'projectile', easy: SPROUT.steps, hard: SPROUT.steps }]);
+testFairness([SPROUT, LAMPFISH].map((e) => ({ id: e.id, kind: 'projectile' as const, easy: e.steps, hard: e.steps })));

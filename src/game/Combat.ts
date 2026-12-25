@@ -68,7 +68,7 @@ export class Combat {
     this.stats = options.stats ?? finalStats({ ...EMPTY_KIT, upgrades: { dash: 1 } });
     this.loadout = options.loadout ?? FULL_LOADOUT;
     this.start = options.start;
-    drawRoom(scene, options.room);
+    drawRoom(scene, options.room, options.colors);
     const { traits } = this.stats;
     const focus = { ...FOCUS, grazeRange: FOCUS.grazeRange + traits.grazeRange, closeRange: FOCUS.closeRange + traits.closeRange };
     const cost = BURST.cost + traits.burstCost;
@@ -88,7 +88,7 @@ export class Combat {
     const boss = typeof options.boss === 'function' ? options.boss(this.field) : options.boss;
     this.pieces = boss
       ? new SetPieces({ scene, fx: this.fx, sfx: this.sfx, boss, playerSprite: this.view.sprite },
-        this.field, this.focus, options.room, options.seed)
+        this.field, this.focus, options.room, options.seed, options.asker)
       : null;
     this.pauseText = text(scene, 240, 135, 'PAUSED', PALETTE.W, 4).setScrollFactor(0).setDepth(99).setVisible(false);
     this.controls = new Controls(scene, combatHandlers(this));
@@ -227,8 +227,8 @@ export class Combat {
 
   private strike(target: Target, damage: number, angle: number, knockback: number): void {
     if (this.pieces?.takesHit(target, damage)) return;
-    target.take(damage, angle, knockback);
-    this.fx.hit(target.sprite, target.x, target.y - 18, damage);
+    if (target.take(damage, angle, knockback) === false) this.fx.float(target.x, target.y - 18, 'BLOCK', PALETTE.d, 0.5);
+    else this.fx.hit(target.sprite, target.x, target.y - 18, damage);
   }
 
   private get allTargets(): readonly Target[] {
