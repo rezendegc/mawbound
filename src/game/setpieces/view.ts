@@ -30,6 +30,8 @@ export interface ActiveSetPiece {
   /** Shown in the intro. */
   keys: readonly string[];
   hint: string;
+  /** Directions are pressed one at a time: touch mode shows arrows instead of the stick. */
+  steps?: boolean;
   /** Debug: follow simulation time instead of the music. */
   mute?: () => void;
 }

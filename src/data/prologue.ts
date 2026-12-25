@@ -44,14 +44,16 @@ export interface HintDef {
   keys: string;
   pad: string;
   text: string;
+  /** The whole line on a touch screen, where naming a button would not help. */
+  touch?: string;
 }
 
 /** Most important first: only one shows at a time. */
 export const HINTS: readonly HintDef[] = [
-  { id: 'move', keys: '{move}', pad: '{move}', text: 'MOVE' },
+  { id: 'move', keys: '{move}', pad: '{move}', text: 'MOVE', touch: 'LEFT THUMB: MOVE' },
   { id: 'dash', keys: '{dash}', pad: '{dash}', text: 'DASH THROUGH DANGER' },
   { id: 'burst', keys: '{burst}', pad: '{burst}', text: 'BURST: CLEARS BULLETS AROUND YOU' },
-  { id: 'attack', keys: '{attack}', pad: '{attack}', text: 'ATTACK' },
+  { id: 'attack', keys: '{attack}', pad: '{attack}', text: 'ATTACK', touch: 'YOU ATTACK WHERE YOU FACE' },
   { id: 'dawn', keys: '{dawn}', pad: '{dawn}', text: 'DAWN: DOUBLE DAMAGE, ONCE PER FIGHT' },
   { id: 'heavy', keys: 'HOLD {attack}, THEN LET GO', pad: 'HOLD {attack}, THEN LET GO', text: 'HEAVY STRIKE' },
   { id: 'parry', keys: '{parry}', pad: '{parry}', text: 'SEND SMALL BULLETS BACK' },

@@ -1,5 +1,8 @@
 import type * as Phaser from 'phaser';
 import { actionFor } from '../core/bindings';
+import { facing } from '../core/touch';
+import { onTouch, touchInput } from './touch/input';
+import { touchMode } from './touch/mode';
 import type { MoveInput } from '../core/player';
 import type { LaneKey } from '../core/setpieces/chart';
 import type { ActionId } from '../data/options';
@@ -27,6 +30,8 @@ export class Controls {
   private readonly tipped: Record<LaneKey, boolean> = { up: false, down: false, left: false, right: false };
   private readonly padDown = new Set<ActionId>();
   usingPad = false;
+  /** Touch mode aims where the player last moved. */
+  private heading = -Math.PI / 2;
 
   /** The callbacks fire once per press, even for presses shorter than a frame. */
   constructor(scene: Phaser.Scene, on: Handlers) {
@@ -34,6 +39,11 @@ export class Controls {
     this.on = on;
     this.keys = new HeldKeys(scene, (code) => this.press(code));
     scene.input.mouse?.disableContextMenu();
+    // A tap on the game is not a mouse click: only the on-screen buttons act.
+    if (touchMode) {
+      onTouch(scene, (id) => this.act(id));
+      return;
+    }
     scene.input.on('pointermove', () => { this.usingPad = false; });
     scene.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       this.usingPad = false;
@@ -44,14 +54,17 @@ export class Controls {
 
   private press(code: string): void {
     const action = actionFor(settings.current.bindings, code);
-    if (!action) return;
+    if (action) this.act(action);
+  }
+
+  private act(action: string): void {
     if ((SIDES as readonly string[]).includes(action)) this.on.step(action as LaneKey);
     else if ((PRESSES as readonly string[]).includes(action)) this.on[action as Action]();
   }
 
   /** The key, mouse button or pad button of an action is down. */
   private isDown(action: ActionId): boolean {
-    if (this.padDown.has(action)) return true;
+    if (this.padDown.has(action) || touchInput.held.has(action)) return true;
     const code = settings.current.bindings.keys[action];
     if (code.startsWith('K')) return this.keys.has(code);
     const p = this.scene.input.activePointer;
@@ -78,8 +91,18 @@ export class Controls {
     this.move.moveX = Number(this.isDown('right')) - Number(this.isDown('left'));
     this.move.moveY = Number(this.isDown('down')) - Number(this.isDown('up'));
     this.readPad();
-    if (!this.usingPad) this.aimAtPointer();
+    if (touchMode) this.readStick();
+    else if (!this.usingPad) this.aimAtPointer();
     return this.move;
+  }
+
+  private readStick(): void {
+    const { x, y } = touchInput.stick;
+    if (x || y) {
+      this.move.moveX = x;
+      this.move.moveY = y;
+    }
+    this.heading = this.move.aim = facing(this.heading, this.move.moveX, this.move.moveY);
   }
 
   private origin = { x: 0, y: 0 };

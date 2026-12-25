@@ -31,6 +31,9 @@ import { settings } from './settings';
 import { session } from './session';
 import { SetPieces } from './setpieces/SetPieces';
 import { Sfx } from './sfx';
+import { attackInput } from '../core/touch';
+import { showFightTouch } from './touch/fight';
+import { touchMode } from './touch/mode';
 
 export type { BossTarget, CombatOptions, Target } from './combat-types';
 
@@ -135,6 +138,7 @@ export class Combat {
     pieces?.update(pieces.locked ? realDt * speed : dt, realDt);
 
     this.draw(dt, realDt, input, danger);
+    if (touchMode) showFightTouch(this);
 
     if (p.dead) {
       this.deadFor += dt;
@@ -202,9 +206,9 @@ export class Combat {
     const p = this.player;
     const targets = this.allTargets;
     if (input.moveX || input.moveY) this.used.add('move');
-    const hold = settings.current.holdAttack;
-    this.abilities.hold(dt, this.controls.charging || (!hold && this.controls.attacking), p);
-    if (hold && this.controls.attacking && !p.swing) p.pressAttack();
+    const attack = attackInput(touchMode, this.controls, settings.current.holdAttack);
+    this.abilities.hold(dt, attack.charge, p);
+    if (attack.press && !p.swing) p.pressAttack();
     const dashing = p.dash.active;
     for (const e of p.update(dt, input, targets)) {
       if (e.type === 'heavy') {
@@ -262,13 +266,8 @@ export class Combat {
     this.abilities.spell = SPELL_IDS[(SPELL_IDS.indexOf(this.abilities.spell) + 1) % SPELL_IDS.length]!;
   }
 
-  cast(): void {
-    castSpell(this);
-  }
-
-  burst(): void {
-    burstOut(this);
-  }
+  cast(): void { castSpell(this); }
+  burst(): void { burstOut(this); }
 
   show(events: readonly FieldEvent[]): void {
     for (const e of events) {

@@ -1,7 +1,6 @@
 import type * as Phaser from 'phaser';
 import { BossFight } from '../../core/bosses/fight';
 import { Hints } from '../../core/hints';
-import { fillKeys } from '../../core/bindings';
 import { settings } from '../settings';
 import { championLoadout, championStats, finishPrologue } from '../../core/story';
 import { BOSS } from '../../data/bosses';
@@ -16,6 +15,8 @@ import { BossView } from '../BossView';
 import { Combat, type Target } from '../Combat';
 import { session } from '../session';
 import { TearAway } from '../TearAway';
+import { keyWords } from '../touch/words';
+import { touchMode } from '../touch/mode';
 import { StepScene } from './StepScene';
 import type { TownParams } from './TownScene';
 
@@ -134,7 +135,8 @@ export class PrologueScene extends StepScene {
     // With hold-to-attack, the heavy strike has its own button.
     const keys = hint && (pad ? hint.pad : hint.keys);
     const template = hint?.id === 'heavy' && settings.current.holdAttack ? keys!.replace('{attack}', '{heavy}') : keys;
-    this.hintText.setText(hint ? `${fillKeys(template!, settings.current.bindings, pad)}: ${hint.text}` : '');
+    const words = hint && (touchMode && hint.touch ? hint.touch : `${keyWords(template!, pad)}: ${hint.text}`);
+    this.hintText.setText(words ?? '');
   }
 
   /** The fight is over, one way or the other. */

@@ -9,6 +9,7 @@ import { Panel, type PanelView } from '../../ui/Panel';
 import { session } from '../session';
 import { FONT } from '../assets';
 import { HEIGHT, WIDTH } from '../config';
+import { touchMode } from '../touch/mode';
 
 /** Browsers play sound only after a click or key press, so the first title screen asks for one. */
 let woken = false;
@@ -45,7 +46,7 @@ export class TitleScene extends Phaser.Scene {
   private readonly start = (): PanelView => ({
     title: 'MAWBOUND',
     rows: [{
-      label: 'CLICK HERE OR PRESS ENTER',
+      label: touchMode ? 'TAP HERE' : 'CLICK HERE OR PRESS ENTER',
       act: () => {
         woken = true;
         this.panel.open(this.main);

@@ -1,6 +1,5 @@
 import { BACKUP_LABEL, BACKUP_REMINDER, backupSave } from '../backup';
 import { BossFight } from '../../core/bosses/fight';
-import { fillKeys } from '../../core/bindings';
 import { settings } from '../settings';
 import { clampDepth, deepen, deepStats } from '../../core/depth';
 import { advanceRush, creditPostgame, newRush, type Rush } from '../../core/rush';
@@ -23,6 +22,7 @@ import { BossView } from '../BossView';
 import { Combat, type Target } from '../Combat';
 import { RunOverlay } from '../RunOverlay';
 import { session } from '../session';
+import { keyWords } from '../touch/words';
 import { StepScene } from './StepScene';
 
 export interface BossParams {
@@ -185,7 +185,7 @@ export class BossScene extends StepScene {
     this.overlay.results(this.run, [this.leaveLabel, 'FIGHT AGAIN', ...(kept ? [BACKUP_LABEL] : [])], !kept ? [] : [
       `BOXES TO OPEN IN TOWN: ${session.save.boxes.length}`,
       ...(gifts.length ? [`IT GIVES BACK: ${gifts.join(', ')}`] : []),
-      ...ABILITIES.filter((a) => gifts.includes(a.name)).map((a) => `${a.name}: ${fillKeys(a.text, settings.current.bindings)}`),
+      ...ABILITIES.filter((a) => gifts.includes(a.name)).map((a) => `${a.name}: ${keyWords(a.text)}`),
     ], kept ? BACKUP_REMINDER : '');
   }
 

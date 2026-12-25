@@ -7,6 +7,7 @@ import { FONT } from './assets';
 import { HEIGHT, WIDTH } from './config';
 import { Sfx } from './sfx';
 import { RARITIES } from '../data/items';
+import { touchMode } from './touch/mode';
 
 /** Seconds: the box shakes, then its color shows, then the item. */
 const SHAKE = 0.8;
@@ -32,6 +33,11 @@ export class BoxOpening {
     this.sfx = new Sfx(scene);
     this.sfx.rattle();
     this.update(0);
+  }
+
+  /** It has been on screen long enough to be seen. */
+  get started(): boolean {
+    return this.time > 0.2;
   }
 
   get shown(): boolean {
@@ -95,6 +101,6 @@ export class BoxOpening {
     line(42, `${rarity} ${item.slot}`, color);
     itemLines(item).forEach((l, i) => line(168 + i * 11, l, PALETTE.W));
     if (dust) line(200, `YOUR BAG IS FULL: TURNED INTO ${dust} DUST`, PALETTE.y);
-    line(236, 'E: GO ON', PALETTE.d);
+    line(236, touchMode ? 'TAP: GO ON' : 'E: GO ON', PALETTE.d);
   }
 }

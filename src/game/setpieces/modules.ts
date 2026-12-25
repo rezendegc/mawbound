@@ -31,7 +31,7 @@ export function createSetPiece(step: SetPieceStep, world: SetPieceWorld, stage: 
       const music = new LoopPlayer(stage.scene, { ...LOOPS[chart.bpm], bpm: chart.bpm * tempo });
       const piece = new Lanes(world, chart, music, tempo, settings.current.wideLanes ? ASSISTS.wideLanes : 1);
       return {
-        piece, view: new LanesView(piece, stage),
+        piece, view: new LanesView(piece, stage), steps: true,
         keys: chart.layout === 'row' && !chart.turns ? ['{left}', '{right}', '{dash}'] : ['{up}', '{left}', '{down}', '{right}', '{dash}'],
         hint: 'ONE PRESS IS ONE SQUARE - TAKE GOLD - DASH ON STRIPES',
         mute: () => { music.muted = true; },
@@ -40,7 +40,7 @@ export function createSetPiece(step: SetPieceStep, world: SetPieceWorld, stage: 
     case 'cage': {
       const piece = new Cage(world, step.how);
       return {
-        piece, view: new CageView(piece, stage), keys: ['{left}', '{right}'],
+        piece, view: new CageView(piece, stage), steps: true, keys: ['{left}', '{right}'],
         hint: `${step.how === 'thrown' ? 'LEAVE THE CIRCLE - IF CAUGHT ' : ''}${
           settings.current.cageHold ? 'HOLD {left} OR {right}' : 'PRESS {left} AND {right} IN TURN'}`,
       };

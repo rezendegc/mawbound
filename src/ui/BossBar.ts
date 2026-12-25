@@ -2,8 +2,10 @@ import type * as Phaser from 'phaser';
 import { clamp } from '../core/geometry';
 import { PALETTE } from '../data/palette';
 import { FONT } from '../game/assets';
+import { TOUCH_BOSS_BAR } from '../data/touch';
+import { touchMode } from '../game/touch/mode';
 
-const BAR = { x: 72, y: 262, width: 400, height: 5 };
+const BAR = touchMode ? TOUCH_BOSS_BAR : { x: 72, y: 262, width: 400, height: 5, nameY: 262 };
 
 /** Boss name and health along the bottom, with a mark where each phase starts. */
 export class BossBar {
@@ -11,7 +13,8 @@ export class BossBar {
   private readonly marks: readonly number[];
 
   constructor(scene: Phaser.Scene, name: string, marks: readonly number[]) {
-    scene.add.bitmapText(8, BAR.y, FONT, name).setTint(PALETTE.W).setDepth(95).setScrollFactor(0);
+    scene.add.bitmapText(touchMode ? BAR.x + BAR.width / 2 : 8, BAR.nameY, FONT, name)
+      .setOrigin(touchMode ? 0.5 : 0, 0).setTint(PALETTE.W).setDepth(95).setScrollFactor(0);
     this.bar = scene.add.graphics().setDepth(95).setScrollFactor(0);
     this.marks = marks;
   }

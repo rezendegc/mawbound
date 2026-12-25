@@ -17,6 +17,11 @@ export class Dash {
     this.charges = def.charges;
   }
 
+  /** Charges when full; 0 without a dash. */
+  get max(): number {
+    return this.def.charges;
+  }
+
   get active(): boolean {
     return this.moveLeft > EPS;
   }

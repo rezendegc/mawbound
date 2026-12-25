@@ -4,6 +4,10 @@ import { PALETTE } from '../data/palette';
 import type { Line, SceneId } from '../data/story';
 import { FONT } from '../game/assets';
 import { session } from '../game/session';
+import { button } from '../core/touch';
+import { onTouch } from '../game/touch/input';
+import { touchMode } from '../game/touch/mode';
+import { showTouch } from '../game/touch/overlay';
 
 const BOX = { x: 12, y: 196, width: 456, height: 58 };
 /** Characters per second, and per line at double size. */
@@ -23,6 +27,7 @@ export class Dialogue {
   private shown = 0;
   private age = 0;
   private closed = false;
+  private readonly unlisten: () => void;
 
   constructor(scene: Phaser.Scene, id: SceneId, onClose: () => void) {
     this.lines = linesOf(id, session.save);
@@ -34,8 +39,9 @@ export class Dialogue {
       scene.add.bitmapText(x, y, FONT, '').setTint(color).setScale(scale).setDepth(111).setScrollFactor(0);
     this.who = label(BOX.x + 12, BOX.y + 7, PALETTE.y);
     this.text = label(BOX.x + 12, BOX.y + 18, PALETTE.W, 2).setLineSpacing(2);
-    const keys = label(BOX.x + BOX.width - 10, BOX.y + BOX.height - 10, PALETTE.d).setOrigin(1, 0).setText('E: GO ON   ESC: SKIP');
+    const keys = label(BOX.x + BOX.width - 10, BOX.y + BOX.height - 10, PALETTE.d).setOrigin(1, 0).setText(touchMode ? 'TAP: GO ON' : 'E: GO ON   ESC: SKIP');
     this.parts.push(g, this.who, this.text, keys);
+    this.unlisten = onTouch(scene, (id) => { if (id === 'skip') this.skip(); });
     this.update(0);
   }
 
@@ -46,6 +52,7 @@ export class Dialogue {
   update(dt: number): void {
     if (this.closed) return;
     this.age += dt;
+    if (touchMode) showTouch({ stick: false, arrows: [], buttons: [button('skip', 'SKIP')] });
     this.shown += dt * SPEED;
     this.who.setText(this.lines[this.at]!.who);
     this.text.setText(this.full.slice(0, Math.floor(this.shown)));
@@ -69,6 +76,7 @@ export class Dialogue {
   skip(): void {
     if (this.closed) return;
     this.closed = true;
+    this.unlisten();
     for (const p of this.parts) p.destroy();
     this.onClose();
   }

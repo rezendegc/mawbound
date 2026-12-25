@@ -15,9 +15,15 @@ Hit stop 40 ms (80 ms on Heavy), white flash, damage numbers, knockback on small
 Sound effects are generated in code at first. Priority order: dash, graze tick, hit, player hurt, telegraph, Burst, box opening. One music track per map in 2 layers, with the second added in boss fights. Rhythm sections need a track with a fixed tempo and a clear beat; the chart is written to it. Graze ticks rise in pitch with a streak.
 
 ## UI
-- Fight HUD: hearts top left, Focus bar under the player, dash pips beside it, boss health along the bottom. Nothing else.
+- Desktop fight HUD: hearts top left, Focus bar under the player, dash pips beside it, boss health along the bottom. Nothing else.
 - Town menus: one panel at a time, usable with keyboard or gamepad alone.
 - Always show the change an item or upgrade makes ("DPS 42 -> 47").
+
+## Touch (phones and tablets)
+- Left thumb: a joystick that sits where the thumb lands. Right thumb: dash, Burst and each owned ability (heavy strike, weapon swap, parry, spell, Dawn), with its cooldown or Focus cost, red and dashed while Vael holds it. Pause top right.
+- The player attacks all the time, the way they last moved. No attack button, no aiming. Heavy strike is held on its own button.
+- `lanes` and `cage` replace the joystick with arrows; `rally` shows only Parry. Town: joystick, ENTER, KIT, MENU. Menus are tapped, with BACK and -/+ buttons; dialogue and credits have SKIP.
+- The HUD ability list is replaced by the buttons, and the boss bar moves to the top. Options that only concern keys (CONTROLS, HOLD TO ATTACK) are hidden.
 
 ## Accessibility (part of version 1)
 Game speed 70-100%, extra hearts, screen shake slider, flash reduction, bullet outline strength, three bullet color sets, always-visible hitbox, remappable controls, hold-to-attack, hold instead of mashing in `cage`, audio delay calibration for `lanes`, wider timing in `lanes`. None of these disable rewards.

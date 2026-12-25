@@ -1,4 +1,5 @@
 /** Bounties, achievements and the wardrobe. */
+import { CHOOSE } from './choose';
 import { achievementCount } from '../core/rewards';
 import { openStyleBox, toggleWear, unowned } from '../core/wardrobe';
 import { COSMETICS, COSMETIC_KINDS, type CosmeticKind } from '../data/cosmetics';
@@ -49,7 +50,7 @@ export const wardrobeView = (context: MenuContext, leave: () => void, got = '') 
     const on = all.find((c) => c.id === save.wearing[kind]);
     return {
       label: kind, middle: on?.name ?? '-', right: `${all.filter((c) => save.cosmetics.includes(c.id)).length}/${all.length}`,
-      note: 'PRESS E TO CHOOSE', act: () => panel.open(kindView(context, leave, kind)),
+      note: CHOOSE, act: () => panel.open(kindView(context, leave, kind)),
     };
   });
   return {

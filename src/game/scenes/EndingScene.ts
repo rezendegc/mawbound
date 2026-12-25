@@ -9,6 +9,10 @@ import { FONT } from '../assets';
 import { session } from '../session';
 import { Sfx } from '../sfx';
 import { TownView } from '../TownView';
+import { button } from '../../core/touch';
+import { onTouch } from '../touch/input';
+import { touchMode } from '../touch/mode';
+import { showTouch } from '../touch/overlay';
 
 /** Clear of every building and district. */
 const BOX = { width: 200, height: 56 };
@@ -46,6 +50,7 @@ export class EndingScene extends Phaser.Scene {
       back: () => (this.dialogue ? this.dialogue.skip() : this.credits.skip()),
     });
     this.input.on('pointerdown', () => this.press());
+    onTouch(this, (id) => { if (id === 'skip' && !this.dialogue) this.credits.skip(); });
     this.dialogue = new Dialogue(this, 'ending', () => {
       this.dialogue = null;
       this.box.setVisible(true);
@@ -72,6 +77,7 @@ export class EndingScene extends Phaser.Scene {
       this.dialogue.update(dt);
       return;
     }
+    if (touchMode) showTouch({ stick: false, arrows: [], buttons: [button('skip', 'SKIP')] });
     if (this.credits.update(dt)) this.show();
     if (!this.credits.done) return;
     finishEnding(session.save);

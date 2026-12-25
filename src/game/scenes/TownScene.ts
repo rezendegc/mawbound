@@ -13,7 +13,6 @@ import { closedView, resourceLine, keepView, mapView, yardView, type MenuContext
 import { Panel } from '../../ui/Panel';
 import { openSaveDialog } from '../../ui/save-dialog';
 import { optionsView } from '../../ui/options-menus';
-import { fillKeys } from '../../core/bindings';
 import { audioContext } from '../audio';
 import { HeldKeys } from '../held-keys';
 import { settings } from '../settings';
@@ -33,6 +32,11 @@ import { session } from '../session';
 import { TownView } from '../TownView';
 import type { BossParams } from './BossScene';
 import type { RunParams } from './RunScene';
+import { button } from '../../core/touch';
+import { onTouch, touchInput } from '../touch/input';
+import { touchMode } from '../touch/mode';
+import { showTouch } from '../touch/overlay';
+import { keyWords } from '../touch/words';
 
 export interface TownParams {
   /** For the debug hook: shows the Maw at that size whatever the save says. */
@@ -87,7 +91,7 @@ export class TownScene extends Phaser.Scene {
     if (import.meta.env.DEV) {
       this.add.bitmapText(8, 18, FONT, 'TEST: 1-7 MAW  O GATES  G GOLD').setTint(PALETTE.d);
     }
-    this.add.bitmapText(8, 260, FONT, 'ESC: OPTIONS').setTint(PALETTE.d);
+    if (!touchMode) this.add.bitmapText(8, 260, FONT, 'ESC: OPTIONS').setTint(PALETTE.d);
     this.panel = new Panel(this);
     this.context = {
       panel: this.panel,
@@ -133,8 +137,19 @@ export class TownScene extends Phaser.Scene {
     });
     this.keys = new HeldKeys(this, (code) => { if (code === settings.current.bindings.keys.kit) this.openKit(); });
     this.input.gamepad?.on('down', (_: unknown, button: { index: number }) => { if (button.index === 3) this.openKit(); });
+    if (touchMode) {
+      // A tap that goes on with talk or a box must not also pick the row under it.
+      this.panel.blocked = () => this.modal;
+      onTouch(this, (id) => {
+        if (this.modal || this.panel.isOpen) return;
+        if (id === 'use') this.enter(spotAt(this.at, this.stage));
+        else if (id === 'kit') this.openKit();
+        else if (id === 'options') this.openOptions();
+      });
+    }
     this.input.on('pointerdown', () => {
-      this.opening?.press();
+      // On touch, the tap that opened a box does not also skip its reveal.
+      if (!touchMode || this.opening?.started) this.opening?.press();
       this.dialogue?.press();
     });
     const scene = params.scene ?? (params.stage ? null : nextTownScene(session.save));
@@ -186,8 +201,8 @@ export class TownScene extends Phaser.Scene {
       Number(this.keys.has(keys[action]) || this.keys.has(`K${arrow}`));
     const [left, right, up, down] = [held('left', 37), held('right', 39), held('up', 38), held('down', 40)];
     const still = this.panel.isOpen || this.modal;
-    const x = still ? 0 : right - left + this.menu.pad.x;
-    const y = still ? 0 : down - up + this.menu.pad.y;
+    const x = still ? 0 : right - left + this.menu.pad.x + touchInput.stick.x;
+    const y = still ? 0 : down - up + this.menu.pad.y + touchInput.stick.y;
     this.at = walk(this.at, x, y, dt, this.stage);
     this.pose(x, y);
     this.outfit.draw(this.player.setDepth(10), y < 0 && Math.abs(y) > Math.abs(x));
@@ -196,8 +211,12 @@ export class TownScene extends Phaser.Scene {
     this.purse.setText(`GOLD ${save.gold}  ${resourceLine(save)}  LEVEL ${levelFor(save.xp)}`);
     const spot = still ? null : spotAt(this.at, this.stage);
     const boxes = save.boxes.length;
-    this.kitHint.setText(`${fillKeys('{kit}', settings.current.bindings)}: KIT${boxes ? ` (${boxes} BOX${boxes > 1 ? 'ES' : ''} TO OPEN)` : ''}`).setTint(boxes ? PALETTE.y : PALETTE.d);
-    this.prompt.setText(spot ? `E: ${this.nameOf(spot)}` : '');
+    this.kitHint.setText(`${touchMode ? '' : `${keyWords('{kit}')}: `}KIT${boxes ? ` (${boxes} BOX${boxes > 1 ? 'ES' : ''} TO OPEN)` : ''}`).setTint(boxes ? PALETTE.y : PALETTE.d);
+    this.prompt.setText(spot ? `${touchMode ? '' : 'E: '}${this.nameOf(spot)}` : '');
+    if (touchMode && !still) {
+      const use = spot ? [button('use', 'ENTER')] : [];
+      showTouch({ stick: true, arrows: [], buttons: [...use, button('kit', 'KIT'), button('options', 'MENU')] });
+    }
   }
 
   private pose(x: number, y: number): void {

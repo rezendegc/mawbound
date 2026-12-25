@@ -1,5 +1,6 @@
 import type * as Phaser from 'phaser';
 import { PALETTE } from '../data/palette';
+import { touchMode } from '../game/touch/mode';
 
 export interface SaveDialog {
   title: string;
@@ -67,7 +68,7 @@ export function openSaveDialog(scene: Phaser.Scene, dialog: SaveDialog): () => v
       area.select();
       navigator.clipboard.writeText(area.value).then(
         () => { status.textContent = 'Copied.'; },
-        () => { status.textContent = 'Press Ctrl+C to copy.'; },
+        () => { status.textContent = touchMode ? 'Hold the text to copy it.' : 'Press Ctrl+C to copy.'; },
       );
     });
   }

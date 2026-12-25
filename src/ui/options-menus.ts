@@ -3,6 +3,7 @@ import { keyName, padName, rebindKey, rebindPad } from '../core/bindings';
 import { stepOption, type NumberOption, type ToggleOption } from '../core/options';
 import { ACTIONS, COLOR_SETS, OUTLINES, type ActionId } from '../data/options';
 import { settings } from '../game/settings';
+import { touchMode } from '../game/touch/mode';
 import { openCalibration } from './calibrate-menu';
 import { captureInput } from './capture';
 import { paged } from './paged';
@@ -32,7 +33,8 @@ export const optionsView = (c: OptionsContext) => (): PanelView => ({
   rows: [
     { label: 'SOUND', act: () => c.panel.open(soundView(c)) },
     { label: 'GAME AND ACCESSIBILITY', act: () => c.panel.open(accessView(c)) },
-    { label: 'CONTROLS', act: () => c.panel.open(controlsView(c, false, 0)) },
+    // Keys and pad buttons mean nothing on a touch screen.
+    ...(touchMode ? [] : [{ label: 'CONTROLS', act: () => c.panel.open(controlsView(c, false, 0)) }]),
     { label: 'RESET ALL TO DEFAULTS', act: () => settings.reset() },
     { label: 'BACK', act: c.leave },
   ],
@@ -62,7 +64,8 @@ const accessView = (c: OptionsContext) => (): PanelView => ({
     number('outline', 'BULLET OUTLINE', (v) => OUTLINES[v]!),
     number('colors', 'BULLET COLORS', (v) => COLOR_SETS[v]!.name),
     toggle('hitbox', 'ALWAYS SHOW HITBOX'),
-    toggle('holdAttack', 'HOLD TO ATTACK', `HEAVY STRIKE THEN USES ${keyName(settings.current.bindings.keys.heavy)}`),
+    // Touch mode always attacks.
+    ...(touchMode ? [] : [toggle('holdAttack', 'HOLD TO ATTACK', `HEAVY STRIKE THEN USES ${keyName(settings.current.bindings.keys.heavy)}`)]),
     toggle('cageHold', 'HOLD IN CAGES', 'HOLD A DIRECTION INSTEAD OF PRESSING IN TURN'),
     toggle('wideLanes', 'WIDER RHYTHM TIMING', 'FROM THE NEXT RHYTHM SECTION'),
     { label: 'BACK', act: home(c) },

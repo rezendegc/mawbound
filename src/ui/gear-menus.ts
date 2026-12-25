@@ -1,4 +1,5 @@
 /** The kit (what is worn and carried), boxes, the merchant and crafting. */
+import { CHOOSE } from './choose';
 import { buyWeapon } from '../core/economy';
 import { affixText, boxPrice, buyBox, craft, craftable, dustFor, grind, merchantMap, takeOff, wear } from '../core/loot';
 import { levelOf } from '../core/forge';
@@ -45,13 +46,13 @@ export const kitView = (context: MenuContext) => (): PanelView => {
     return {
       label: slot === 'weapon' ? 'WEAPON CHARM' : slot, middle: item ? nameOf(item) : '-', tint: item && RARITY_COLOR[defOf(item).rarity],
       right: spare ? `${spare} IN BAG` : '', dim: !item && !spare,
-      note: item ? itemLines(item) : spare ? 'PRESS E TO CHOOSE ONE' : 'BOXES FROM BOSSES HOLD ITEMS',
+      note: item ? itemLines(item) : spare ? `${CHOOSE} ONE` : 'BOXES FROM BOSSES HOLD ITEMS',
       act: () => panel.open(slotView(context, slot)),
     };
   });
   const held = Array.from({ length: weaponSlots(save) }, (_, i): PanelRow => ({
     label: i ? 'SECOND WEAPON' : 'WEAPON IN HAND', middle: WEAPONS.find((w) => w.id === save.loadout[i])?.name ?? '-',
-    right: `${save.weapons.length} OWNED`, note: 'PRESS E TO CHOOSE', act: () => panel.open(weaponView(context, i)),
+    right: `${save.weapons.length} OWNED`, note: CHOOSE, act: () => panel.open(weaponView(context, i)),
   }));
   if (save.abilities.includes('spells')) {
     held.push({ label: 'SPELL', middle: SPELLS[save.spell].name, note: SPELLS[save.spell].text, act: () => panel.open(spellView(context)) });

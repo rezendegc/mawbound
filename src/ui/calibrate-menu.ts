@@ -3,6 +3,7 @@ import { measuredDelay } from '../core/calibrate';
 import { CALIBRATION } from '../data/options';
 import { buses } from '../game/audio';
 import { settings } from '../game/settings';
+import { touchMode } from '../game/touch/mode';
 import type { Panel, PanelView } from './Panel';
 
 export function openCalibration(panel: Panel, context: AudioContext | null, back: () => void): void {
@@ -41,7 +42,7 @@ export function openCalibration(panel: Panel, context: AudioContext | null, back
   panel.open((): PanelView => ({
     title: 'CALIBRATE AUDIO DELAY', back: leave,
     lines: first
-      ? ['PRESS E OR SPACE ON EVERY CLICK YOU HEAR.', `PRESSES: ${presses.length}  (AT LEAST ${CALIBRATION.needed})`, `DELAY NOW: ${settings.current.delay} MS`]
+      ? [touchMode ? 'TAP THE TOP ROW ON EVERY CLICK YOU HEAR.' : 'PRESS E OR SPACE ON EVERY CLICK YOU HEAR.', `PRESSES: ${presses.length}  (AT LEAST ${CALIBRATION.needed})`, `DELAY NOW: ${settings.current.delay} MS`]
       : ['NO SOUND YET. CLICK ONCE, THEN OPEN THIS AGAIN.'],
     rows: [{ label: 'TAP ON THE CLICK', act: tap }, { label: 'DONE', act: leave }],
   }));

@@ -2,8 +2,7 @@ import type * as Phaser from 'phaser';
 import { Leeches } from '../../core/setpieces/leeches';
 import { Cage } from '../../core/setpieces/cage';
 import { Lanes } from '../../core/setpieces/lanes';
-import { fillKeys } from '../../core/bindings';
-import { settings } from '../settings';
+import { keyWords } from '../touch/words';
 import type { SetPieceKey, SetPieceResult } from '../../core/setpieces/setpiece';
 import type { Field, FieldActor } from '../../core/field';
 import type { SetPieceStep } from '../../data/setpiece-types';
@@ -81,8 +80,13 @@ export class SetPieces {
       this.field.actor = piece;
     }
     this.result = null;
-    const fill = (s: string) => fillKeys(s, settings.current.bindings);
-    this.keys = keyCaps(scene, this.bounds.x + this.bounds.width / 2, this.bounds.y + 74, this.active.keys.map(fill), fill(this.active.hint));
+    this.keys = keyCaps(scene, this.bounds.x + this.bounds.width / 2, this.bounds.y + 74,
+      this.active.keys.map((k) => keyWords(k)), keyWords(this.active.hint));
+  }
+
+  /** For the on-screen controls, while the player is locked. */
+  get controlKeys(): { keys: readonly string[]; steps: boolean } {
+    return { keys: this.active?.keys ?? [], steps: !!this.active?.steps };
   }
 
   press(key: SetPieceKey): void {

@@ -3,6 +3,8 @@ import { HEIGHT, WIDTH } from './game/config';
 import { installCheats } from './game/cheats';
 import { installDebugHook } from './game/debug';
 import { useIntegerScaling } from './game/scale';
+import { installTouchOverlay } from './game/touch/overlay';
+import { setUpTouchPage } from './game/touch/page';
 import { ArenaScene } from './game/scenes/ArenaScene';
 import { BootScene } from './game/scenes/BootScene';
 import { BossScene } from './game/scenes/BossScene';
@@ -31,6 +33,8 @@ const game = new Phaser.Game({
     : [BootScene, TitleScene, PrologueScene, TownScene, RunScene, BossScene, EndingScene],
 });
 
+setUpTouchPage(game);
+installTouchOverlay(game);
 useIntegerScaling(game);
 const frame = document.getElementById('game')!;
 frame.addEventListener('contextmenu', (e) => e.preventDefault());

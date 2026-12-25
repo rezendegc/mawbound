@@ -52,7 +52,8 @@ On the title screen: play any pattern, enemy, set piece or boss phase directly. 
 One JSON object with a `version`, in localStorage, with export and import as text. Saved when a run ends and after each purchase.
 
 ## Browser rules
-- Desktop browsers with keyboard and mouse or gamepad. Current Chrome, Edge, Firefox and Safari. Phones are not a target.
+- Desktop browsers with keyboard and mouse or gamepad: current Chrome, Edge, Firefox and Safari. Phones and tablets are supported too, in landscape, with on-screen controls.
+- Touch mode is on when the primary pointer is coarse (`game/touch/mode`, decided once), so a laptop with a touch screen stays a desktop. Pure parts: `core/touch`; sizes and places: `data/touch`; controls are page elements (`game/touch/overlay`, styles in `index.html`). The picture fills the screen (`core/touch` `touchZoom`), keeps clear of notches, and the page does not scroll, zoom or open a long-press menu. Upright, it asks to be turned and a fight pauses.
 - First load under 10 MB; maps after the first load their art and music on demand.
 - Sound starts only after a click or key press, so the title screen asks for one. The beat clock starts after that.
 - Pause when the tab loses focus. `lanes` resumes with a 1-bar count-in.

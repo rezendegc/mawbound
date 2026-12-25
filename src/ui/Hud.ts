@@ -3,6 +3,8 @@ import type { AbilitySlot } from '../core/abilities';
 import { PALETTE } from '../data/palette';
 import { fillKeys } from '../core/bindings';
 import { settings } from '../game/settings';
+import { TOUCH_FIGHT_HINT } from '../data/touch';
+import { touchMode } from '../game/touch/mode';
 import { FONT } from '../game/assets';
 
 /** Abilities, in a row right of the Focus bar. */
@@ -49,6 +51,8 @@ export class Hud {
     this.focus.fillStyle(PALETTE.k).fillRect(BAR.x + 1, BAR.y + 1, BAR.width - 2, BAR.height - 2);
     this.focus.fillStyle(full ? PALETTE.W : PALETTE.c)
       .fillRect(BAR.x + 1, BAR.y + 1, Math.round((BAR.width - 2) * focus), BAR.height - 2);
+    // On a touch screen the buttons show all this.
+    if (touchMode) return;
     this.ready.setVisible(burst);
     this.showSlots(abilities);
   }
@@ -57,7 +61,10 @@ export class Hud {
     this.revision = settings.revision;
     const { bindings } = settings.current;
     this.ready.setText(`${fillKeys('{burst}', bindings)} BURST`);
-    this.hint.setText(fillKeys(this.template, bindings));
+    const { template } = this;
+    // A key list becomes one line about touch; other words, such as the Depth tier, stay.
+    this.hint.setText(touchMode && template.includes('{move}')
+      ? template.slice(0, template.indexOf('{move}')) + TOUCH_FIGHT_HINT : fillKeys(template, bindings));
   }
 
   /** The key shown before an ability's name. */
