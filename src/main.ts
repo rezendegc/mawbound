@@ -17,6 +17,16 @@ import { SetPieceScene } from './game/scenes/SetPieceScene';
 import { TitleScene } from './game/scenes/TitleScene';
 import { TownScene } from './game/scenes/TownScene';
 
+/** A framed page may be refused gamepads, and Phaser asks for them every frame without a guard. */
+const gamepad = (() => {
+  try {
+    navigator.getGamepads();
+    return true;
+  } catch {
+    return false;
+  }
+})();
+
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
@@ -26,7 +36,7 @@ const game = new Phaser.Game({
   pixelArt: true,
   scale: { mode: Phaser.Scale.NONE },
   // Space, Tab, the arrows and the page keys would scroll a page around the game.
-  input: { gamepad: true, keyboard: { capture: [9, 32, 33, 34, 35, 36, 37, 38, 39, 40] } },
+  input: { gamepad, keyboard: { capture: [9, 32, 33, 34, 35, 36, 37, 38, 39, 40] } },
   // The practice menu exists in development builds only.
   scene: import.meta.env.DEV
     ? [BootScene, TitleScene, PrologueScene, TownScene, RunScene, BossScene, EndingScene, PracticeScene, PatternScene, SetPieceScene, ArenaScene]

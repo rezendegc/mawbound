@@ -66,10 +66,10 @@ export function openSaveDialog(scene: Phaser.Scene, dialog: SaveDialog): () => v
   } else {
     button('Copy', () => {
       area.select();
-      navigator.clipboard.writeText(area.value).then(
-        () => { status.textContent = 'Copied.'; },
-        () => { status.textContent = touchMode ? 'Hold the text to copy it.' : 'Press Ctrl+C to copy.'; },
-      );
+      const byHand = () => { status.textContent = touchMode ? 'Hold the text to copy it.' : 'Press Ctrl+C to copy.'; };
+      // A framed page may be refused the clipboard, or have none.
+      if (!navigator.clipboard) byHand();
+      else navigator.clipboard.writeText(area.value).then(() => { status.textContent = 'Copied.'; }, byHand);
     });
   }
   button('Close', close);

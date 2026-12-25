@@ -37,7 +37,11 @@ function load(): SaveData {
     return text ? caughtUp(importSave(text)) : freshSave();
   } catch (error) {
     // Keep what could not be read, so the next write does not destroy it.
-    if (text) localStorage.setItem(`${KEY}.broken`, text);
+    try {
+      if (text) localStorage.setItem(`${KEY}.broken`, text);
+    } catch {
+      // Full or refused: the game still starts.
+    }
     console.warn('Save not loaded:', error);
     return freshSave();
   }
