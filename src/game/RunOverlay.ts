@@ -58,13 +58,13 @@ export class RunOverlay {
     this.show(`ARENA ${run.arena + 1} CLEARED`, lines, labels);
   }
 
-  results(run: RunState, options: string[], extra: string[] = []): void {
+  results(run: RunState, options: string[], extra: string[] = [], foot = ''): void {
     this.show(run.won ? 'VICTORY' : 'DEFEAT', [
       `ARENAS CLEARED: ${run.cleared}`,
       `GOLD: ${run.gold}`,
       `MATERIALS: ${run.materials}`,
       `XP: ${run.xp}`, ...extra,
-    ], options);
+    ], options, foot);
   }
 
   close(): void {
@@ -81,7 +81,7 @@ export class RunOverlay {
   }
 
   /** A title, some lines and a row of buttons. */
-  show(title: string, lines: string[], options: string[]): void {
+  show(title: string, lines: string[], options: string[], foot = ''): void {
     this.close();
     const bell = worn(session.save, 'bell');
     if (bell) this.sfx.chime(lookOf(bell).pitch / 4);
@@ -92,6 +92,7 @@ export class RunOverlay {
     this.parts.push(shade);
     this.text(WIDTH / 2, 50, title, PALETTE.y);
     lines.forEach((line, i) => this.text(WIDTH / 2, 66 + i * 10, line, PALETTE.W));
+    if (foot) this.text(WIDTH / 2, BOX.y + BOX.height + 12, foot, PALETTE.c);
     this.frames = this.scene.add.graphics().setDepth(97);
     this.parts.push(this.frames);
     options.forEach((label, i) => {

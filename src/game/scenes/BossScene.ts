@@ -1,3 +1,4 @@
+import { BACKUP_LABEL, BACKUP_REMINDER, backupSave } from '../backup';
 import { BossFight } from '../../core/bosses/fight';
 import { fillKeys } from '../../core/bindings';
 import { settings } from '../settings';
@@ -55,6 +56,7 @@ export class BossScene extends StepScene {
   private dialogue: Dialogue | null = null;
   /** What the results screen's buttons do. */
   private actions: (() => void)[] = [];
+  private closeBackup: (() => void) | null = null;
   /** Seconds of fighting, for the rush. */
   private seconds = 0;
   /** Won for the first time: the ending follows, not the results. */
@@ -134,13 +136,13 @@ export class BossScene extends StepScene {
   }
 
   protected tick(realDt: number): void {
+    if (this.overlay.open) {
+      this.overlay.tick(realDt);
+      return;
+    }
     if (this.dialogue || this.leaving) {
       this.combat.idle(realDt);
       this.dialogue?.update(realDt);
-      return;
-    }
-    if (this.overlay.open) {
-      this.overlay.tick(realDt);
       return;
     }
     // Before Combat, so the player can only hit a boss that can be hurt.
@@ -172,15 +174,19 @@ export class BossScene extends StepScene {
     if (talk && !this.params.practice && endingDue(session.save)) {
       this.leaving = true;
       this.combat.stopFight();
-      this.say(talk.after, () => this.scene.start('ending', {}));
+      this.say(talk.after, () => {
+        this.actions = [() => this.scene.start('ending', {}), () => this.backUp()];
+        this.overlay.show('VICTORY', [], ['CONTINUE', BACKUP_LABEL], BACKUP_REMINDER);
+      });
       return;
     }
-    this.actions = [() => this.leave(), () => this.again()];
-    this.overlay.results(this.run, [this.leaveLabel, 'FIGHT AGAIN'], this.params.practice ? [] : [
+    this.actions = [() => this.leave(), () => this.again(), () => this.backUp()];
+    const kept = !this.params.practice;
+    this.overlay.results(this.run, [this.leaveLabel, 'FIGHT AGAIN', ...(kept ? [BACKUP_LABEL] : [])], !kept ? [] : [
       `BOXES TO OPEN IN TOWN: ${session.save.boxes.length}`,
       ...(gifts.length ? [`IT GIVES BACK: ${gifts.join(', ')}`] : []),
       ...ABILITIES.filter((a) => gifts.includes(a.name)).map((a) => `${a.name}: ${fillKeys(a.text, settings.current.bindings)}`),
-    ]);
+    ], kept ? BACKUP_REMINDER : '');
   }
 
   private lose(): void {
@@ -205,13 +211,15 @@ export class BossScene extends StepScene {
     const lines = [`STYLE TOKENS: ${session.save.style}`];
     if (next) {
       this.actions = [() => this.scene.restart({ rush: next } satisfies BossParams), () => this.leave()];
-      this.overlay.show(`BOSS ${next.index} OF ${BOSSES.length} DOWN`, lines, ['NEXT BOSS', 'GIVE UP']);
+      this.actions.push(() => this.backUp());
+      this.overlay.show(`BOSS ${next.index} OF ${BOSSES.length} DOWN`, lines, ['NEXT BOSS', 'GIVE UP', BACKUP_LABEL], BACKUP_REMINDER);
       return;
     }
     this.actions = [() => this.again(), () => this.leave()];
     if (rush && won) lines.unshift(`BEST TIME: ${session.save.feats.rushBest} S`);
+    if (won) this.actions.push(() => this.backUp());
     this.overlay.show(won ? (rush ? 'BOSS RUSH COMPLETE' : 'REMATCH WON') : 'DEFEAT', lines,
-      [rush ? 'RUSH AGAIN' : 'FIGHT AGAIN', 'BACK TO TOWN']);
+      [rush ? 'RUSH AGAIN' : 'FIGHT AGAIN', 'BACK TO TOWN', ...(won ? [BACKUP_LABEL] : [])], won ? BACKUP_REMINDER : '');
   }
 
   /** Where the results screen leads besides another fight. */
@@ -228,7 +236,11 @@ export class BossScene extends StepScene {
   }
 
   private choose(index: number): void {
-    this.actions[index]?.();
+    if (!this.closeBackup) this.actions[index]?.();
+  }
+
+  private backUp(): void {
+    this.closeBackup = backupSave(this, () => { this.closeBackup = null; });
   }
 
   private leave(): void {

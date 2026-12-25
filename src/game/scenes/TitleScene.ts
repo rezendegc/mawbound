@@ -7,6 +7,11 @@ import { optionsView } from '../../ui/options-menus';
 import { audioContext } from '../audio';
 import { Panel, type PanelView } from '../../ui/Panel';
 import { session } from '../session';
+import { FONT } from '../assets';
+import { HEIGHT, WIDTH } from '../config';
+
+/** Browsers play sound only after a click or key press, so the first title screen asks for one. */
+let woken = false;
 
 /** Continue, start over, or (in development) practice. */
 export class TitleScene extends Phaser.Scene {
@@ -29,12 +34,24 @@ export class TitleScene extends Phaser.Scene {
       left: () => this.panel.adjust(-1),
       right: () => this.panel.adjust(1),
     });
-    this.panel.open(this.main);
+    this.add.bitmapText(WIDTH - 8, HEIGHT - 10, FONT, `V${__APP_VERSION__}`).setOrigin(1, 0).setTint(PALETTE.d).setDepth(90);
+    this.panel.open(woken ? this.main : this.start);
   }
 
   override update(_time: number, delta: number): void {
     this.menu.poll(delta / 1000);
   }
+
+  private readonly start = (): PanelView => ({
+    title: 'MAWBOUND',
+    rows: [{
+      label: 'CLICK HERE OR PRESS ENTER',
+      act: () => {
+        woken = true;
+        this.panel.open(this.main);
+      },
+    }],
+  });
 
   private readonly main = (): PanelView => {
     const { save } = session;

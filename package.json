@@ -1,11 +1,11 @@
 {
   "name": "mawbound",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node scripts/size.mjs",
     "check": "tsc --noEmit --pretty false && vitest run --silent --reporter=minimal",
     "sprites": "node scripts/make-sprites.mjs",
     "sim": "node scripts/sim.ts"

@@ -8,10 +8,12 @@
       html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
       #game { display: flex; align-items: center; justify-content: center; height: 100%; }
       canvas { image-rendering: pixelated; }
+      #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; color: #ccc; font: 16px monospace; }
     </style>
   </head>
   <body>
     <div id="game"></div>
+    <div id="loading">LOADING...</div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

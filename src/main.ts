@@ -23,7 +23,8 @@ const game = new Phaser.Game({
   backgroundColor: '#1a1423',
   pixelArt: true,
   scale: { mode: Phaser.Scale.NONE },
-  input: { gamepad: true },
+  // Space, Tab, the arrows and the page keys would scroll a page around the game.
+  input: { gamepad: true, keyboard: { capture: [9, 32, 33, 34, 35, 36, 37, 38, 39, 40] } },
   // The practice menu exists in development builds only.
   scene: import.meta.env.DEV
     ? [BootScene, TitleScene, PrologueScene, TownScene, RunScene, BossScene, EndingScene, PracticeScene, PatternScene, SetPieceScene, ArenaScene]
@@ -31,6 +32,9 @@ const game = new Phaser.Game({
 });
 
 useIntegerScaling(game);
+const frame = document.getElementById('game')!;
+frame.addEventListener('contextmenu', (e) => e.preventDefault());
+frame.addEventListener('wheel', (e) => e.preventDefault(), { passive: false });
 if (import.meta.env.DEV) {
   installDebugHook(game);
   installCheats(game);
