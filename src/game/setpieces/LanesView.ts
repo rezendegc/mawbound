@@ -68,7 +68,7 @@ export class LanesView implements SetPieceView {
   private react(e: ReturnType<Lanes['takeEvents']>[number]): void {
     const { fx, sfx, boss } = this.stage;
     const { piece } = this;
-    const scale = LANES.notes[piece.chart.layout];
+    const scale = LANES.notes[piece.layout];
     switch (e.type) {
       case 'step':
         sfx.pluck(scale[e.square]!);
@@ -87,6 +87,10 @@ export class LanesView implements SetPieceView {
         this.dashLeft = POP;
         if (e.good) for (let i = 0; i < piece.squares.length; i++) this.pop(i, PALETTE.W);
         break;
+      case 'turn':
+        sfx.swap();
+        for (let i = 0; i < piece.squares.length; i++) this.pop(i, PALETTE.c);
+        break;
       case 'hit':
         fx.hurt(this.stage.playerSprite);
         sfx.thud();
@@ -103,7 +107,7 @@ export class LanesView implements SetPieceView {
 
   private drawSquares(pulse: number, beat: number): void {
     const { piece } = this;
-    const { layout, rows } = piece.chart;
+    const { layout, chart: { rows } } = piece;
     const { size, fall, visible } = LANES[layout];
     const g = this.floor.clear();
     const half = size / 2;

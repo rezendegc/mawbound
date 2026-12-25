@@ -43,6 +43,8 @@ export class Field {
   nearest = Infinity;
   /** Bullets in this circle lose `part` of their speed. */
   frost: (Point & { radius: number; part: number }) | null = null;
+  /** Share of their speed that all bullets lose. */
+  slow = 0;
   /** Time passed since the last step, for smooth drawing. */
   lag = 0;
   private readonly def: FieldDef;
@@ -75,6 +77,7 @@ export class Field {
     this.runner = null;
     this.actor = null;
     this.frost = null;
+    this.slow = 0;
     this.lag = 0;
   }
 
@@ -113,6 +116,7 @@ export class Field {
     this.bullets.panes = this.panes();
     this.bullets.step(FIELD_STEP, player.x, player.y);
     if (this.frost) this.bullets.slow(FIELD_STEP, this.frost.x, this.frost.y, this.frost.radius, this.frost.part);
+    if (this.slow) this.bullets.slow(FIELD_STEP, player.x, player.y, Infinity, this.slow);
     this.blow(player);
     this.nearest = Infinity;
     if (player.dead) return;

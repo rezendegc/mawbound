@@ -38,9 +38,12 @@ The stage equals bosses beaten + 1. Services are never lost: keepers of swallowe
 | 5 | Boss 4 | Quarry becomes frayed |
 | 6 | Boss 5 | Garden becomes frayed, the houses are gone |
 | 7 | Boss 6 | Everything but the keep. The final gate opens |
+| After the ending | Vael | Nothing: all of it is back, and a scar is left |
 
 ## Told so far
-All text is in `src/data/story.ts`: Vael before and after the prologue, the king afterwards (one version per outcome), the king after bosses 1-4 (after boss 4 he confesses: beat 3), two townsfolk with the king after boss 5 (beat 4), and the smith and the king after boss 6 (beat 5). The king repeats his story at the keep.
+All text is in `src/data/story.ts`: Vael before and after the prologue, the king afterwards (one version per outcome), the king after bosses 1-4 (after boss 4 he confesses: beat 3), two townsfolk with the king after boss 5 (beat 4), the smith and the king after boss 6 (beat 5), Vael before the last fight and after it (beat 6), and the king as the Maw closes and again when you are home (beat 7). The king repeats his story at the keep.
+
+`DAWN_SCENES` holds the other words for who won the prologue: every scene after it has some. The credits are in `src/data/ending.ts`; each page names what comes back.
 
 ## Tone
 Dry and warm, not grimdark. Dialogue: at most 3 boxes of 90 characters per scene, always skippable.

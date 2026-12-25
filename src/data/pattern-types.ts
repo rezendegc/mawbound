@@ -86,7 +86,8 @@ export type BigStep =
   /** Without `from`, tide and surge start at the wall farthest from the player. */
   | ({ do: 'tide'; from?: Side; gaps: number; gapSize: number; speed: number; thickness: number } & Warned)
   | ({ do: 'surge'; from?: Side; speed: number; thickness: number } & Warned)
-  | ({ do: 'boulder'; radius: number; speed: number } & Warned)
+  /** With `falls`, it comes in from anywhere along the top wall instead of from the thrower. */
+  | ({ do: 'boulder'; radius: number; speed: number; falls?: boolean } & Warned)
   /** Turns `turn` degrees in `time`, starting behind the player. */
   | ({ do: 'sweep'; turn: number; time: number; width: number } & Warned)
   | ({ do: 'shrink'; width: number; height: number; time: number; hold: number } & Warned)

@@ -1,5 +1,5 @@
 import type * as Phaser from 'phaser';
-import { CROSS, isRed, isStriped } from '../../core/setpieces/chart';
+import { CROSS, isRed, isStriped, sectionAt } from '../../core/setpieces/chart';
 import type { Lanes } from '../../core/setpieces/lanes';
 import { PALETTE } from '../../data/palette';
 import { LANES } from '../../data/setpieces';
@@ -9,12 +9,15 @@ type G = Phaser.GameObjects.Graphics;
 
 /** Draws every note on its way. A note touches the middle of its square exactly on its beat. */
 export function drawNotes(g: G, piece: Lanes): void {
-  const { rows, layout } = piece.chart;
+  const { chart, layout } = piece;
+  const { rows } = chart;
   const { fall, visible } = LANES[layout];
   const beat = piece.clock.beat;
   const last = Math.min(rows.length - 1, Math.floor(beat + visible));
   // Far notes first, so near ones are on top. One beat back, for long reds still passing.
   for (let b = last; b >= Math.max(0, Math.floor(beat)); b--) {
+    // Notes of the next part wait until the squares have turned.
+    if (sectionAt(chart, b).layout !== layout) continue;
     const ahead = ((b - beat) / visible) * fall;
     const long = (s: number) => rows[b]![s] === '=' && rows[b + 1]?.[s] === '=';
     const tail = Math.min(fall, ahead + fall / visible);

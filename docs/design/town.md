@@ -46,7 +46,9 @@ The alchemist brews one flask for herbs; it is drunk by itself and used up in th
 - **Gold:** +20% gold from the run.
 
 ## Finale
-Before the last fight, assign helpers to **Stand with you**. Each gives one assist in Vael's third phase, by job: a woodcutter blocks a volley, a miner breaks a wall, a herbalist drops a heart, a scholar slows bullets for 3 s. Vael can be beaten with none.
+Before the last fight, assign helpers to **Stand with you** (in the tavern, after boss 6): one of each job at most, so never more than one extra heart. They do not work while they wait there. Each gives one assist in Vael's third phase, by job, when it is useful and at least 5 s apart: a woodcutter blocks a volley, a miner breaks the closing walls, a herbalist drops a heart once you are hurt, a scholar slows bullets for 3 s. Vael can be beaten with none.
+
+After the ending every building and district is back and nothing is frayed. A small scar is left of the Maw, and every map can still be entered through it.
 
 ## Rules
 - Nothing decays, and there are no punishments for being away.

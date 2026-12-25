@@ -1,7 +1,7 @@
 import { ABILITIES } from '../data/abilities';
 import { PLAYER } from '../data/player';
 import { PROLOGUE } from '../data/prologue';
-import { AFTER_BOSS, type SceneId } from '../data/story';
+import { AFTER_BOSS, DAWN_SCENES, SCENES, type Line, type SceneId } from '../data/story';
 import { UPGRADES } from '../data/upgrades';
 import { WEAPONS } from '../data/weapons';
 import type { SaveData } from './save';
@@ -33,12 +33,21 @@ export function finishPrologue(save: SaveData, won: boolean): SceneId {
 
 export const kingScene = (save: SaveData): SceneId => (save.firstDawn ? 'kingWin' : 'kingLoss');
 
+/** What is said in a scene. Whoever won the prologue hears other words. */
+export const linesOf = (id: SceneId, save: Pick<SaveData, 'firstDawn'>): readonly Line[] =>
+  (save.firstDawn && DAWN_SCENES[id]) || SCENES[id];
+
+/** Marks a scene as seen. Returns false if it already was. */
+export function firstTime(save: SaveData, id: SceneId): boolean {
+  if (save.seen.includes(id)) return false;
+  save.seen.push(id);
+  return true;
+}
+
 /** The scene waiting in town, if any. Marks it as seen. */
 export function nextTownScene(save: SaveData): SceneId | null {
   const next = AFTER_BOSS.find(({ map, scene }) => save.beaten.includes(map) && !save.seen.includes(scene));
-  if (!next) return null;
-  save.seen.push(next.scene);
-  return next.scene;
+  return next && firstTime(save, next.scene) ? next.scene : null;
 }
 
 /** Breaks text into lines of at most `width` characters, at spaces. */

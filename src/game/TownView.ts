@@ -1,24 +1,35 @@
 import type * as Phaser from 'phaser';
-import { buildings, districts, mawRadius, type Building } from '../core/town';
+import type { Building, TownLook } from '../core/town';
 import { PALETTE } from '../data/palette';
 import { MAW, TOWN } from '../data/town';
 import { FONT } from './assets';
 import { HEIGHT, WIDTH } from './config';
 
-/** Draws the town at one stage of the Maw. Placeholder shapes. */
+/** Draws the town. Placeholder shapes. */
 export class TownView {
   private readonly scene: Phaser.Scene;
   private readonly maw: Phaser.GameObjects.Graphics;
-  private readonly radius: number;
+  private readonly ground: Phaser.GameObjects.Graphics;
+  private labels: Phaser.GameObjects.BitmapText[] = [];
+  private radius = 0;
   private time = 0;
 
-  constructor(scene: Phaser.Scene, stage: number) {
+  constructor(scene: Phaser.Scene, town: TownLook) {
     this.scene = scene;
-    this.radius = mawRadius(stage);
-    const g = scene.add.graphics();
+    this.ground = scene.add.graphics();
+    this.maw = scene.add.graphics().setDepth(1);
+    this.show(town);
+  }
+
+  /** Draws it again, after something came back. */
+  show({ buildings, districts, radius }: TownLook): void {
+    this.radius = radius;
+    for (const l of this.labels) l.destroy();
+    this.labels = [];
+    const g = this.ground.clear();
     g.fillStyle(PALETTE.f).fillRect(0, 0, WIDTH, HEIGHT);
     g.lineStyle(1, PALETTE.w).strokeRect(TOWN.bounds.x - 0.5, TOWN.bounds.y - 0.5, TOWN.bounds.width + 1, TOWN.bounds.height + 1);
-    for (const d of districts(stage)) {
+    for (const d of districts) {
       if (d.state === 'swallowed') {
         // A broken hole where it was.
         g.fillStyle(PALETTE.k).fillEllipse(d.x + d.width / 2, d.y + d.height / 2, d.width, d.height * 0.7);
@@ -32,8 +43,7 @@ export class TownView {
         frayed ? PALETTE.m : PALETTE.d);
       if (frayed) this.label(d.x + d.width / 2, d.y + d.height / 2 + 5, 'FRAYED', PALETTE.m);
     }
-    for (const b of buildings(stage)) this.building(g, b);
-    this.maw = scene.add.graphics().setDepth(1);
+    for (const b of buildings) this.building(g, b);
     this.update(0);
   }
 
@@ -52,7 +62,7 @@ export class TownView {
   }
 
   private label(x: number, y: number, text: string, color: number): void {
-    this.scene.add.bitmapText(x, y, FONT, text).setOrigin(0.5, 0).setTint(color);
+    this.labels.push(this.scene.add.bitmapText(x, y, FONT, text).setOrigin(0.5, 0).setTint(color));
   }
 
   /** The Maw breathes. Its edge is exactly where walking stops. */

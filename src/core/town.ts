@@ -1,16 +1,19 @@
 /** Town rules: the Maw's stage, what it has taken, and walking around. No drawing. */
-import { DISTRICTS, MAW, PLACES, TENT, TOWN, type DistrictDef, type PlaceDef, type PlaceId } from '../data/town';
+import { DISTRICTS, LAST_MAP, MAW, PLACES, TENT, TOWN, type DistrictDef, type PlaceDef, type PlaceId } from '../data/town';
 import { pushOut, type Bounds, type Point } from './geometry';
 import type { SaveData } from './save';
 
 export const MAX_STAGE = MAW.radius.length;
+/** The stage after the ending: everything is back, and only a scar is left of the Maw. */
+export const RESTORED = MAX_STAGE + 1;
 
-export const clampStage = (stage: number): number => Math.min(MAX_STAGE, Math.max(1, Math.floor(stage) || 1));
+export const clampStage = (stage: number): number => Math.min(RESTORED, Math.max(1, Math.floor(stage) || 1));
 
-/** Bosses beaten + 1. */
-export const mawStage = (save: SaveData): number => clampStage(save.beaten.length + 1);
+/** Bosses beaten + 1, until the last one falls. */
+export const mawStage = (save: SaveData): number =>
+  (save.beaten.includes(LAST_MAP) ? RESTORED : Math.min(MAX_STAGE, clampStage(save.beaten.length + 1)));
 
-export const mawRadius = (stage: number): number => MAW.radius[clampStage(stage) - 1]!;
+export const mawRadius = (stage: number): number => MAW.radius[clampStage(stage) - 1] ?? MAW.scar;
 
 export interface Building extends Bounds {
   id: PlaceId;
@@ -21,8 +24,8 @@ export interface Building extends Bounds {
   tent: boolean;
 }
 
-const building = (p: PlaceDef, stage: number): Building => {
-  const moved = p.tent !== undefined && p.swallowedAt !== undefined && stage >= p.swallowedAt;
+const building = (p: PlaceDef, stage: number, back = stage === RESTORED): Building => {
+  const moved = !back && p.tent !== undefined && p.swallowedAt !== undefined && stage >= p.swallowedAt;
   const box = moved ? { ...p.tent!, ...TENT } : { x: p.x, y: p.y, width: p.width, height: p.height };
   const open = p.opensAfter === undefined || stage > p.opensAfter;
   return { id: p.id, name: p.name, open, opensAfter: p.opensAfter, tent: moved, ...box };
@@ -34,12 +37,33 @@ export const buildings = (stage: number): Building[] => PLACES.map((p) => buildi
 export type DistrictState = 'standing' | 'frayed' | 'swallowed';
 
 export function districtState(d: DistrictDef, stage: number): DistrictState {
+  if (stage === RESTORED) return 'standing';
   if (d.swallowedAt !== undefined && stage >= d.swallowedAt) return 'swallowed';
   return d.frayedAt !== undefined && stage >= d.frayedAt ? 'frayed' : 'standing';
 }
 
-export const districts = (stage: number) =>
+export const districts = (stage: number): DistrictLook[] =>
   DISTRICTS.map((d) => ({ ...d, state: districtState(d, clampStage(stage)) }));
+
+export type DistrictLook = DistrictDef & { state: DistrictState };
+
+/** All there is to draw. */
+export interface TownLook {
+  buildings: readonly Building[];
+  districts: readonly DistrictLook[];
+  /** Of the Maw. */
+  radius: number;
+}
+
+export const townAt = (stage: number): TownLook =>
+  ({ buildings: buildings(stage), districts: districts(stage), radius: mawRadius(stage) });
+
+/** During the ending: what is in `back` stands again, and the Maw has closed by `part`, from 0 to 1. */
+export const townReturning = (back: ReadonlySet<string>, part: number): TownLook => ({
+  buildings: PLACES.map((p) => building(p, MAX_STAGE, back.has(p.id))),
+  districts: DISTRICTS.map((d) => ({ ...d, state: districtState(d, back.has(d.id) ? RESTORED : MAX_STAGE) })),
+  radius: mawRadius(MAX_STAGE) + (MAW.scar - mawRadius(MAX_STAGE)) * part,
+});
 
 /** Moves by (moveX, moveY), longer than 1 shortened to 1, sliding around buildings and the Maw. */
 export function walk(from: Point, moveX: number, moveY: number, dt: number, stage: number): Point {

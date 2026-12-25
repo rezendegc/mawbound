@@ -1,5 +1,6 @@
 import type { Bounds, Point } from '../core/geometry';
 import type { Step } from './pattern-types';
+import type { SceneId } from './story';
 
 export interface LanternsDef {
   health: number;
@@ -37,6 +38,8 @@ export interface BossPhase {
   feeds?: FeedDef;
   /** Locks one of the player's abilities at a time, each for this many seconds. */
   steals?: number;
+  /** Helpers who stand with the player each step in once. */
+  assists?: boolean;
   /** The boss puts out its light and the room goes dim. Bullets stay bright. */
   dark?: boolean;
   lanterns?: LanternsDef;
@@ -58,6 +61,10 @@ export interface BossDef {
   phases: readonly BossPhase[];
   /** A second body on the same health. Tracks of `together` choose who throws with `by`. */
   twin?: { sprite: string; home: Point };
+  /** Floor colors, if not the usual ones, and cracks across it. */
+  colors?: { floor: number; tile: number; cracks?: number };
+  /** Said before the first fight and after the first win. */
+  talk?: { before: SceneId; after: SceneId };
   /** Health share at which the fight is over; 0 if absent. */
   end?: number;
 }

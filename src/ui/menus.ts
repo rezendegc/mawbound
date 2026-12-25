@@ -1,6 +1,7 @@
 /** What each panel says and does. */
 import { buy } from '../core/economy';
 import { runMap } from '../data/maps';
+import { standing } from '../core/helpers';
 import type { SaveData } from '../core/save';
 import { yardRows } from '../core/shop';
 import { mawStage } from '../core/town';
@@ -55,13 +56,15 @@ export const mapView = (context: MenuContext) => (): PanelView => {
   const { panel } = context;
   const rows: PanelRow[] = MAPS.flatMap((map): PanelRow[] => {
     const { beaten, checkpoints, reached } = session.save;
-    if (!map.built) {
-      // Beating the boss before it would open this map, so say why it does not.
-      const open = beaten.includes(map.id - 1);
-      return [{ label: `${map.id}. ${map.name}`, right: open ? 'NOT BUILT YET' : 'SEALED', dim: true }];
-    }
     // Each map opens when the boss before it falls.
     if (map.id > 1 && !beaten.includes(map.id - 1)) return [{ label: `${map.id}. ${map.name}`, right: 'SEALED', dim: true }];
+    if (map.bossOnly) {
+      const allies = standing(session.save).map((h) => h.name);
+      return [{
+        label: `${map.id}. ${map.name}`, right: 'FACE VAEL', act: () => context.startAtBoss(map.id),
+        note: allies.length ? `WITH YOU: ${allies.join(', ')}` : session.save.helpers.length ? 'YOU GO ALONE. THE TAVERN CAN SEND HELPERS' : undefined,
+      }];
+    }
     if (runMap(map.id).needsDash && !session.save.upgrades.dash) return [{ label: `${map.id}. ${map.name}`, right: 'NEEDS DASH', dim: true }];
     const from = checkpoints[map.id];
     const enter = { label: `${map.id}. ${map.name}`, right: 'ENTER', act: () => context.startRun(map.id) };

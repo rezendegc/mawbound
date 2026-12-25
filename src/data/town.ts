@@ -57,6 +57,8 @@ export const MAW = {
   y: 150,
   /** Drawn radius at stages 1 to 7. */
   radius: [20, 28, 37, 46, 55, 64, 76],
+  /** What is left of it after the ending. */
+  scar: 12,
 };
 
 export const TOWN = {
@@ -74,21 +76,23 @@ export const TOWN = {
 export interface MapDef {
   id: number;
   name: string;
-  /** Built and playable. */
-  built: boolean;
+  /** No arenas: the gate leads straight to the boss. */
+  bossOnly?: boolean;
 }
 
 export const MAPS: readonly MapDef[] = [
-  { id: 1, name: 'HOLLOW MEADOW', built: true },
-  { id: 2, name: 'DROWNED MINE', built: true },
-  { id: 3, name: 'EMBER FOUNDRY', built: true },
-  { id: 4, name: 'GLASS ORCHARD', built: true },
-  { id: 5, name: 'CLOCKWORK CHAPEL', built: true },
-  { id: 6, name: 'STARLESS LIBRARY', built: true },
-  { id: 7, name: 'MAP 7', built: false },
+  { id: 1, name: 'HOLLOW MEADOW' },
+  { id: 2, name: 'DROWNED MINE' },
+  { id: 3, name: 'EMBER FOUNDRY' },
+  { id: 4, name: 'GLASS ORCHARD' },
+  { id: 5, name: 'CLOCKWORK CHAPEL' },
+  { id: 6, name: 'STARLESS LIBRARY' },
+  { id: 7, name: 'SWALLOWED PLAZA', bossOnly: true },
 ];
 
-/** What the king says at each stage: at most 3 lines of 90 characters. */
+export const LAST_MAP = 7;
+
+/** What the king says at each stage, then after the ending: at most 3 lines of 90 characters. */
 export const KING_LINES: readonly (readonly string[])[] = [
   ['THE BELL CAN PULL YOU BACK FROM THE MAW.', 'BUT EVERY TOLL CRACKS IT. THIS IS OUR LAST CHANCE.'],
   ['ONE OF YOUR GIFTS IS HOME.', 'THE MAW GREW ALL THE SAME. NOBODY CAN SAY WHY.'],
@@ -97,4 +101,5 @@ export const KING_LINES: readonly (readonly string[])[] = [
   ['THEY WERE PLUGGING IT. I KNEW.', 'WITHOUT YOUR STRENGTH NOBODY BEATS VAEL.'],
   ['THE HOUSES ARE GONE.', 'SOME OF THEM STILL CHEER FOR YOU. I WOULD NOT.'],
   ['ONLY THE KEEP IS LEFT.', 'THE LAST GATE IS OPEN. GO.'],
+  ['EVERYTHING IS BACK WHERE IT WAS. EXCEPT ME, I HOPE.', 'THE SCAR STILL OPENS FOR YOU, IF YOU MISS THEM.'],
 ];

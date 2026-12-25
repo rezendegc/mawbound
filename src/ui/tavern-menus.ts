@@ -1,11 +1,11 @@
 /** The tavern (hiring and sending helpers) and the alchemist (flasks). */
 import { brew, flaskUses } from '../core/flask';
 import {
-  assign, candidate, hire, hirePrice, isFrayed, placeOpen, placeSize, repeatLast, siteOf, skillOf, traitsOf,
+  assign, candidate, hire, hirePrice, isFrayed, placeOpen, placeSize, repeatLast, siteOf, skillOf, standing, traitsOf,
   workersAt, yieldOf, type Helper,
 } from '../core/helpers';
 import { FLASKS, type FlaskKind } from '../data/forge';
-import { HELPERS, SITES, STAFF, type PlaceId } from '../data/helpers';
+import { ASSISTS, HELPERS, SITES, STAFF, type PlaceId } from '../data/helpers';
 import { PALETTE } from '../data/palette';
 import { session } from '../game/session';
 import { resourceLine, type MenuContext } from './menus';
@@ -53,11 +53,14 @@ const assignView = (context: MenuContext, id: number) => (): PanelView => {
     const site = siteOf(p.id);
     const there = workersAt(save, p.id).length;
     const frayed = site && isFrayed(save, site);
+    const taken = p.id === 'gate' && standing(save).find((o) => o !== h && o.job === h.job);
     return {
       label: p.name, middle: site ? `+${yieldOf(save, h, site)} ${site.resource}` : '',
       right: `${there}/${placeSize(p.id)}${frayed ? ' FRAYED' : ''}`, tint: frayed ? PALETTE.m : undefined,
-      dim: h.at !== p.id && there >= placeSize(p.id),
-      note: !site ? STAFF.find((s) => s.id === p.id)!.bonus
+      dim: h.at !== p.id && (there >= placeSize(p.id) || !!taken),
+      note: taken ? `${taken.name} IS COMING ALREADY. ONE ${h.job} IS ENOUGH`
+        : p.id === 'gate' ? `AGAINST VAEL: ${ASSISTS[h.job].text}`
+        : !site ? STAFF.find((s) => s.id === p.id)!.bonus
         : frayed ? `MORE YIELD, ${Math.round(HELPERS.frayedRisk * 100)}% A SHIFT THAT SOMEONE HERE IS PULLED IN` : 'SAFE',
       act: () => { if (assign(save, id, p.id)) { session.store(); back(); } },
     };

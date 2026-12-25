@@ -33,11 +33,16 @@ export class DodgeBot {
   private readonly shape = makeShape('circle', 0, 0);
 
   private readonly hug: number;
+  private readonly stay: number;
   /** Who it hugs, or keeps away from: the pattern's thrower if absent. */
   foe: Point | null = null;
 
-  /** With `hug`, it tries to stay within that many px of the attacker, as a player with a dagger must. */
-  constructor(bounds: Bounds, hug = 0) {
+  /**
+   * With `hug`, it tries to stay within that many px of the attacker, as a player with a dagger must.
+   * Without it, the bot backs off, but no further than `stay` px.
+   */
+  constructor(bounds: Bounds, hug = 0, stay = Infinity) {
+    this.stay = stay;
     this.bounds = bounds;
     this.hug = hug;
     this.ahead = new BulletPool(FIELD.maxBullets, bounds, FIELD.spawnGap);
@@ -219,7 +224,7 @@ export class DodgeBot {
     const far = Math.hypot(x - attacker.x, y - attacker.y);
     const wall = Math.min(x - b.x, b.x + b.width - x, y - b.y, b.y + b.height - y);
     if (this.hug) return Math.max(0, far - this.hug) * 0.05 + this.wallCost(field, x, y);
-    return (Math.max(0, (laser ? 45 : RESPECT) - far) + Math.max(0, far - (laser ? 70 : Infinity))
+    return (Math.max(0, (laser ? 45 : RESPECT) - far) + Math.max(0, far - (laser ? 70 : this.stay))
       + Math.max(0, 40 - wall)) * 0.05 + this.wallCost(field, x, y);
   }
 }

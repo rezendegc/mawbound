@@ -7,6 +7,7 @@ import type { Field } from '../field';
 import { clamp, type Point } from '../geometry';
 import { subSeed } from '../run';
 import { PatternRunner } from '../runner';
+import { Assists, type Ally } from './assists';
 import { Hunger } from './hunger';
 import { Lanterns } from './lanterns';
 import { Theft } from './theft';
@@ -24,6 +25,8 @@ export interface FightOptions {
   intro: number;
   /** Start here instead of at the first phase. */
   phase?: number;
+  /** Who stands with the player. */
+  allies?: readonly Ally[];
 }
 
 /** Steps in which nothing is thrown. */
@@ -56,6 +59,7 @@ export class BossFight implements Point {
   private healed = 0;
   /** Charged by hits outside the openings, in phases that feed. */
   readonly hunger = new Hunger();
+  readonly assists: Assists;
   private readonly theft: Theft;
   private readonly field: Field;
   private readonly seed: number;
@@ -65,6 +69,7 @@ export class BossFight implements Point {
     this.field = field;
     this.seed = options.seed;
     this.theft = new Theft(options.seed);
+    this.assists = new Assists(options.allies ?? []);
     this.introTime = options.intro;
     this.phase = clamp(options.phase ?? 0, 0, def.phases.length - 1);
     this.x = def.home.x;
@@ -164,15 +169,17 @@ export class BossFight implements Point {
     if (this.field.runner?.waiting) return;
     this.vitals.tick(dt);
     this.passGreen();
-    const { steals, feeds } = this.def.phases[this.phase]!;
+    const { steals, feeds, assists } = this.def.phases[this.phase]!;
     if (feeds && !this.open) this.hunger.update(this, this.field, feeds);
     if (steals) this.theft.update(dt, steals);
+    if (assists) this.assists.update(dt, this, this.field, player);
     if (this.vitals.health > this.floor + 1e-9) return;
     this.field.clear();
     this.field.runner = null;
     if (this.lanterns) this.field.actor = this.lanterns = null;
     this.vitals.stunLeft = 0;
     this.theft.drop();
+    this.assists.drop(this.field);
     this.hunger.drop();
     this.green = this.lastGreen = null;
     if (this.phase === this.def.phases.length - 1) {
@@ -220,7 +227,8 @@ export class BossFight implements Point {
     this.time = 0;
   }
 
-  private dropHeart(): void {
+  /** Beside the boss, on the side with room. */
+  dropHeart(): void {
     const { room } = this.def;
     const down = this.y + BOSS.heart.drop < room.y + room.height - 8;
     this.heart = { x: this.x, y: this.y + (down ? BOSS.heart.drop : -BOSS.heart.drop) };

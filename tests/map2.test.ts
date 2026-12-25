@@ -44,7 +44,7 @@ function arena(waves: EnemyId[][], layout = 0, at = MINE.layouts[layout]!.start)
 describe('every map', () => {
   it('is open in town and has a layout for every arena', () => {
     for (const map of RUN_MAPS) {
-      expect(MAPS.find((m) => m.id === map.id)?.built).toBe(true);
+      expect(MAPS.find((m) => m.id === map.id)?.bossOnly).toBeUndefined();
       expect(map.layouts.length).toBeGreaterThanOrEqual(map.arenas.length);
       expect(planArena(7, map.arenas.length - 1, map.id).waves.length).toBeGreaterThan(0);
     }

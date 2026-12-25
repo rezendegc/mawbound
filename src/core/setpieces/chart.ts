@@ -1,4 +1,5 @@
-import type { LaneLayout } from '../../data/setpiece-types';
+import { LANES } from '../../data/setpieces';
+import type { ChartDef, LaneLayout } from '../../data/setpiece-types';
 
 export type LaneKey = 'left' | 'right' | 'up' | 'down';
 export const SQUARES = 5;
@@ -48,6 +49,40 @@ export function findPath(rows: readonly string[], layout: LaneLayout, start: num
     at = from[i]!.get(at)!;
   }
   return path;
+}
+
+export interface Section {
+  /** First beat, and the one after the last. */
+  from: number;
+  to: number;
+  layout: LaneLayout;
+}
+
+/** The parts of a chart, each on one layout. */
+export function sections({ layout, turns = [], rows }: ChartDef): Section[] {
+  const starts = [{ beat: 0, layout }, ...turns];
+  return starts.map((s, i) => ({ from: s.beat, to: starts[i + 1]?.beat ?? rows.length, layout: s.layout }));
+}
+
+export const sectionAt = (chart: ChartDef, beat: number): Section =>
+  sections(chart).findLast((s) => beat >= s.from) ?? sections(chart)[0]!;
+
+/** `findPath` for a whole chart: every section starts in the middle. */
+export function chartPath(chart: ChartDef, gold: boolean): number[] | null {
+  const parts = sections(chart).map((s) => findPath(chart.rows.slice(s.from, s.to), s.layout, LANES.start, gold));
+  return parts.every((p) => p !== null) ? parts.flat() : null;
+}
+
+/** Empty beats needed after a turn, so that no note is on its way while the squares move. */
+export const TURN_REST = 4;
+
+/** What is wrong with where a chart turns. */
+export function turnProblems(chart: ChartDef): string[] {
+  return sections(chart).slice(1).flatMap(({ from, to, layout }, i) => [
+    ...(chart.rows.slice(from, from + TURN_REST).some((r) => r !== '.....') ? [`turn ${i + 1}: notes too early`] : []),
+    ...(to - from <= TURN_REST ? [`turn ${i + 1}: nothing follows`] : []),
+    ...(layout === sections(chart)[i]!.layout ? [`turn ${i + 1}: the same layout`] : []),
+  ]);
 }
 
 function reachable(layout: LaneLayout, square: number): number[] {

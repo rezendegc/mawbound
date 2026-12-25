@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { homeScene } from '../../core/ending';
 import { PALETTE } from '../../data/palette';
 import { MenuInput } from '../../ui/input';
 import { confirmView } from '../../ui/menus';
@@ -34,7 +35,7 @@ export class TitleScene extends Phaser.Scene {
   private readonly main = (): PanelView => {
     const { save } = session;
     const played = save.prologue;
-    const play = () => this.scene.start('town', {});
+    const play = () => this.scene.start(homeScene(session.save), {});
     const prologue = () => this.scene.start('prologue', {});
     const skip = () => {
       session.save.prologue = true;

@@ -7,7 +7,7 @@ export type Resource = (typeof RESOURCES)[number];
 export type Resources = Record<Resource, number>;
 
 export type SiteId = 'woods' | 'quarry' | 'garden' | 'ruins';
-export type StaffId = 'forge' | 'alchemist' | 'merchant';
+export type StaffId = 'forge' | 'alchemist' | 'merchant' | 'gate';
 export type PlaceId = SiteId | StaffId;
 export type JobId = 'woodcutter' | 'miner' | 'herbalist' | 'scholar';
 
@@ -34,7 +34,25 @@ export const STAFF: readonly { id: StaffId; name: string; bonus: string; after: 
   { id: 'forge', name: 'FORGE', bonus: 'FORGING COSTS 10% LESS', after: 1 },
   { id: 'alchemist', name: 'ALCHEMIST', bonus: 'ONE MORE FLASK USE', after: 2 },
   { id: 'merchant', name: 'MERCHANT', bonus: 'ONE MORE BOX IN STOCK', after: 1 },
+  { id: 'gate', name: 'STAND WITH YOU', bonus: 'WAITS AT THE LAST GATE', after: 6 },
 ];
+
+/** What each job does once in the last fight. Only one of each can come along. Times in seconds, distances in px. */
+export const ASSISTS: Readonly<Record<JobId, { text: string; cry: string }>> = {
+  woodcutter: { text: 'BLOCKS A VOLLEY FOR YOU, ONCE', cry: 'BLOCKS IT' },
+  miner: { text: 'BREAKS THE WALLS THAT CLOSE IN, ONCE', cry: 'BREAKS THE WALL' },
+  herbalist: { text: 'DROPS A HEART WHEN YOU ARE HURT, ONCE', cry: 'DROPS A HEART' },
+  scholar: { text: 'SLOWS ALL BULLETS FOR 3 SECONDS, ONCE', cry: 'SLOWS THEM' },
+};
+
+export const ASSIST = {
+  /** Before the first one, and between two. */
+  gap: 5,
+  /** This many bullets this close call for the woodcutter, who wipes a circle around the player. */
+  block: { count: 5, near: 45, radius: 90 },
+  /** This many bullets in the room call for the scholar. */
+  slow: { count: 60, time: 3, part: 0.5 },
+};
 
 /** What forging and crafting each slot takes. */
 export const SLOT_RESOURCE: Readonly<Record<Slot, Resource>> = {
@@ -51,6 +69,8 @@ export const HELPERS = {
   /** Helpers at one site, and at one building. */
   siteSize: 4,
   staffSize: 1,
+  /** At the last gate: one of each job. */
+  gateSize: 4,
   /** Yield per shift is this plus the skill level. Away from their own job, the level counts as 1. */
   baseYield: 2,
   maxSkill: 5,

@@ -13,7 +13,7 @@ import type { SafetyCount } from './loot';
 import { isCheckpoint } from './run';
 import { fitLoadout, giftsOf, weaponSlots } from './unlocks';
 
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 
 export interface SaveData {
   version: number;
@@ -97,6 +97,8 @@ const MIGRATIONS: readonly ((old: Json) => Json)[] = [
   // Helpers arrived, and materials became wood and ore.
   (old) => ({ ...old, version: 7,
     resources: { wood: Math.ceil(count(old.materials) / 2), ore: Math.floor(count(old.materials) / 2) } }),
+  // Helpers can wait at the last gate, and scenes of the ending count as seen. Nothing old changes.
+  (old) => ({ ...old, version: 8 }),
 ];
 
 const isObject = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);

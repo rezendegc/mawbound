@@ -17,7 +17,7 @@ export interface DebugHook {
   clear(): boolean;
   /** In a run: takes a door or a results button. On the title or in town: picks a panel row. */
   choose(index: number): boolean;
-  /** Opens the town with the Maw at this stage (1-7). The save is not changed. */
+  /** Opens the town with the Maw at this stage (1-7, 8 after the ending). The save is not changed. */
   maw(stage: number): boolean;
   /** Adds gold, XP, boxes, one level of an upgrade or a worn item (by id) to the save, and stores it. Takes effect on the next run. */
   give(what: { gold?: number; xp?: number; upgrade?: UpgradeId; boxes?: number; item?: string }): SaveData;

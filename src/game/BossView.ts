@@ -8,6 +8,7 @@ import { BOSS } from '../data/bosses';
 import { IMPACT } from '../data/impact';
 import { PALETTE } from '../data/palette';
 import { BossBar } from '../ui/BossBar';
+import { AlliesView } from './AlliesView';
 import { TwinView } from './TwinView';
 import type { BossTarget, Combat, Target } from './Combat';
 import { text } from './setpieces/view';
@@ -29,6 +30,7 @@ export class BossView implements BossTarget {
   /** The lamps of the current phase. */
   readonly lanterns: LanternsView;
   private readonly twin: TwinView | null;
+  private readonly allies: AlliesView;
   private readonly bar: BossBar;
   private readonly heart: Phaser.GameObjects.Image;
   private readonly card: Phaser.GameObjects.BitmapText[] = [];
@@ -47,6 +49,7 @@ export class BossView implements BossTarget {
     this.floor = scene.add.graphics().setDepth(2);
     this.lanterns = new LanternsView(scene);
     this.twin = def.twin ? new TwinView(scene, fight, def.twin.sprite) : null;
+    this.allies = new AlliesView(scene, fight);
     const { x: left, y: top, width, height } = def.room;
     this.dim = scene.add.rectangle(left, top, width, height, PALETTE.k, 0.6).setOrigin(0).setDepth(2.2).setVisible(false);
     this.heart = scene.add.image(0, 0, 'heart', 0).setDepth(9).setVisible(false);
@@ -112,6 +115,7 @@ export class BossView implements BossTarget {
     if (dark) sprite.setTint(0x5a5478);
     else sprite.clearTint();
     this.lanterns.update(fight.lanterns);
+    this.allies.update(dt, combat);
     this.swing(combat);
     this.feed();
     if (fight.state === 'defeat') this.fall(combat);

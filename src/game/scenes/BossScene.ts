@@ -1,13 +1,18 @@
 import { BossFight } from '../../core/bosses/fight';
 import { applyRun, outfit } from '../../core/economy';
+import { endingDue } from '../../core/ending';
+import { standing } from '../../core/helpers';
 import { beatBoss, die, drinkFocus, gateRun, type RunState } from '../../core/run';
 import { bossStats } from '../../core/stats';
+import { firstTime } from '../../core/story';
 import { loadoutOf } from '../../core/unlocks';
 import { ABILITIES } from '../../data/abilities';
 import { BOSS, BOSSES, findBoss } from '../../data/bosses';
 import { FOCUS } from '../../data/combat';
 import { PLAYER } from '../../data/player';
+import type { SceneId } from '../../data/story';
 import { WEAPONS } from '../../data/weapons';
+import { Dialogue } from '../../ui/Dialogue';
 import { BossView } from '../BossView';
 import { Combat, type Target } from '../Combat';
 import { RunOverlay } from '../RunOverlay';
@@ -36,6 +41,9 @@ export class BossScene extends StepScene {
   private fight!: BossFight;
   private view!: BossView;
   private overlay!: RunOverlay;
+  private dialogue: Dialogue | null = null;
+  /** Won for the first time: the ending follows, not the results. */
+  private leaving = false;
   private readonly targets: Target[] = [];
 
   constructor() {
@@ -44,7 +52,8 @@ export class BossScene extends StepScene {
 
   create(params: BossParams): void {
     this.params = params;
-    this.manual = false;
+    this.manual = this.leaving = false;
+    this.dialogue = null;
     this.targets.length = 0;
     const def = findBoss(params.id ?? 1) ?? BOSSES[0]!;
     const seed = params.seed ?? params.run?.seed ?? Date.now() >>> 0;
@@ -58,11 +67,12 @@ export class BossScene extends StepScene {
     }
 
     this.combat = new Combat(this, {
-      room: def.room, start: def.playerStart, targets: this.targets, seed, hint: '', stats, 
+      room: def.room, start: def.playerStart, targets: this.targets, seed, hint: '', stats, colors: def.colors,
       loadout: params.practice ? undefined : loadoutOf(session.save),
       boss: (field) => {
         this.fight = new BossFight(def, field, {
           seed, phase: params.phase, intro: params.retry ? BOSS.retryIntro : BOSS.intro,
+          allies: params.practice ? [] : standing(session.save),
         });
         this.view = new BossView(this, this.fight);
         return this.view;
@@ -73,11 +83,42 @@ export class BossScene extends StepScene {
     if (params.weapon !== undefined) this.combat.player.equip(WEAPONS[params.weapon]!);
     this.combat.focus.value = Math.min(FOCUS.max, this.combat.focus.value + drinkFocus(this.run));
     this.overlay = new RunOverlay(this, (i) => this.choose(i));
-    if (import.meta.env.DEV && this.registry.get('practice')) this.input.keyboard!.on('keydown-ESC', () => this.scene.start('practice'));
+    this.bindTalk();
+    if (def.talk && !params.practice && firstTime(session.save, def.talk.before)) {
+      session.store();
+      this.say(def.talk.before, () => {});
+    }
     this.tick(0);
   }
 
+  private bindTalk(): void {
+    const press = () => this.dialogue?.press();
+    const keyboard = this.input.keyboard!;
+    for (const key of ['E', 'SPACE', 'ENTER']) keyboard.on(`keydown-${key}`, press);
+    keyboard.on('keydown-ESC', () => {
+      if (this.dialogue) this.dialogue.skip();
+      else if (import.meta.env.DEV && this.registry.get('practice')) this.scene.start('practice');
+    });
+    this.input.on('pointerdown', press);
+    this.input.gamepad?.on('down', (_: unknown, button: { index: number }) => {
+      if (button.index === 0) press();
+      if (button.index === 1) this.dialogue?.skip();
+    });
+  }
+
+  private say(id: SceneId, then: () => void): void {
+    this.dialogue = new Dialogue(this, id, () => {
+      this.dialogue = null;
+      then();
+    });
+  }
+
   protected tick(realDt: number): void {
+    if (this.dialogue || this.leaving) {
+      this.combat.idle(realDt);
+      this.dialogue?.update(realDt);
+      return;
+    }
     if (this.overlay.open) {
       this.overlay.tick(realDt);
       return;
@@ -95,6 +136,13 @@ export class BossScene extends StepScene {
   private win(): void {
     beatBoss(this.run, this.combat.player.hearts);
     const gifts = this.record();
+    const { talk } = this.fight.def;
+    if (talk && !this.params.practice && endingDue(session.save)) {
+      this.leaving = true;
+      this.combat.stopFight();
+      this.say(talk.after, () => this.scene.start('ending', {}));
+      return;
+    }
     this.overlay.results(this.run, [this.leaveLabel, 'FIGHT AGAIN'], this.params.practice ? [] : [
       `BOXES TO OPEN IN TOWN: ${session.save.boxes.length}`,
       ...(gifts.length ? [`IT GIVES BACK: ${gifts.join(', ')}`] : []),
@@ -132,9 +180,10 @@ export class BossScene extends StepScene {
     this.scene.restart({ id, phase, seed, practice, weapon, retry: true } satisfies BossParams);
   }
 
-  /** Debug only: ends the current phase. */
+  /** Debug only: ends the current phase, or the talking. */
   debugClear(): void {
-    this.fight.skip();
+    if (this.dialogue) this.dialogue.skip();
+    else this.fight.skip();
   }
 
   /** Debug only: picks a button, without waiting. */
@@ -151,7 +200,7 @@ export class BossScene extends StepScene {
       ...this.combat.debugState(),
       boss: { id: fight.def.id, x: r(fight.x), y: r(fight.y), hp: r(fight.vitals.health), max: fight.vitals.max },
       state: fight.state, phase: fight.phase, open: fight.open, heart: fight.heart,
-      results: this.overlay.open, won: run.won, gold: run.gold,
+      dialogue: this.dialogue !== null, results: this.overlay.open, won: run.won, gold: run.gold,
     };
   }
 }

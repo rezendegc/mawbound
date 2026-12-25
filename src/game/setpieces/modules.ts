@@ -4,6 +4,7 @@ import { Lanes } from '../../core/setpieces/lanes';
 import { Leeches } from '../../core/setpieces/leeches';
 import { Mirror } from '../../core/setpieces/mirror';
 import { Rally } from '../../core/setpieces/rally';
+import { Sequence } from '../../core/setpieces/sequence';
 import type { SetPieceWorld } from '../../core/setpieces/setpiece';
 import { CHARTS } from '../../data/charts';
 import { LOOPS } from '../../data/loops';
@@ -15,6 +16,7 @@ import { LanesView } from './LanesView';
 import { LeechesView } from './LeechesView';
 import { MirrorView } from './MirrorView';
 import { RallyView } from './RallyView';
+import { SequenceView } from './SequenceView';
 import type { ActiveSetPiece, Stage } from './view';
 
 /** Builds a set piece from its boss step. A new one adds a case here, its logic in core and its view next to this file. */
@@ -26,7 +28,7 @@ export function createSetPiece(step: SetPieceStep, world: SetPieceWorld, stage: 
       const piece = new Lanes(world, chart, music);
       return {
         piece, view: new LanesView(piece, stage),
-        keys: chart.layout === 'row' ? ['A', 'D', 'SPACE'] : ['W', 'A', 'S', 'D', 'SPACE'],
+        keys: chart.layout === 'row' && !chart.turns ? ['A', 'D', 'SPACE'] : ['W', 'A', 'S', 'D', 'SPACE'],
         hint: 'ONE PRESS IS ONE SQUARE - TAKE GOLD - DASH ON STRIPES',
         mute: () => { music.muted = true; },
       };
@@ -57,6 +59,13 @@ export function createSetPiece(step: SetPieceStep, world: SetPieceWorld, stage: 
       return {
         piece, view: new RallyView(piece, stage), keys: ['PARRY'],
         hint: 'RIGHT CLICK AS THE RING CLOSES - SEND IT BACK',
+      };
+    }
+    case 'sequence': {
+      const piece = new Sequence(world, seed, step.tiles);
+      return {
+        piece, view: new SequenceView(piece, stage, world.bounds), keys: ['W', 'A', 'S', 'D'],
+        hint: 'REMEMBER THE TILES - STAND ON EACH AS THE FLOOR BURSTS',
       };
     }
     case 'leeches': {

@@ -49,8 +49,10 @@ export function isFrayed(save: SaveData, site: SiteDef): boolean {
 
 export const workersAt = (save: SaveData, id: PlaceId): Helper[] => save.helpers.filter((h) => h.at === id && !h.caged);
 export const staffed = (save: SaveData, id: StaffId): boolean => workersAt(save, id).length > 0;
+/** Who stands with the player in the last fight. */
+export const standing = (save: SaveData): Helper[] => workersAt(save, 'gate');
 export const cagedCount = (save: SaveData): number => save.helpers.filter((h) => h.caged).length;
-export const placeSize = (id: PlaceId): number => (STAFF.some((s) => s.id === id) ? HELPERS.staffSize : HELPERS.siteSize);
+export const placeSize = (id: PlaceId): number => (id === 'gate' ? HELPERS.gateSize : STAFF.some((s) => s.id === id) ? HELPERS.staffSize : HELPERS.siteSize);
 
 export const hirePrice = (save: SaveData): number => Math.round(HELPERS.price * HELPERS.priceGrowth ** save.helpers.length);
 
@@ -80,6 +82,7 @@ export function hire(save: SaveData): boolean {
 export function assign(save: SaveData, id: number, place: PlaceId | null): boolean {
   const h = save.helpers.find((x) => x.id === id);
   if (!h || h.caged) return false;
+  if (place === 'gate' && workersAt(save, place).some((o) => o !== h && o.job === h.job)) return false;
   if (place && h.at !== place && (!placeOpen(save, place) || workersAt(save, place).length >= placeSize(place))) return false;
   h.at = place;
   if (place) h.last = place;
@@ -112,7 +115,8 @@ function roll(save: SaveData): Rng {
  */
 export function passShift(save: SaveData, away = false): Resources {
   const got = noResources();
-  if (!save.helpers.some((h) => h.at && !h.caged)) return got;
+  // Waiting at the gate is not work.
+  if (!save.helpers.some((h) => h.at && h.at !== 'gate' && !h.caged)) return got;
   const rng = roll(save);
   for (const site of SITES) {
     const workers = workersAt(save, site.id);
@@ -122,7 +126,7 @@ export function passShift(save: SaveData, away = false): Resources {
     }
   }
   for (const h of save.helpers) {
-    if (!h.at || h.caged) continue;
+    if (!h.at || h.at === 'gate' || h.caged) continue;
     const taught = workersAt(save, h.at).filter((o) => o !== h).reduce((s, o) => s + sum(o, 'teaches'), 0);
     h.worked += 1 + sum(h, 'practice') + taught;
   }

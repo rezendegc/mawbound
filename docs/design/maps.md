@@ -68,9 +68,10 @@ Three phases unless noted, starting at 100%, 65% and 30% health. Changing phase 
 - P1, Hollow Hands: `counterspiral`, `footfall`, wide `wave`s.
 - Set piece: `lanes`, Row, 130 bpm, 12 s. Also in the prologue, as a taste of what is coming.
 - P2, Theft: locks one of your abilities for 10 s at a time (heavy strike, parry, spells or Dawn; never the dash, which some attacks need); `cage`; `leeches` shaped like townsfolk.
-- P3, The Maw: `shrink`, `sequence`, and pieces of earlier maps falling as `boulder`s. Helpers assist here.
-- Set piece: `lanes`, switching between Row and Cross, 150 bpm.
-- P4, Hollow: no gimmicks, no set pieces. Three patterns, very dense, that you can only beat by dodging well.
+- P3, The Maw: `sequence` first, then `shrink` with `star`, pieces of earlier maps falling from the top wall as `boulder`s with `fan`, `ring` over `crack`s, and `sequence` again. Helpers assist here.
+- Set piece: `lanes`, Row, Cross, Row, 150 bpm, 19 s.
+- P4, Hollow: no gimmicks, no set pieces. Three patterns, very dense, that you can only beat by dodging well: `counterspiral`, `ring`, `snake`.
+- There are no arenas: the gate leads straight to him, also after a loss.
 
 ## Boss health
 `expected DPS x 0.5 uptime x target seconds`. Expected DPS is `32 x 1.027^(map-1)`: the starting dagger, plus the little a normal kit adds. Computed by `bossHealth`.

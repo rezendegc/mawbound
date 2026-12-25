@@ -68,8 +68,12 @@ function build(step: AreaStep, shot: number, ctx: AttackContext): Area[] {
     case 'tide':
     case 'surge':
       return wall(step, ctx);
-    case 'boulder':
-      return [boulder(step.radius, step.speed, telegraph, aim, ctx)];
+    case 'boulder': {
+      if (!step.falls) return [boulder(step.radius, step.speed, telegraph, aim, ctx)];
+      const from = { x: b.x + step.radius + rng.next() * (b.width - step.radius * 2), y: b.y + step.radius };
+      const down = Math.atan2(Math.max(1, target.y - from.y), target.x - from.x);
+      return [boulder(step.radius, step.speed, telegraph, down, { ...ctx, source: from })];
+    }
     case 'sweep': {
       const way = rng.next() < 0.5 ? 1 : -1;
       const start = aim - way * 100 * DEG;

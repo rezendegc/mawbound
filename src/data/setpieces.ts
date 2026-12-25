@@ -28,6 +28,9 @@ export const LANES = {
   goldDamage: 10,
   stun: 3,
   start: 2,
+  /** A chart that turns: beats before the new part at which the squares start to move, and seconds it takes. */
+  turnEarly: 0.5,
+  turnTime: 0.5,
   /** `visible` is how many beats ahead notes appear; they cover `fall` px in that time. */
   row: { spacing: 34, size: 30, y: 82, fall: 160, visible: 4, boss: { x: 0, y: -94 } },
   cross: { spacing: 36, size: 30, y: 6, fall: 72, visible: 3, boss: { x: -120, y: -72 } },
@@ -102,6 +105,23 @@ export const MIRROR = {
   stun: 3,
 };
 
+export const SEQUENCE = {
+  cols: 6,
+  rows: 4,
+  /** Seconds each tile is lit, and between the last one and the first burst. */
+  show: 0.5,
+  lead: 1.2,
+  /** Between two bursts. The next tile is a neighbor: 69 px at most, 0.77 s of walking, less from its edge. */
+  every: 1.15,
+  flash: 0.2,
+  /** After the last burst of a round. */
+  rest: 0.5,
+  damage: 1,
+  /** This many hits fail it. None is perfect. */
+  fail: 3,
+  stun: 3,
+};
+
 export const RALLY = {
   /** Before the first throw. */
   windup: 0.6,
@@ -137,6 +157,8 @@ export const SETPIECE_PRACTICE: readonly SetPiecePractice[] = [
   { id: 'lanes-clock-row', row: 'CHAPEL', label: 'ROW', step: { do: 'setpiece', id: 'lanes', chart: 'metronomeRow' } },
   { id: 'lanes-clock-cross', row: 'CHAPEL', label: 'CROSS', step: { do: 'setpiece', id: 'lanes', chart: 'metronomeCross' } },
   { id: 'lanes-shadow', row: 'SHADOW', label: 'BOSS', step: { do: 'setpiece', id: 'lanes', chart: 'shadowRow' } },
+  { id: 'lanes-vael', row: 'VAEL', label: 'SONG', step: { do: 'setpiece', id: 'lanes', chart: 'vael' } },
+  { id: 'sequence', row: 'VAEL', label: 'TILES', step: { do: 'setpiece', id: 'sequence', tiles: [4, 6] } },
   { id: 'chase', row: 'CHASE', label: 'RUN', step: { do: 'setpiece', id: 'chase' } },
   { id: 'mirror', row: 'MIRROR', label: 'PLAY', step: { do: 'setpiece', id: 'mirror' } },
   { id: 'rally', row: 'RALLY', label: 'PLAY', step: { do: 'setpiece', id: 'rally' } },

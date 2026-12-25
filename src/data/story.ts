@@ -63,9 +63,76 @@ export const SCENES = {
     king('That was the last plug, and it had your face. I am sorry. I would have knocked first.'),
     king('You have everything back now, and he knows it. The last gate is open.'),
   ],
+  /** Before the last fight, once. */
+  finaleIntro: [
+    vael('You again. In my plaza. I kept the crater just the way you left it.'),
+    vael('You took it all back, and broke six plugs to do it. I could not have done it without you.'),
+    vael('Now hold still. It worked so well last time.'),
+  ],
+  finaleWin: [
+    vael('Huh. No curse left, and no plugs either. I should have kept one for myself.'),
+    vael('I was only ever hungry, you know. Mind the edge. It closes fast.'),
+  ],
+  /** As the Maw closes; the credits follow. */
+  ending: [
+    king('It is closing. I can hear the market. I never thought I would miss the market.'),
+    king('It is giving everything back, one street at a time. Come up here and look.'),
+  ],
+  seventhBoss: [
+    king('You paid for all of this, and I sent the bill. I will be sorry for a long while.'),
+    { who: 'SMITH', text: 'My forge came back with a fish in it. I am keeping the fish.' },
+    king('The scar still opens for you, if you ever miss them. The scholars call it exercise.'),
+  ],
 } as const satisfies Record<string, readonly Line[]>;
 
 export type SceneId = keyof typeof SCENES;
+
+/** What is said instead to a player who won the prologue. The king's first words are `kingWin`. */
+export const DAWN_SCENES: Partial<Record<SceneId, readonly Line[]>> = {
+  firstBoss: [
+    king('A gift came home. You beat him with all six once, so I will not call one a miracle.'),
+    ...SCENES.firstBoss.slice(1),
+  ],
+  secondBoss: [
+    king('The miners saw your cape come up the shaft and cheered. They think it is over.'),
+    ...SCENES.secondBoss.slice(1),
+  ],
+  thirdBoss: [
+    king('The forge went into the Maw. The smith asks if you could win faster, like last time.'),
+    SCENES.thirdBoss[1],
+  ],
+  fourthBoss: [
+    SCENES.fourthBoss[0],
+    king('I knew. You had killed him once, and it was not enough. So I let the town pay for more.'),
+    SCENES.fourthBoss[2],
+  ],
+  fifthBoss: [
+    { who: 'BAKER', text: 'You beat him once. I watched it from my window. I do not have a window now.' },
+    ...SCENES.fifthBoss.slice(1),
+  ],
+  sixthBoss: [
+    SCENES.sixthBoss[0],
+    king('That was the last plug. It had your face, and your cape. It wore it worse.'),
+    SCENES.sixthBoss[2],
+  ],
+  finaleIntro: [
+    vael('You again. Nobody has killed me twice, and I would like to keep it that way.'),
+    vael('You kept the cape. I said to read the small print, not to wear it.'),
+    vael('There is no curse this time. I spent it all on you. Hold still.'),
+  ],
+  finaleWin: [
+    vael('Twice. Nobody does it twice. Please note that I was tired.'),
+    SCENES.finaleWin[1],
+  ],
+  ending: [
+    king('It is closing. Your first dawn was a trick of his. This one is real.'),
+    SCENES.ending[1],
+  ],
+  seventhBoss: [
+    king('The market calls you First Dawn now. I did not tell them. I think the cape did.'),
+    ...SCENES.seventhBoss.slice(1),
+  ],
+};
 
 /** Said once on arriving in town after a map's boss falls. */
 export const AFTER_BOSS: readonly { map: number; scene: SceneId }[] = [
@@ -75,4 +142,5 @@ export const AFTER_BOSS: readonly { map: number; scene: SceneId }[] = [
   { map: 4, scene: 'fourthBoss' },
   { map: 5, scene: 'fifthBoss' },
   { map: 6, scene: 'sixthBoss' },
+  { map: 7, scene: 'seventhBoss' },
 ];

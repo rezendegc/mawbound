@@ -5,7 +5,7 @@ import type { ChartDef } from './setpiece-types';
  *   . free   x red   = long red   G gold   S striped (the whole line: dash)
  * Neighboring reds are drawn as one wide red.
  * Row reads left to right. Cross reads left, up, center, down, right.
- * The player starts in the middle. Blank lines separate bars; four bars are one pass of the loop.
+ * The player starts in the middle, also after a turn to the other layout, which needs one empty bar. Blank lines separate bars; four bars are one pass of the loop.
  * Following the gold plays a tune: each square is a note of the loop's scale.
  */
 const chart = (text: string): readonly string[] => text.trim().split(/\s+/);
@@ -114,7 +114,26 @@ x..xx .G..x ..G.. SSSSS
 ..xG. .xGx. x.G.x SSSSS
 `);
 
+/** Vael: out and back in, on squares that keep changing shape. Row, cross, row. */
+const VAEL = chart(`
+..G.. .Gx.. G.x.. .Gx..
+..G.x ...G. x...G x..G.
+x.G.. .Gx.. ..G.x ..xG.
+..xGx xxG.x xxG.x SSSSS
+
+..... ..... ..... .....
+G.x.. .xG.. ..x.G ..Gx.
+.Gx.. ..G.. x.xG. x.G.x
+..x.G .xG.. Gxx.. SSSSS
+
+..... ..... ..... .....
+.Gx.. G.x.x .Gx.. ..G.x
+=..G. =.x.G =.xG. =.G..
+.xGx. .Gx.x x.G.x SSSSS
+`);
+
 export const CHARTS = {
+  vael: { layout: 'row', bpm: 150, rows: VAEL, turns: [{ beat: 16, layout: 'cross' }, { beat: 32, layout: 'row' }] },
   shadowRow: { layout: 'row', bpm: 130, rows: SHADOW_ROW },
   chapelIntro: { layout: 'row', bpm: 120, rows: CHAPEL_INTRO },
   metronomeRow: { layout: 'row', bpm: 120, rows: METRONOME_ROW },

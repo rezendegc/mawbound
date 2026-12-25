@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BeatClock } from '../src/core/setpieces/beat-clock';
-import { chartProblems, findPath, isStriped, neighbor, type LaneKey } from '../src/core/setpieces/chart';
+import { chartPath, chartProblems, findPath, isStriped, sections, turnProblems } from '../src/core/setpieces/chart';
 import { Lanes, type Music } from '../src/core/setpieces/lanes';
 import { renderLoop } from '../src/core/synth';
 import { CHARTS } from '../src/data/charts';
@@ -8,37 +8,25 @@ import { LOOPS } from '../src/data/loops';
 import { PLAYER } from '../src/data/player';
 import { LANES } from '../src/data/setpieces';
 import type { ChartDef } from '../src/data/setpiece-types';
-import { FRAME, run, world } from './helpers/setpiece';
+import { followGold as follow, FRAME, run, world } from './helpers/setpiece';
 
-const KEYS: LaneKey[] = ['left', 'right', 'up', 'down'];
 const all = Object.entries(CHARTS) as [string, ChartDef][];
 const chart = (...rows: string[]): ChartDef => ({ layout: 'row', bpm: 100, rows });
 
-/** Follows the gold path, pressing `late` seconds after each beat. */
-function follow(piece: Lanes, late = 0) {
-  const { rows, layout } = piece.chart;
-  const path = findPath(rows, layout, LANES.start, true)!;
-  let next = 0;
-  return () => {
-    while (next < rows.length && piece.clock.position + FRAME / 2 >= next * piece.clock.beatTime + late) {
-      const key = KEYS.find((k) => neighbor(layout, next ? path[next - 1]! : LANES.start, k) === path[next]);
-      if (isStriped(rows[next]!)) piece.press('dash');
-      else if (path[next] !== (next ? path[next - 1] : LANES.start)) piece.press(key!);
-      next++;
-    }
-  };
-}
 /** Advances to a song position in beats. */
 function until(piece: Lanes, beat: number) {
   while (piece.phase === 'intro' || piece.clock.beat < beat) piece.update(FRAME);
 }
 
 describe.each(all)('chart %s', (_, def) => {
-  it('is written correctly', () => expect(chartProblems(def.rows, def.layout)).toEqual([]));
+  it('is written correctly', () => {
+    for (const s of sections(def)) expect(chartProblems(def.rows.slice(s.from, s.to), s.layout)).toEqual([]);
+    expect(turnProblems(def)).toEqual([]);
+  });
 
   it('has a path with at most one step per beat, also for all the gold', () => {
-    expect(findPath(def.rows, def.layout, LANES.start, false)).not.toBeNull();
-    expect(findPath(def.rows, def.layout, LANES.start, true)).not.toBeNull();
+    expect(chartPath(def, false)).not.toBeNull();
+    expect(chartPath(def, true)).not.toBeNull();
   });
 
   it('fits the loop: whole passes, and dashes only on the crash', () => {
@@ -72,6 +60,36 @@ describe('charts', () => {
     expect(findPath(['.xxxx', 'xxxx.'], 'row', 1, false)).toBeNull();
     expect(findPath(['..xxx', 'SSSSS', '....G'], 'row', 2, true)).toBeNull();
     expect(chartProblems(['.=...', 'GG...', 'SS...'], 'row')).toHaveLength(3);
+  });
+});
+
+describe('turns', () => {
+  const { vael } = CHARTS as { vael: ChartDef };
+
+  it('the finale plays at 150 bpm and goes from row to cross and back', () => {
+    expect(vael.bpm).toBe(150);
+    expect(sections(vael).map((s) => s.layout)).toEqual(['row', 'cross', 'row']);
+  });
+
+  it('moves the player to the middle of the new squares, and a pause does not undo it', () => {
+    const piece = new Lanes(world(), vael);
+    until(piece, 15.2);
+    piece.press('left');
+    piece.press('left');
+    expect(piece.layout).toBe('row');
+    until(piece, 17.5);
+    expect(piece).toMatchObject({ layout: 'cross', square: LANES.start });
+    expect(piece.squares[1]!.y).toBeLessThan(piece.squares[3]!.y);
+    piece.pause();
+    piece.resume();
+    piece.update(FRAME);
+    expect(piece.clock.beat).toBeLessThan(15.5);
+    expect(piece.layout).toBe('cross');
+  });
+
+  it('finds notes that come too early after one', () => {
+    const bad: ChartDef = { ...vael, rows: vael.rows.map((r, i) => (i === 18 ? '..x..' : r)) };
+    expect(turnProblems(bad)).toHaveLength(1);
   });
 });
 
@@ -184,7 +202,7 @@ describe('time', () => {
 });
 
 describe('loops', () => {
-  it.each([100, 120, 130] as const)('%s bpm lasts a whole number of bars and is audible', (bpm) => {
+  it.each([100, 120, 130, 150] as const)('%s bpm lasts a whole number of bars and is audible', (bpm) => {
     const rate = 22050;
     const sound = renderLoop(LOOPS[bpm], rate);
     expect(sound.length).toBe(Math.round((16 * 60 * rate) / bpm));

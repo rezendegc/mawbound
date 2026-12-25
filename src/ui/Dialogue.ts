@@ -1,8 +1,9 @@
 import type * as Phaser from 'phaser';
-import { wrap } from '../core/story';
+import { linesOf, wrap } from '../core/story';
 import { PALETTE } from '../data/palette';
-import { SCENES, type Line, type SceneId } from '../data/story';
+import type { Line, SceneId } from '../data/story';
 import { FONT } from '../game/assets';
+import { session } from '../game/session';
 
 const BOX = { x: 12, y: 196, width: 456, height: 58 };
 /** Characters per second, and per line at double size. */
@@ -24,7 +25,7 @@ export class Dialogue {
   private closed = false;
 
   constructor(scene: Phaser.Scene, id: SceneId, onClose: () => void) {
-    this.lines = SCENES[id];
+    this.lines = linesOf(id, session.save);
     this.onClose = onClose;
     const g = scene.add.graphics().setDepth(110).setScrollFactor(0);
     g.fillStyle(PALETTE.k, 0.95).fillRect(BOX.x, BOX.y, BOX.width, BOX.height);

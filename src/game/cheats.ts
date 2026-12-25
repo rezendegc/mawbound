@@ -12,8 +12,8 @@ const GOLD = 1000;
 /**
  * Test keys, development builds only.
  * - Run: N ends the wave, M ends the arena or takes the first door.
- * - Boss and prologue: N or M ends the phase, or skips the talking.
- * - Town: 1-7 shows a Maw stage (not saved), O opens every built checkpoint and boss gate, G gives gold.
+ * - Boss, prologue and ending: N or M ends the phase, or skips the talking or the credits.
+ * - Town: 1-7 shows a Maw stage (not saved), O opens every checkpoint and boss gate, G gives gold.
  */
 export function installCheats(game: Phaser.Game): void {
   window.addEventListener('keydown', (event) => {
@@ -27,17 +27,16 @@ export function installCheats(game: Phaser.Game): void {
         if (stage === 'door') scene.debugChoose?.(0);
         else if (stage === 'arena') scene.debugClear?.();
       }
-    } else if (scene?.scene.key === 'boss' || scene?.scene.key === 'prologue') {
-      if (key === 'N' || key === 'M') scene.debugClear?.();
+    } else if (['boss', 'prologue', 'ending'].includes(scene?.scene.key ?? '')) {
+      if (key === 'N' || key === 'M') scene?.debugClear?.();
     } else if (scene?.scene.key === 'town') {
       const { dialog, panel } = scene.debugState?.() as { dialog: boolean; panel: unknown };
       if (dialog) return;
       if (key >= '1' && key <= '7' && key.length === 1 && !panel) scene.scene.restart({ stage: Number(key) });
       if (key === 'G') session.save.gold += GOLD;
       if (key === 'O') {
-        const built = MAPS.filter((m) => m.built).map((m) => m.id);
-        session.save.reached = [...new Set([...session.save.reached, ...built])];
-        for (const id of built) session.save.checkpoints[id] ??= CHECKPOINT_EVERY;
+        session.save.reached = MAPS.map((m) => m.id);
+        for (const m of MAPS) if (!m.bossOnly) session.save.checkpoints[m.id] ??= CHECKPOINT_EVERY;
       }
       if (key === 'G' || key === 'O') session.store();
     }

@@ -4,7 +4,7 @@ import { beatBoss, clearArena, die, newRun, takeDoor } from '../src/core/run';
 import { exportSave, importSave, newSave } from '../src/core/save';
 import { yardRows } from '../src/core/shop';
 import { finalStats } from '../src/core/stats';
-import { buildings, districts, MAX_STAGE, mawRadius, mawStage, spotAt, walk, type Spot } from '../src/core/town';
+import { buildings, districts, MAX_STAGE, mawRadius, mawStage, RESTORED, spotAt, walk, type Spot } from '../src/core/town';
 import { MAW, TOWN } from '../src/data/town';
 import { UPGRADES } from '../src/data/upgrades';
 
@@ -39,7 +39,8 @@ describe('town', () => {
   it('sets the stage from the bosses beaten, 1 to 7', () => {
     expect(mawStage(newSave())).toBe(1);
     expect(mawStage({ ...newSave(), beaten: [1] })).toBe(2);
-    expect(mawStage({ ...newSave(), beaten: [1, 2, 3, 4, 5, 6, 7] })).toBe(7);
+    expect(mawStage({ ...newSave(), beaten: [1, 2, 3, 4, 5, 6] })).toBe(7);
+    expect(mawStage({ ...newSave(), beaten: [1, 2, 3, 4, 5, 6, 7] })).toBe(RESTORED);
   });
 
   it('grows the Maw and takes districts, but never a service', () => {

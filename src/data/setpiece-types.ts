@@ -12,19 +12,24 @@ export type SetPieceStep =
   | { do: 'setpiece'; id: 'mirror' }
   /** One orb, parried back and forth. */
   | { do: 'setpiece'; id: 'rally' }
+  /** Tiles light up in order; then everything but the next one of them bursts, in that order. One round per number. */
+  | { do: 'setpiece'; id: 'sequence'; tiles: readonly number[] }
   | { do: 'setpiece'; id: 'leeches'; count: 2 | 3 | 4; /** Crows if absent. */ look?: 'folk' };
 export type SetPieceId = SetPieceStep['id'];
 
 export type LaneLayout = 'row' | 'cross';
 
 export interface ChartDef {
+  /** At the start. */
   layout: LaneLayout;
+  /** From these beats on, the squares form another layout. The bar that starts there must be empty. */
+  turns?: readonly { beat: number; layout: LaneLayout }[];
   bpm: LoopId;
   rows: readonly string[];
 }
 
 /** Loops are named after their speed. */
-export type LoopId = 100 | 120 | 130;
+export type LoopId = 100 | 120 | 130 | 150;
 
 /** Drums and bass, one character per 16th note, one string per bar. */
 export interface LoopDef {

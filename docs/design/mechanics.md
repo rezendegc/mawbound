@@ -51,6 +51,7 @@ Short sequences that change the rules, 10-20 s, usually between boss phases. The
 The boss flies to the top of the screen and the player snaps to **5 squares** at the bottom. One key press moves exactly one square. Notes fall on the beat of the music and land on the squares.
 
 - **Row:** five squares side by side, A and D. Notes fall from the top.
+- **Turns:** in the finale the squares change between row and cross during the song. The player is put in the middle, and the bar that starts there is empty.
 - **Cross:** one center square and four around it, W A S D. Notes come from all four sides.
 
 | Note | Meaning |
@@ -75,7 +76,7 @@ A thrown cage (dodgeable) or a scripted grab locks you in place. Alternate **A a
 2-4 minions attach with a **green beam** and the boss turns green. While any lives, hitting the boss **heals** it by the same amount, up to 10% of its health per set. Kill them all to stun the boss for 2 s. After 20 s the rest let go, without a stun. They move and shoot, so it is a dodging test with a target order.
 
 ### `sequence`: memory
-4-7 tiles light up in order, then the floor erupts everywhere except that path, in the same order.
+The floor is 6 by 4 tiles. 4-7 of them light up in order (0.5 s each), each a neighbor of the one before, the first beside the player. Then the whole floor bursts every 1.15 s, except for the next tile of that path. A filling red says when, never where. A burst costs 1 heart; three hits fail it, none is perfect and stuns the boss for 3 s. The boss can be hit meanwhile.
 
 ### `rally`: tennis (needs Parry, map 4 onward)
 The player is carried to the bottom of the room and stands still; the boss fires one orb. Press parry as the ring around the player closes (0.22 s, then 0.6 s of rest, so mashing fails). It returns faster, 5 times: the flights take 1.5 s down to 1 s. With two bodies they return it in turn. Winning stuns the boss for 3 s; missing costs 1 heart. It needs no Focus and ignores Parry's normal cooldown.

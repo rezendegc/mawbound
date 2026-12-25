@@ -1,7 +1,8 @@
 import * as Phaser from 'phaser';
 import { levelFor } from '../../core/economy';
 import type { Point } from '../../core/geometry';
-import { buildings, clampStage, mawStage, spotAt, walk, type Spot } from '../../core/town';
+import { homeScene } from '../../core/ending';
+import { buildings, clampStage, mawStage, MAX_STAGE, spotAt, townAt, walk, type Spot } from '../../core/town';
 import { PALETTE } from '../../data/palette';
 import { TOWN } from '../../data/town';
 import { forgeView } from '../../ui/forge-menus';
@@ -59,10 +60,10 @@ export class TownScene extends Phaser.Scene {
     this.opening = null;
     this.dialogue = null;
     this.look = session.save.firstDawn ? 'dawn' : 'player';
-    this.view = new TownView(this, this.stage);
+    this.view = new TownView(this, townAt(this.stage));
     this.player = this.add.sprite(this.at.x, this.at.y, this.look, 0).setOrigin(0.5, 0.75).setDepth(10);
     this.add.sprite(TOWN.king.x, TOWN.king.y, 'king', 0).setOrigin(0.5, 0.75).setDepth(9);
-    this.add.bitmapText(8, 8, FONT, `MAW STAGE ${this.stage}/7`).setTint(PALETTE.d);
+    this.add.bitmapText(8, 8, FONT, this.stage > MAX_STAGE ? 'THE MAW IS CLOSED' : `MAW STAGE ${this.stage}/${MAX_STAGE}`).setTint(PALETTE.d);
     this.purse = this.add.bitmapText(472, 8, FONT, '').setOrigin(1, 0);
     this.kitHint = this.add.bitmapText(472, 18, FONT, '').setOrigin(1, 0);
     this.prompt = this.add.bitmapText(240, 260, FONT, '').setOrigin(0.5, 0).setTint(PALETTE.y).setDepth(20);
@@ -78,7 +79,7 @@ export class TownScene extends Phaser.Scene {
       openBox: () => this.openBox(),
       exportSave: () => this.dialog('Your save. Copy this text and keep it somewhere safe.', session.export()),
       importSave: () => this.dialog('Paste a save. It replaces the one you have now.'),
-      reload: () => this.scene.start(session.save.prologue ? 'town' : 'title', {}),
+      reload: () => this.scene.start(homeScene(session.save), {}),
       tellStory: () => this.say(kingScene(session.save)),
     };
     this.menu = new MenuInput(this, {
@@ -206,7 +207,7 @@ export class TownScene extends Phaser.Scene {
       text,
       load: text === undefined ? (pasted) => {
         session.import(pasted);
-        this.time.delayedCall(0, () => this.scene.restart({}));
+        this.time.delayedCall(0, () => this.scene.start(homeScene(session.save), {}));
       } : undefined,
       onClose: () => { this.closeDialog = null; },
     });

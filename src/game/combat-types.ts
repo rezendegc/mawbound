@@ -31,7 +31,7 @@ export interface CombatOptions {
   targets: readonly Target[];
   /** Who asks for set pieces, if not the field's pattern. */
   asker?: () => Asker;
-  colors?: { floor: number; tile: number };
+  colors?: { floor: number; tile: number; cracks?: number };
   /** One of the targets, or what builds it from the field. Needed for attacks with set pieces. */
   boss?: BossTarget | ((field: Field) => BossTarget);
   seed: number;
