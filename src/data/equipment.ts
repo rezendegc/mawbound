@@ -29,6 +29,8 @@ export interface Item {
   affixes: readonly { stat: AffixStat; value: number }[];
   /** Armor only: at most 1. */
   hearts?: number;
+  /** Forge level, 0 to 10. */
+  level?: number;
 }
 
 export const MAX_AFFIXES = 3;

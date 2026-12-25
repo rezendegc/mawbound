@@ -1,6 +1,7 @@
 /** Boxes, items, dust and crafting. Nothing here draws. */
 import { AFFIX_MAX, type AffixStat, type Item } from '../data/equipment';
 import { BOXES, ITEMS, itemDef, RARITIES, RARITY, SAFETY, type ItemDef, type Rarity } from '../data/items';
+import { slotResource, staffed } from './helpers';
 import { Rng } from './rng';
 import type { RunState } from './run';
 import type { SaveData } from './save';
@@ -84,7 +85,7 @@ const hasItems = (map: number): boolean => ITEMS.some((i) => i.map === map);
 
 /** Pays the boxes for a finished run. Call before the map counts as beaten. Returns how many. */
 export function earnBoxes(save: SaveData, run: RunState): number {
-  if (save.runs % BOXES.refresh === 0) save.stock = BOXES.stock;
+  if (save.runs % BOXES.refresh === 0) save.stock = BOXES.stock + (staffed(save, 'merchant') ? 1 : 0);
   if (!run.won || !hasItems(run.map)) return 0;
   const count = save.beaten.includes(run.map) ? BOXES.perWin : BOXES.firstWin;
   for (let i = 0; i < count; i++) save.boxes.push({ kind: 'boss', map: run.map });
@@ -139,9 +140,10 @@ export function craft(save: SaveData, id: string): Item | null {
   const def = craftable(save).find((i) => i.id === id);
   if (!def || save.bag.length >= BOXES.bag) return null;
   const cost = RARITY[def.rarity].craft;
-  if (save.dust < cost.dust || save.materials < cost.materials) return null;
+  const resource = slotResource(save, def.slot);
+  if (save.dust < cost.dust || save.resources[resource] < cost.materials) return null;
   save.dust -= cost.dust;
-  save.materials -= cost.materials;
+  save.resources[resource] -= cost.materials;
   const item = makeItem(saveRng(save), def);
   save.bag.push(item);
   return item;

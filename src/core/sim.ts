@@ -1,11 +1,15 @@
 /** The economy simulator: players who learn, earn and buy. See "Targets" in progression.md. */
-import { AFFIX_MAX } from '../data/equipment';
+import { AFFIX_MAX, SLOTS, type Item } from '../data/equipment';
 import { BOSS_TARGETS } from '../data/progression';
+import { FORGE } from '../data/forge';
+import { RESOURCES, SITES, type Resources } from '../data/helpers';
 import { ARENAS } from '../data/run';
 import { SIM } from '../data/sim';
 import { UPGRADES } from '../data/upgrades';
 import { DAGGER } from '../data/weapons';
-import { applyRun, buy, upgradeCost } from './economy';
+import { applyRun, buy, outfit, upgradeCost } from './economy';
+import { assign, candidate, hire, hirePrice, passShift, placeOpen } from './helpers';
+import { forge } from './forge';
 import { Rng } from './rng';
 import { beatBoss, clearArena, die, gateRun, newRun, takeDoor, type RunState } from './run';
 import { newSave, type SaveData } from './save';
@@ -104,20 +108,42 @@ function learnRate(map: number): number {
 function play(rng: Rng, save: SaveData, map: number, full: boolean, won: boolean, seed: number): RunState {
   const stats = finalStats(save);
   const { hearts } = stats.player;
-  const run = full
+  const run = outfit(save, full
     ? newRun(seed, hearts, map, save.runs === 0, stats.goldGain)
-    : gateRun(seed, hearts, map, stats.goldGain);
+    : gateRun(seed, hearts, map, stats.goldGain));
   if (full) {
     while (run.stage === 'arena') {
       if (!won && rng.next() > SIM.arenaClear) break;
       clearArena(run, hearts);
       const door = run.doors[0] === 'boss' ? 0 : rng.next() < SIM.goldDoors ? run.doors.indexOf('gold') : -1;
-      takeDoor(run, door >= 0 ? door : Math.max(0, run.doors.findIndex((d) => d !== 'gold')));
+      // A caged helper is always worth the door.
+      const rescue = run.doors.indexOf('helper');
+      takeDoor(run, rescue >= 0 ? rescue : door >= 0 ? door : Math.max(0, run.doors.findIndex((d) => d !== 'gold')));
     }
   }
   if (won) beatBoss(run, hearts);
   else die(run, run.stage === 'boss' ? rng.next() : 0);
   return run;
+}
+
+/** Each to their own trade where it can be worked, else wherever there is room. */
+function sendOut(save: SaveData): void {
+  for (const h of save.helpers) {
+    if (h.caged) continue;
+    const open = SITES.filter((s) => placeOpen(save, s.id)).sort((a, b) => Number(b.job === h.job) - Number(a.job === h.job));
+    open.some((s) => assign(save, h.id, s.id));
+  }
+}
+
+/** Materials the forge can take at this tier: levels bought across one item per slot, cheapest first. */
+export function forgeLevels(resources: Resources, tier: number): number {
+  const save = newSave();
+  save.beaten = [1, 2, 3];
+  save.resources = { ...resources };
+  const items: Item[] = SLOTS.map((slot) => ({ slot, tier, affixes: [] }));
+  let levels = 0;
+  while ([...items].sort((a, b) => (a.level ?? 0) - (b.level ?? 0)).some((i) => forge(save, i))) levels++;
+  return levels;
 }
 
 /** Buys until nothing is affordable. Returns how many levels. */
@@ -127,6 +153,12 @@ function shop(save: SaveData): number {
     const open = UPGRADES.filter((u) => (save.upgrades[u.id] ?? 0) < u.max)
       .sort((a, b) => upgradeCost(a.id, save.upgrades[a.id] ?? 0) - upgradeCost(b.id, save.upgrades[b.id] ?? 0));
     const want = open.find((u) => (SIM.first as readonly string[]).includes(u.id)) ?? open[0];
+    // A helper is hired when cheaper than the next upgrade.
+    if (candidate(save) && (!want || hirePrice(save) < upgradeCost(want.id, save.upgrades[want.id] ?? 0)) && hire(save)) {
+      sendOut(save);
+      bought++;
+      continue;
+    }
     if (!want || !buy(save, want.id)) return bought;
     bought++;
   }
@@ -142,14 +174,20 @@ export interface PlayerResult {
   spent: number;
   earned: number;
   xp: number;
+  helpers: number;
+  rescues: number;
+  fromDoors: number;
+  resources: Resources;
 }
 
 function onePlayer(seed: number, rates: readonly number[]): PlayerResult {
   const rng = new Rng(seed);
   const luck = 1 + SIM.spread * (rng.next() * 2 - 1);
   const save = newSave();
+  save.helperSeed = seed;
   const out: PlayerResult = {
     attempts: [], emptyAttempts: [], minutes: 0, sessions: 0, sessionsWithBuy: 0, levels: 0, spent: 0, earned: 0, xp: 0,
+    helpers: 0, rescues: 0, fromDoors: 0, resources: save.resources,
   };
   let inSession = 0;
   let boughtInSession = 0;
@@ -172,13 +210,17 @@ function onePlayer(seed: number, rates: readonly number[]): PlayerResult {
       out.minutes += (full ? (SIM.minutes.arenas * run.cleared) / ARENAS.length : 0)
         + SIM.minutes.between + (run.cleared === ARENAS.length || !full ? (won ? fight : fight * rng.next()) / 60 : 0);
       out.earned += run.gold;
+      out.rescues += run.freed;
+      out.fromDoors += run.materials;
       applyRun(save, run);
+      sendOut(save);
       const before = save.gold;
       boughtInSession += shop(save);
       out.spent += before - save.gold;
       if (++inSession === SIM.sessionAttempts) {
         out.sessions++;
         if (boughtInSession) out.sessionsWithBuy++;
+        for (let k = 0; k < SIM.awayShifts; k++) passShift(save, true);
         inSession = 0;
         boughtInSession = 0;
       }
@@ -190,6 +232,7 @@ function onePlayer(seed: number, rates: readonly number[]): PlayerResult {
   });
   out.levels = Object.values(save.upgrades).reduce((a, b) => a + b, 0);
   out.xp = save.xp;
+  out.helpers = save.helpers.length;
   return out;
 }
 
@@ -198,6 +241,8 @@ export function simulate(players = SIM.players) {
   const results = Array.from({ length: players }, (_, i) => onePlayer(SIM.seed + i * 7919, rates));
   return { rates, results };
 }
+
+const materialsOf = (r: PlayerResult): number => RESOURCES.reduce((s, id) => s + r.resources[id], 0);
 
 /** At most 25 lines. */
 export function summary(players = SIM.players): string[] {
@@ -237,6 +282,11 @@ export function summary(players = SIM.players): string[] {
     `${mark(more <= 1)} empty kit needs ${pct(more)} more attempts (limit 100%)`,
     `${mark(kitOk)} expected kit adds 20-33 points of win chance from map 4 on`,
     `     gold earned ${Math.round(med((r) => r.earned))}, XP ${Math.round(med((r) => r.xp))}`,
+    `     helpers hired ${med((r) => r.helpers)}, rescued ${med((r) => r.rescues)} times`,
+    `     materials: ${RESOURCES.map((id) => `${id} ${Math.round(med((r) => r.resources[id]))}`).join(', ')}`,
+    `     doors gave ${Math.round(med((r) => r.fromDoors))} of ${Math.round(med(materialsOf))}, the rest came from helpers`,
+    `     forge levels that buys (of ${SLOTS.length * FORGE.max}): ${med((r) => forgeLevels(r.resources, 1))} on map 1 items, `
+      + `${med((r) => forgeLevels(r.resources, 6))} on map 6 items`,
   );
   lines.push('NOTE not modelled: dash recovery, extra dash, move speed and Focus also help. Judge them by playing.');
   return lines;

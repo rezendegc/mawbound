@@ -10,9 +10,7 @@ export interface PlaceDef {
   y: number;
   width: number;
   height: number;
-  /** Has a panel. The others are visible but closed. */
-  open: boolean;
-  /** Not built yet: the boss after which it will open. */
+  /** Closed until this many bosses are beaten. */
   opensAfter?: number;
   /** Stage at which the Maw takes the building, and where its keeper's tent then stands. */
   swallowedAt?: number;
@@ -22,12 +20,12 @@ export interface PlaceDef {
 export const TENT = { width: 30, height: 20 };
 
 export const PLACES: readonly PlaceDef[] = [
-  { id: 'keep', name: 'KEEP', x: 206, y: 18, width: 68, height: 36, open: true },
-  { id: 'yard', name: 'TRAINING YARD', x: 58, y: 106, width: 60, height: 32, open: true, swallowedAt: 7, tent: { x: 150, y: 26 } },
-  { id: 'forge', name: 'FORGE', x: 366, y: 106, width: 50, height: 32, open: false, opensAfter: 1, swallowedAt: 4, tent: { x: 300, y: 26 } },
-  { id: 'tavern', name: 'TAVERN', x: 62, y: 190, width: 52, height: 32, open: false, opensAfter: 1, swallowedAt: 7, tent: { x: 108, y: 26 } },
-  { id: 'merchant', name: 'MERCHANT', x: 362, y: 190, width: 56, height: 30, open: true, swallowedAt: 2, tent: { x: 342, y: 26 } },
-  { id: 'alchemist', name: 'ALCHEMIST', x: 150, y: 222, width: 44, height: 28, open: false, opensAfter: 2, swallowedAt: 7, tent: { x: 384, y: 26 } },
+  { id: 'keep', name: 'KEEP', x: 206, y: 18, width: 68, height: 36 },
+  { id: 'yard', name: 'TRAINING YARD', x: 58, y: 106, width: 60, height: 32, swallowedAt: 7, tent: { x: 150, y: 26 } },
+  { id: 'forge', name: 'FORGE', x: 366, y: 106, width: 50, height: 32, opensAfter: 1, swallowedAt: 4, tent: { x: 300, y: 26 } },
+  { id: 'tavern', name: 'TAVERN', x: 62, y: 190, width: 52, height: 32, opensAfter: 1, swallowedAt: 7, tent: { x: 108, y: 26 } },
+  { id: 'merchant', name: 'MERCHANT', x: 362, y: 190, width: 56, height: 30, swallowedAt: 2, tent: { x: 342, y: 26 } },
+  { id: 'alchemist', name: 'ALCHEMIST', x: 150, y: 222, width: 44, height: 28, opensAfter: 2, swallowedAt: 7, tent: { x: 384, y: 26 } },
 ];
 
 export type DistrictId = 'fountain' | 'market' | 'houses' | 'woods' | 'quarry' | 'garden';

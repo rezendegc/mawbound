@@ -2,20 +2,30 @@ import { ABILITIES, SPELL_IDS, type SpellId } from '../data/abilities';
 import { AFFIX_MAX, MAX_AFFIXES, type Item } from '../data/equipment';
 import { BOXES, itemDef, SAFETY, type BoxKind } from '../data/items';
 import { SCENES } from '../data/story';
+import { FORGE, FLASKS, type FlaskKind } from '../data/forge';
+import { RESOURCES, type Resources } from '../data/helpers';
 import { TALENTS } from '../data/talents';
 import { UPGRADES, type UpgradeId } from '../data/upgrades';
 import { DAGGER, WEAPONS } from '../data/weapons';
 import { levelFor } from './economy';
+import { noResources, parseHelpers, type Helper } from './helpers';
 import type { SafetyCount } from './loot';
 import { isCheckpoint } from './run';
 import { fitLoadout, giftsOf, weaponSlots } from './unlocks';
 
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 export interface SaveData {
   version: number;
   gold: number;
-  materials: number;
+  resources: Resources;
+  helpers: Helper[];
+  /** Decides who waits at the tavern and what befalls the helpers. */
+  helperSeed: number;
+  /** When the game was last open, in ms, for the shifts worked while away. 0 is never. */
+  clock: number;
+  /** The flask brewed for the next run. */
+  flask: FlaskKind | null;
   xp: number;
   upgrades: Partial<Record<UpgradeId, number>>;
   talents: string[];
@@ -57,7 +67,7 @@ export interface SaveData {
 }
 
 export const newSave = (): SaveData => ({
-  version: SAVE_VERSION, gold: 0, materials: 0, xp: 0, upgrades: {}, talents: [], weapons: [DAGGER.id], loadout: [DAGGER.id],
+  version: SAVE_VERSION, gold: 0, resources: noResources(), helpers: [], helperSeed: 1, clock: 0, flask: null, xp: 0, upgrades: {}, talents: [], weapons: [DAGGER.id], loadout: [DAGGER.id],
   abilities: [], spell: 'nova', equipment: [], runs: 0, reached: [], beaten: [], checkpoints: {}, bag: [], boxes: [], safety: { boss: { epic: 0, legendary: 0 }, merchant: { epic: 0, legendary: 0 } },
   boxSeed: 1, dust: 0, stock: BOXES.stock, pools: [],
   prologue: false, firstDawn: false, seen: [],
@@ -84,6 +94,9 @@ const MIGRATIONS: readonly ((old: Json) => Json)[] = [
   },
   // The prologue arrived. Older saves are past it.
   (old) => ({ ...old, version: 6, prologue: true }),
+  // Helpers arrived, and materials became wood and ore.
+  (old) => ({ ...old, version: 7,
+    resources: { wood: Math.ceil(count(old.materials) / 2), ore: Math.floor(count(old.materials) / 2) } }),
 ];
 
 const isObject = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -111,12 +124,22 @@ function items(v: unknown): Item[] {
       const stat = (Object.keys(AFFIX_MAX) as (keyof typeof AFFIX_MAX)[]).find((s) => s === a.stat);
       return stat ? [{ stat, value: Math.min(a.value, AFFIX_MAX[stat]) }] : [];
     }).slice(0, MAX_AFFIXES);
-    return [{ def: def.id, slot: def.slot, tier: def.map, affixes, ...(def.hearts ? { hearts: def.hearts } : {}) }];
+    const level = Math.min(FORGE.max, count(raw.level));
+    return [{ def: def.id, slot: def.slot, tier: def.map, affixes, ...(def.hearts ? { hearts: def.hearts } : {}), ...(level ? { level } : {}) }];
   });
 }
 
-/** One item per slot. */
-const worn = (v: unknown): Item[] => [...new Map(items(v).map((i) => [i.slot, i])).values()];
+/** One item per slot. The rest, such as after an item changed slot, goes back to the bag. */
+function worn(v: unknown): { equipment: Item[]; spare: Item[] } {
+  const all = items(v);
+  const equipment = [...new Map(all.map((i) => [i.slot, i])).values()];
+  return { equipment, spare: all.filter((i) => !equipment.includes(i)) };
+}
+
+const resources = (v: unknown): Resources => {
+  const at = isObject(v) ? v : {};
+  return Object.fromEntries(RESOURCES.map((r) => [r, count(at[r])])) as Resources;
+};
 
 /** Brings any older save up to date and drops what the game does not know. Throws on a newer or broken one. */
 export function migrate(input: unknown): SaveData {
@@ -138,14 +161,16 @@ export function migrate(input: unknown): SaveData {
     .filter((id): id is string => TALENTS.some((t) => t.id === id))
     .slice(0, levelFor(xp));
   const weapons = WEAPONS.map((w) => w.id).filter((id) => id === DAGGER.id || list(data.weapons).includes(id));
+  const { equipment, spare } = worn(data.equipment);
   const abilities = ABILITIES.map((a) => a.id).filter((id) => list(data.abilities).includes(id));
   return {
-    version: SAVE_VERSION, gold: count(data.gold), materials: count(data.materials), xp, upgrades, talents,
+    version: SAVE_VERSION, gold: count(data.gold), resources: resources(data.resources), helpers: parseHelpers(data.helpers), helperSeed: count(data.helperSeed) || 1,
+    clock: count(data.clock), flask: (Object.keys(FLASKS) as FlaskKind[]).find((f) => f === data.flask) ?? null, xp, upgrades, talents,
     weapons, abilities, loadout: fitLoadout(list(data.loadout), weapons, weaponSlots({ abilities })),
     spell: SPELL_IDS.find((s) => s === data.spell) ?? 'nova',
-    equipment: worn(data.equipment), runs: count(data.runs), reached: maps(data.reached), beaten: maps(data.beaten),
+    equipment, runs: count(data.runs), reached: maps(data.reached), beaten: maps(data.beaten),
     checkpoints: checkpoints(data.checkpoints),
-    bag: items(data.bag), dust: count(data.dust), stock: Math.min(BOXES.stock, count(data.stock)), pools: maps(data.pools),
+    bag: [...items(data.bag), ...spare], dust: count(data.dust), stock: Math.min(BOXES.stock + 1, count(data.stock)), pools: maps(data.pools),
     boxes: list(data.boxes).flatMap((b) => (isObject(b) && count(b.map) ? [{ kind: b.kind === 'merchant' ? 'merchant' as const : 'boss' as const, map: count(b.map) }] : [])),
     safety: { boss: safety(isObject(data.safety) && data.safety.boss), merchant: safety(isObject(data.safety) && data.safety.merchant) },
     boxSeed: count(data.boxSeed) || 1,

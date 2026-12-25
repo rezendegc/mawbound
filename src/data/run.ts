@@ -21,6 +21,7 @@ export const RUN = {
     heart: { enabled: true, label: 'HEART', amount: 1 },
     material: { enabled: true, label: 'MATERIAL', amount: 2 },
     event: { enabled: false, label: 'EVENT' },
+    /** Never drawn at random: offered while a helper is caged. */
     helper: { enabled: false, label: 'CAGED HELPER' },
   } satisfies Record<DoorType, { enabled: boolean; label: string; share?: number; amount?: number }>,
 };

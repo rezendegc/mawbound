@@ -1,3 +1,4 @@
+import { FLASK_EFFECT, type FlaskKind } from '../data/forge';
 import { XP } from '../data/progression';
 import { ARENAS, CHECKPOINT_EVERY, RUN, type DoorType } from '../data/run';
 import { Rng } from './rng';
@@ -24,6 +25,13 @@ export interface RunState {
   /** Offered while the stage is `door`. */
   doors: Door[];
   won: boolean;
+  /** Helpers still waiting to be freed, and those freed on this run. */
+  caged: number;
+  freed: number;
+  /** The flask brought along, its uses left, and whether any was drunk. */
+  flask: FlaskKind | null;
+  sips: number;
+  drank: boolean;
 }
 
 /** A separate, repeatable seed for each part of a run. */
@@ -33,6 +41,7 @@ export const subSeed = (seed: number, part: number): number =>
 export const newRun = (seed: number, maxHearts: number, map = 1, firstRun = false, goldGain = 1): RunState => ({
   seed, map, maxHearts, firstRun, goldGain, gate: false, xp: 0,
   stage: 'arena', arena: 0, cleared: 0, hearts: maxHearts, gold: 0, materials: 0, doors: [], won: false,
+  caged: 0, freed: 0, flask: null, sips: 0, drank: false,
 });
 
 /** Whether clearing this many arenas of a map opens a checkpoint. */
@@ -52,22 +61,35 @@ const share = (run: RunState, part: number): number =>
 
 const xpFor = (run: RunState, amount: number): number => Math.round(amount * XP.mapGrowth ** (run.map - 1));
 
-/** Two different rewards out of the enabled ones. */
-export function doorsFor(seed: number, cleared: number): Door[] {
+/** Two different rewards out of the enabled ones. A caged helper takes the second door until freed. */
+export function doorsFor(seed: number, cleared: number, caged = 0): Door[] {
   const rng = new Rng(subSeed(seed, 100 + cleared));
   const open = (Object.keys(RUN.doors) as DoorType[]).filter((d) => RUN.doors[d].enabled);
   const first = rng.pick(open);
-  return [first, rng.pick(open.filter((d) => d !== first))];
+  const second = rng.pick(open.filter((d) => d !== first));
+  return [first, caged > 0 ? 'helper' : second];
 }
+
+/** Uses one sip of this flask, if it is along and not empty. */
+function sip(run: RunState, kind: FlaskKind): boolean {
+  if (run.flask !== kind || run.sips <= 0) return false;
+  run.sips--;
+  run.drank = true;
+  return true;
+}
+
+/** Focus to add at the start of a fight. */
+export const drinkFocus = (run: RunState): number => (sip(run, 'focus') ? FLASK_EFFECT.focus : 0);
 
 export function clearArena(run: RunState, hearts: number): void {
   if (run.stage !== 'arena') return;
   run.hearts = hearts;
+  if (hearts < run.maxHearts && sip(run, 'heart')) run.hearts += FLASK_EFFECT.heart;
   run.cleared++;
   run.gold += share(run, RUN.arenaShare);
   run.xp += xpFor(run, XP.arena);
   run.stage = 'door';
-  run.doors = run.arena + 1 < ARENAS.length ? doorsFor(run.seed, run.arena + 1) : ['boss'];
+  run.doors = run.arena + 1 < ARENAS.length ? doorsFor(run.seed, run.arena + 1, run.caged) : ['boss'];
 }
 
 /** The reward is paid on taking the door. */
@@ -82,6 +104,10 @@ export function takeDoor(run: RunState, index: number): void {
   if (door === 'gold') run.gold += share(run, RUN.doors.gold.share);
   if (door === 'heart') run.hearts = Math.min(run.maxHearts, run.hearts + RUN.doors.heart.amount);
   if (door === 'material') run.materials += RUN.doors.material.amount;
+  if (door === 'helper') {
+    run.caged--;
+    run.freed++;
+  }
   run.arena++;
   run.stage = 'arena';
 }
@@ -110,6 +136,7 @@ export function die(run: RunState, bossDamage = 0): void {
 function end(run: RunState, won: boolean): void {
   run.stage = 'over';
   run.won = won;
+  if (sip(run, 'gold')) run.gold += Math.round(run.gold * FLASK_EFFECT.gold);
   if (!won) run.materials = Math.floor(run.materials * RUN.deathMaterials);
   if (run.firstRun) run.gold = Math.max(run.gold, RUN.firstRunGold);
 }

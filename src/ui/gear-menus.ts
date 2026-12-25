@@ -1,6 +1,8 @@
 /** The kit (what is worn and carried), boxes, the merchant and crafting. */
 import { buyWeapon } from '../core/economy';
 import { affixText, boxPrice, buyBox, craft, craftable, dustFor, grind, merchantMap, takeOff, wear } from '../core/loot';
+import { levelOf } from '../core/forge';
+import { slotResource } from '../core/helpers';
 import { weaponSlots } from '../core/unlocks';
 import { SPELLS } from '../data/abilities';
 import { SLOTS, type Item, type Slot } from '../data/equipment';
@@ -9,7 +11,7 @@ import { PALETTE } from '../data/palette';
 import { WEAPON_PRICES, WEAPONS } from '../data/weapons';
 import { session } from '../game/session';
 import { spellView, weaponView } from './loadout-menus';
-import type { MenuContext } from './menus';
+import { resourceLine, type MenuContext } from './menus';
 import type { PanelRow, PanelView } from './Panel';
 
 export const RARITY_COLOR: Readonly<Record<Rarity, number>> = {
@@ -22,7 +24,9 @@ const PAGE = 11;
 export const oddsLine = (): string =>
   RARITIES.map((r) => `${r} ${Math.round(RARITY[r].chance * 100)}%`).join('  ');
 
-const defOf = (item: Item): ItemDef => itemDef(item.def)!;
+export const defOf = (item: Item): ItemDef => itemDef(item.def)!;
+/** The name, with its forge level. */
+export const nameOf = (item: Item): string => `${defOf(item).name}${levelOf(item) ? ` +${levelOf(item)}` : ''}`;
 const best = (a: ItemDef, b: ItemDef) => RARITIES.indexOf(b.rarity) - RARITIES.indexOf(a.rarity);
 const wornIn = (slot: Slot): Item | undefined => session.save.equipment.find((i) => i.slot === slot);
 
@@ -35,7 +39,7 @@ function compare(item: Item): string[] {
 }
 
 /** A long list, a page at a time. */
-function paged(rows: PanelRow[], page: number, go: (page: number) => void): PanelRow[] {
+export function paged(rows: PanelRow[], page: number, go: (page: number) => void): PanelRow[] {
   if (rows.length <= PAGE) return rows;
   const pages = Math.ceil(rows.length / PAGE);
   return [...rows.slice(page * PAGE, (page + 1) * PAGE),
@@ -49,7 +53,7 @@ export const kitView = (context: MenuContext) => (): PanelView => {
     const item = wornIn(slot);
     const spare = save.bag.filter((i) => i.slot === slot).length;
     return {
-      label: slot === 'weapon' ? 'WEAPON CHARM' : slot, middle: item ? defOf(item).name : '-', tint: item && RARITY_COLOR[defOf(item).rarity],
+      label: slot === 'weapon' ? 'WEAPON CHARM' : slot, middle: item ? nameOf(item) : '-', tint: item && RARITY_COLOR[defOf(item).rarity],
       right: spare ? `${spare} IN BAG` : '', dim: !item && !spare,
       note: item ? itemLines(item) : spare ? 'PRESS E TO CHOOSE ONE' : 'BOXES FROM BOSSES HOLD ITEMS',
       act: () => panel.open(slotView(context, slot)),
@@ -62,10 +66,11 @@ export const kitView = (context: MenuContext) => (): PanelView => {
   if (save.abilities.includes('spells')) {
     held.push({ label: 'SPELL', middle: SPELLS[save.spell].name, note: SPELLS[save.spell].text, act: () => panel.open(spellView(context)) });
   }
-  const spare = save.bag.filter((i) => ['common', 'uncommon'].includes(defOf(i).rarity));
+  // Forged items are only ground one at a time.
+  const spare = save.bag.filter((i) => !levelOf(i) && ['common', 'uncommon'].includes(defOf(i).rarity));
   return {
     title: 'YOUR KIT', noteLines: 2,
-    lines: [`GOLD: ${save.gold}  MATERIALS: ${save.materials}  DUST: ${save.dust}  BAG: ${save.bag.length}/${BOXES.bag}`],
+    lines: [`GOLD: ${save.gold}  DUST: ${save.dust}  BAG: ${save.bag.length}/${BOXES.bag}`, resourceLine(save)],
     rows: [
       ...held, ...rows,
       { label: 'OPEN A BOX', right: String(save.boxes.length), dim: !save.boxes.length, act: () => context.openBox() },
@@ -86,7 +91,7 @@ const slotView = (context: MenuContext, slot: Slot, page = 0) => (): PanelView =
   const items = save.bag.filter((i) => i.slot === slot).sort((a, b) => best(defOf(a), defOf(b)));
   const now = wornIn(slot);
   const rows = paged(items.map((item) => ({
-    label: defOf(item).name, tint: RARITY_COLOR[defOf(item).rarity], right: defOf(item).rarity, note: compare(item),
+    label: nameOf(item), tint: RARITY_COLOR[defOf(item).rarity], right: defOf(item).rarity, note: compare(item),
     act: () => panel.open(itemView(context, item)),
   })), page, (p) => panel.open(slotView(context, slot, p)));
   return {
@@ -105,7 +110,7 @@ const itemView = (context: MenuContext, item: Item) => (): PanelView => {
   const { save } = session;
   const back = () => panel.open(slotView(context, item.slot));
   return {
-    title: defOf(item).name, lines: compare(item), back,
+    title: nameOf(item), lines: compare(item), back,
     rows: [
       { label: 'WEAR IT', act: () => { wear(save, item); session.store(); panel.open(kitView(context)); } },
       { label: 'TURN IT INTO DUST', right: `+${dustFor(item)}`, act: () => { grind(save, item); session.store(); back(); } },
@@ -138,7 +143,7 @@ export const merchantView = (context: MenuContext) => (): PanelView => {
   return {
     title: 'MERCHANT',
     lines: [
-      `GOLD: ${save.gold}  MATERIALS: ${save.materials}  DUST: ${save.dust}`, oddsLine(),
+      `GOLD: ${save.gold}  DUST: ${save.dust}`, resourceLine(save), oddsLine(),
       `EPIC OR BETTER WITHIN ${SAFETY.epic - epic} BOXES, LEGENDARY WITHIN ${SAFETY.legendary - legendary}`,
     ],
     rows: [
@@ -158,15 +163,16 @@ const craftView = (context: MenuContext, page = 0) => (): PanelView => {
   const back = () => panel.open(merchantView(context));
   const rows = craftable(save).sort(best).map((d): PanelRow => {
     const cost = RARITY[d.rarity].craft;
-    const can = save.dust >= cost.dust && save.materials >= cost.materials && save.bag.length < BOXES.bag;
+    const from = slotResource(save, d.slot);
+    const can = save.dust >= cost.dust && save.resources[from] >= cost.materials && save.bag.length < BOXES.bag;
     return {
-      label: d.name, middle: `     ${d.slot}`, right: `${cost.dust} DUST, ${cost.materials} MAT`,
+      label: d.name, middle: `     ${d.slot}`, right: `${cost.dust} DUST, ${cost.materials} ${from}`,
       tint: can ? RARITY_COLOR[d.rarity] : undefined, dim: !can, note: d.text,
       act: () => { if (craft(save, d.id)) session.store(); },
     };
   });
   return {
-    title: 'CRAFT', lines: [`DUST: ${save.dust}  MATERIALS: ${save.materials}`], back,
+    title: 'CRAFT', lines: [`DUST: ${save.dust}`, resourceLine(save)], back,
     rows: [...paged(rows, page, (p) => panel.open(craftView(context, p))), { label: 'BACK', act: back }],
   };
 };

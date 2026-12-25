@@ -2,7 +2,9 @@ import { XP } from '../data/progression';
 import { TALENTS } from '../data/talents';
 import { UPGRADES, type UpgradeId } from '../data/upgrades';
 import { WEAPON_PRICES } from '../data/weapons';
+import { freeHelper, passShift } from './helpers';
 import { earnBoxes } from './loot';
+import { flaskUses } from './flask';
 import { isCheckpoint, type RunState } from './run';
 import type { SaveData } from './save';
 import { grant, holdWeapon } from './unlocks';
@@ -68,10 +70,24 @@ export function applyRun(save: SaveData, run: RunState): string[] {
   if (run.stage !== 'over') return [];
   save.runs++;
   save.gold += run.gold;
-  save.materials += run.materials;
+  // Doors give building material: wood and ore.
+  save.resources.wood += Math.ceil(run.materials / 2);
+  save.resources.ore += Math.floor(run.materials / 2);
   save.xp += run.xp;
   earnBoxes(save, run);
+  if (run.drank) save.flask = null;
+  for (let i = 0; i < run.freed; i++) freeHelper(save);
+  // The shift is worked in the town as it was, before this win moves the Maw.
+  passShift(save);
   if (!run.won) return [];
   if (!save.beaten.includes(run.map)) save.beaten.push(run.map);
   return grant(save, run.map);
+}
+
+/** Call on a new run: the flask and whoever is waiting come along. */
+export function outfit(save: SaveData, run: RunState): RunState {
+  run.caged = save.helpers.filter((h) => h.caged).length;
+  run.flask = save.flask;
+  run.sips = save.flask ? flaskUses(save) : 0;
+  return run;
 }

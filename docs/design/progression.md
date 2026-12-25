@@ -53,7 +53,7 @@ Example legendary effects: *dash leaves a blade trail*; *Burst refunds 50 Focus 
 - **Never sold for real money.** Odds are shown on the box.
 - Never mix cosmetics into an equipment box.
 - Safety net per box type: Epic or better at least every 12 boxes, Legendary at least every 60. Show the counter.
-- Duplicates and unwanted items become **dust**. Dust plus materials crafts a *chosen* item from a pool you have opened, so bad luck has an end.
+- Duplicates and unwanted items become **dust**. Dust plus the slot's material (see `town.md`) crafts a *chosen* item from a pool you have opened, so bad luck has an end.
 - Opening takes under 2.5 s and can be skipped. Rarity color is revealed before the item.
 
 Cosmetics: capes, hats, dash trails, hit effects, bell sounds, town banners. No stats.
@@ -61,7 +61,7 @@ Cosmetics: capes, hats, dash trails, hit effects, bell sounds, town banners. No 
 ## Gold
 A full clear pays `100 x 1.4^(map-1)`. Each arena is worth 15% and the boss 25%, so a failed run pays for what was cleared. The very first run always pays at least 30 gold (the price of Dash). Starting at the boss gate pays 40% for a win, and up to 20% for a loss, in proportion to the health you removed.
 
-Door rewards come on top, paid when the door is taken: gold adds 10% of a full clear, heart restores 1, material gives 2.
+Door rewards come on top, paid when the door is taken: gold adds 10% of a full clear, heart restores 1, material gives 2 (one wood, one ore).
 
 ## Depth tiers
 After beating a boss, its map gets Depth 1-10. Each level: +5% enemy health, +15% gold, better box odds, and one modifier (an extra arm on spirals, faster songs, shorter openings, no hearts, and so on). Difficulty comes from the modifiers. It is optional and never required for the story.

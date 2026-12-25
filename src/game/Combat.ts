@@ -75,7 +75,7 @@ export class Combat {
     this.burstDef = { cost, radius: BURST.radius + traits.burstRadius, damage: (BURST.damage * cost) / BURST.cost };
     this.focus = new Focus(focus, this.stats.focusGain);
     this.field = new Field({ ...FIELD, hurtClear: FIELD.hurtClear + traits.hurtClear }, focus, PLAYER.hitboxRadius, options.room);
-    this.gear = new Gear(this.stats.rules, this.field, this.focus);
+    this.gear = new Gear(this.stats.rules, this.field, this.focus, this.stats.ruleScale);
     this.abilities = new Abilities(this.loadout.abilities, this.loadout.spell, this.field, this.focus);
     this.areaView = new AreaView(scene, options.room, () => this.sfx.stomp());
     this.view = new PlayerView(scene, options.look ?? (session.save.firstDawn ? 'dawn' : 'player'));

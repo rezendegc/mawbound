@@ -142,11 +142,11 @@ describe('wearing, dust and crafting', () => {
   it('crafts a chosen item from an opened pool only, for its price', () => {
     const save = newSave();
     save.dust = 200;
-    save.materials = 40;
+    Object.assign(save.resources, { wood: 40, ore: 40, herbs: 40, essence: 40 });
     expect(craft(save, 'reaper')).toBeNull();
     save.pools = [1];
     expect(craft(save, 'reaper')).toMatchObject({ def: 'reaper', slot: 'boots' });
-    expect(save).toMatchObject({ dust: 0, materials: 8 });
+    expect(save).toMatchObject({ dust: 0, resources: { wood: 8, ore: 40 } });
     expect(craft(save, 'straw')).toBeNull();
   });
 });

@@ -4,9 +4,11 @@ import type { Point } from '../../core/geometry';
 import { buildings, clampStage, mawStage, spotAt, walk, type Spot } from '../../core/town';
 import { PALETTE } from '../../data/palette';
 import { TOWN } from '../../data/town';
+import { forgeView } from '../../ui/forge-menus';
 import { kitView, merchantView } from '../../ui/gear-menus';
+import { alchemistView, tavernView } from '../../ui/tavern-menus';
 import { MenuInput } from '../../ui/input';
-import { closedView, keepView, mapView, yardView, type MenuContext } from '../../ui/menus';
+import { closedView, resourceLine, keepView, mapView, yardView, type MenuContext } from '../../ui/menus';
 import { Panel } from '../../ui/Panel';
 import { openSaveDialog } from '../../ui/save-dialog';
 import { openBox } from '../../core/loot';
@@ -159,7 +161,7 @@ export class TownScene extends Phaser.Scene {
     this.pose(x, y);
     this.view.update(dt);
     const { save } = session;
-    this.purse.setText(`GOLD ${save.gold}  MAT ${save.materials}  LEVEL ${levelFor(save.xp)}`);
+    this.purse.setText(`GOLD ${save.gold}  ${resourceLine(save)}  LEVEL ${levelFor(save.xp)}`);
     const spot = still ? null : spotAt(this.at, this.stage);
     const boxes = save.boxes.length;
     this.kitHint.setText(`I: KIT${boxes ? ` (${boxes} BOX${boxes > 1 ? 'ES' : ''} TO OPEN)` : ''}`).setTint(boxes ? PALETTE.y : PALETTE.d);
@@ -189,7 +191,10 @@ export class TownScene extends Phaser.Scene {
     else if (spot === 'keep') this.panel.open(keepView(this.context));
     else if (spot === 'yard') this.panel.open(yardView(this.context));
     else if (spot === 'merchant') this.panel.open(merchantView(this.context));
-    else {
+    else if (buildings(this.stage).find((p) => p.id === spot)!.open) {
+      const views = { tavern: tavernView, forge: forgeView, alchemist: alchemistView };
+      this.panel.open(views[spot](this.context));
+    } else {
       const place = buildings(this.stage).find((p) => p.id === spot)!;
       this.panel.open(closedView(this.panel, place.name, place.opensAfter ?? 1));
     }

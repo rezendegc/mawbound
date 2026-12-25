@@ -1,5 +1,6 @@
 /** What each panel says and does. */
 import { buy } from '../core/economy';
+import type { SaveData } from '../core/save';
 import { yardRows } from '../core/shop';
 import { mawStage } from '../core/town';
 import { KING_LINES, MAPS } from '../data/town';
@@ -21,6 +22,9 @@ export interface MenuContext {
   /** The king tells the story again. */
   tellStory(): void;
 }
+
+export const resourceLine = ({ resources: r }: SaveData): string =>
+  `WOOD ${r.wood}  ORE ${r.ore}  HERBS ${r.herbs}  ESSENCE ${r.essence}`;
 
 const closeRow = (panel: Panel): PanelRow => ({ label: 'BACK', act: () => panel.close() });
 
@@ -89,4 +93,4 @@ export const keepView = (context: MenuContext) => (): PanelView => {
 };
 
 export const closedView = (panel: Panel, name: string, opensAfter: number) => (): PanelView =>
-  ({ title: name, lines: ['THIS PLACE IS NOT BUILT YET.', `IN THE FULL GAME IT OPENS AFTER BOSS ${opensAfter}.`], rows: [closeRow(panel)], back: () => panel.close() });
+  ({ title: name, lines: [`IT OPENS AFTER BOSS ${opensAfter}.`], rows: [closeRow(panel)], back: () => panel.close() });

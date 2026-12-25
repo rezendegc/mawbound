@@ -16,6 +16,8 @@ export const SIM = {
   arenaClear: 0.93,
   minutes: { arenas: 3, between: 0.75 },
   sessionAttempts: 3,
+  /** Shifts that pass while away, between two sessions. */
+  awayShifts: 3,
   /** What players buy first: cheapest next level, after these. */
   first: ['dash'] as const,
   /** Upgrade levels a map's boss expects, per map past the first, and the maps from which an extra heart and a damage affix are likely. */

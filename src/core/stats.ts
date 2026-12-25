@@ -1,8 +1,10 @@
 import { BLINK } from '../data/abilities';
+import { FORGE } from '../data/forge';
 import { AFFIX_MAX, AFFIX_TOTAL, MAX_BOSS_HEARTS, MAX_HEARTS, type AffixStat, type Item } from '../data/equipment';
 import { itemDef, RULES, type RuleId, type Traits } from '../data/items';
 import { PLAYER } from '../data/player';
 import { SCALING } from '../data/progression';
+import { forgeScale } from './forge';
 import { TALENTS } from '../data/talents';
 import type { PlayerDef } from '../data/types';
 import { UPGRADES, type UpgradeId } from '../data/upgrades';
@@ -23,6 +25,8 @@ export interface Stats {
   goldGain: number;
   traits: Traits;
   rules: ReadonlySet<RuleId>;
+  /** How much forging strengthens each rule. */
+  ruleScale: Partial<Record<RuleId, number>>;
 }
 
 const NO_TRAITS: Traits = {
@@ -48,14 +52,27 @@ export function finalStats(kit: Kit): Stats {
   const talentDps = TALENTS.reduce((sum, t) => sum + (kit.talents.includes(t.id) ? t.dps ?? 0 : 0), 0);
   const armor = Math.min(1, kit.equipment.find((i) => i.slot === 'armor')?.hearts ?? 0);
   const { dash } = PLAYER;
-  const defs = kit.equipment.flatMap((i) => itemDef(i.def) ?? []);
+  const worn = kit.equipment.flatMap((item) => {
+    const def = itemDef(item.def);
+    return def ? [{ def, level: item.level ?? 0 }] : [];
+  });
   const traits = { ...NO_TRAITS };
-  for (const d of defs) for (const [key, value] of Object.entries(d.traits ?? {})) traits[key as keyof Traits] += value;
+  const ruleScale: Stats['ruleScale'] = {};
+  for (const { def, level } of worn) {
+    const scale = forgeScale(level);
+    for (const [name, value] of Object.entries(def.traits ?? {})) {
+      const key = name as keyof Traits;
+      // Forging strengthens what an item does, not its drawbacks. The Burst cost moves with its damage.
+      traits[key] += value > 0 || key === 'burstCost' ? value * scale : value;
+    }
+    if (def.hearts && !def.traits && !def.rule) traits.hurtClear += FORGE.heartWipe * level;
+    if (def.rule) ruleScale[def.rule] = scale;
+  }
   return {
     player: {
       ...PLAYER,
       baseDps: PLAYER.baseDps * (1 + up('might')) * (1 + affix('damage')) * (1 + talentDps),
-      ...(defs.some((d) => d.rule === 'lunge') ? { lungeReach: RULES.lunge } : {}),
+      ...(ruleScale.lunge ? { lungeReach: 1 + (RULES.lunge - 1) * ruleScale.lunge } : {}),
       attackSpeed: (1 + up('haste')) * (1 + affix('attackSpeed')),
       moveSpeed: (PLAYER.moveSpeed + up('swiftness')) * (1 + affix('moveSpeed')),
       hearts: Math.min(MAX_HEARTS, PLAYER.hearts + up('vitality') + armor),
@@ -70,7 +87,8 @@ export function finalStats(kit: Kit): Stats {
     focusGain: (1 + up('focus')) * (1 + affix('focusGain')),
     goldGain: (1 + up('fortune')) * (1 + affix('goldGain')),
     traits,
-    rules: new Set(defs.flatMap((d) => d.rule ?? [])),
+    rules: new Set(worn.flatMap(({ def }) => def.rule ?? [])),
+    ruleScale,
   };
 }
 

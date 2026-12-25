@@ -1,10 +1,11 @@
 import { BossFight } from '../../core/bosses/fight';
-import { applyRun } from '../../core/economy';
-import { beatBoss, die, gateRun, type RunState } from '../../core/run';
+import { applyRun, outfit } from '../../core/economy';
+import { beatBoss, die, drinkFocus, gateRun, type RunState } from '../../core/run';
 import { bossStats } from '../../core/stats';
 import { loadoutOf } from '../../core/unlocks';
 import { ABILITIES } from '../../data/abilities';
 import { BOSS, BOSSES, findBoss } from '../../data/bosses';
+import { FOCUS } from '../../data/combat';
 import { PLAYER } from '../../data/player';
 import { WEAPONS } from '../../data/weapons';
 import { BossView } from '../BossView';
@@ -50,6 +51,7 @@ export class BossScene extends StepScene {
     const stats = params.practice ? undefined : bossStats(session.save);
     const hearts = stats?.player.hearts ?? PLAYER.hearts;
     this.run = params.run ?? gateRun(seed, hearts, def.id, stats?.goldGain);
+    if (!params.run && !params.practice) outfit(session.save, this.run);
     if (!params.practice && !session.save.reached.includes(def.id)) {
       session.save.reached.push(def.id);
       session.store();
@@ -69,6 +71,7 @@ export class BossScene extends StepScene {
     });
     this.combat.player.hearts = Math.min(this.run.hearts, hearts);
     if (params.weapon !== undefined) this.combat.player.equip(WEAPONS[params.weapon]!);
+    this.combat.focus.value = Math.min(FOCUS.max, this.combat.focus.value + drinkFocus(this.run));
     this.overlay = new RunOverlay(this, (i) => this.choose(i));
     if (import.meta.env.DEV && this.registry.get('practice')) this.input.keyboard!.on('keydown-ESC', () => this.scene.start('practice'));
     this.tick(0);

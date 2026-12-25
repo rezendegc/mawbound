@@ -14,28 +14,36 @@ One screen the player walks around in, Maw at the center. Everything is reachabl
 | Alchemist | One flask per run: 1 heart, 50 Focus or bonus gold | Boss 2 |
 
 ## Helpers
-Hire up to 8. The first costs 100 gold, each next one 1.35x more. Each has a name, a portrait, one job skill (level 1-5, improves by working) and one trait.
+Hire up to 8. The first costs 100 gold, each next one 1.35x more. The one waiting at the tavern has a name, a job (woodcutter, miner, herbalist, scholar) with skill 1-5, and one trait. Numbers and the 12 traits are in `src/data/helpers.ts`. Portraits are not drawn yet.
 
-| Site | Resource | Used for |
-|---|---|---|
-| Old Woods | Wood | Weapons, buildings |
-| Quarry | Ore | Forging, armor |
-| Garden | Herbs | Flasks, charms |
-| Ruins (after boss 3) | Essence | Relics, forging +7 and above |
+| Site | Job | Resource | Used for |
+|---|---|---|---|
+| Old Woods | woodcutter | Wood | Weapons and boots |
+| Quarry | miner | Ore | Armor |
+| Garden | herbalist | Herbs | Flasks, charms |
+| Ruins (after boss 3) | scholar | Essence | Relics, forging +7 and above |
 
-**One unit of time: the shift.** A shift passes when a run ends, plus one per 10 real minutes away, at most 12 stored. Yield per helper per shift: `2 + skill level`. Playing is always the faster way.
+**One unit of time: the shift.** A shift passes when a run ends, plus one per 10 real minutes with the game closed, at most 12 per absence. Yield per helper per shift: `2 + skill level`; away from their own job the level counts as 1. Skill rises every 10 shifts worked. Playing is always the faster way. Material doors give wood and ore.
 
-Each site holds 4 helpers. A helper can also staff a building: forge (-10% cost), alchemist (+1 flask use), merchant (+1 stock).
+Each site holds 4 helpers. A helper can instead staff a building: forge (-10% cost), alchemist (+1 flask use), merchant (+1 stock at the next refill). Sending one takes two clicks (helper, place); **Repeat last** sends everyone resting back.
 
 ## Frayed sites: the management decision
 When the Maw reaches a site (`story.md`, Maw stages) it becomes **frayed**:
 - Yield is x1.5.
 - Each shift, 15% chance that one helper there is pulled in.
 
-A lost helper appears behind a "caged helper" door on the next run. Freeing them brings them back with a second, stronger trait. Helpers **never die** and wait as long as needed. So the choice is safe and slow, or richer with a rescue to do.
+A lost helper appears behind a "caged helper" door on the next run: it takes the second door at every choice until taken. Taking it frees the one who has waited longest, with a second, stronger trait (the four that only the Maw teaches). Helpers **never die**, cannot be dismissed and wait as long as needed. So the choice is safe and slow, or richer with a rescue to do.
+
+Shifts that pass while the game is closed count frayed sites as ordinary ones: no extra yield, nobody pulled in. Being away is never punished.
 
 ## Forging
-Each + improves what makes the item special (range, duration or size of its effect), never its damage. It never fails and never breaks. Cost rises with tier and level; +7 and above needs essence. Moving an item's level to another of the same slot costs 20% of the materials.
+Each + makes what is special about the item 3% stronger (+30% at +10): its trait or rule, never its drawback, damage or hearts. Armor that only gives a heart instead widens the circle of bullets wiped when hit. It never fails and never breaks. It costs the slot's material (relics take herbs until the ruins open), grows with level and tier, and +7 and above adds essence. Moving a level onto another item of the same slot costs 20% of the materials. Numbers are in `src/data/forge.ts`.
+
+## Flasks
+The alchemist brews one flask for herbs; it is drunk by itself and used up in the run that uses it.
+- **Heart:** after an arena, heals 1 lost heart. Never in a boss fight and never above the maximum, so the boss heart limit holds.
+- **Focus:** +50 Focus at the start of the next fight.
+- **Gold:** +20% gold from the run.
 
 ## Finale
 Before the last fight, assign helpers to **Stand with you**. Each gives one assist in Vael's third phase, by job: a woodcutter blocks a volley, a miner breaks a wall, a herbalist drops a heart, a scholar slows bullets for 3 s. Vael can be beaten with none.
