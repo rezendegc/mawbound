@@ -1,5 +1,5 @@
-/** Every item, the box odds and what boxes and crafting cost. See "Equipment" and "Boxes" in progression.md. */
-import type { Slot } from './equipment';
+/** Box odds, prices and what items can do. See "Equipment" and "Boxes" in progression.md. */
+import type { Slot } from '../equipment';
 
 export const RARITIES = ['common', 'uncommon', 'rare', 'epic', 'legendary'] as const;
 export type Rarity = (typeof RARITIES)[number];
@@ -82,38 +82,3 @@ export interface ItemDef {
   /** Armor only: at most 1. */
   hearts?: 1;
 }
-
-export const ITEMS: readonly ItemDef[] = [
-  { id: 'whetstone', name: 'FIELD WHETSTONE', slot: 'weapon', rarity: 'common', map: 1,
-    text: 'HITS GIVE FOCUS FROM 12 PX FURTHER AWAY', traits: { closeRange: 12 } },
-  { id: 'patched', name: 'PATCHED COAT', slot: 'armor', rarity: 'common', map: 1,
-    text: 'BEING HIT WIPES A LARGER CIRCLE OF BULLETS', traits: { hurtClear: 20 } },
-  { id: 'straw', name: 'STRAW BOOTS', slot: 'boots', rarity: 'common', map: 1,
-    text: 'DASH GOES 10 PX FURTHER', traits: { dashDistance: 10 } },
-  { id: 'nail', name: 'BENT NAIL', slot: 'charm', rarity: 'common', map: 1,
-    text: 'HITS PUSH SMALL ENEMIES TWICE AS FAR', traits: { knockback: 1 } },
-  { id: 'crowfeather', name: 'CROWFEATHER', slot: 'charm', rarity: 'uncommon', map: 1,
-    text: 'GRAZE FROM 3 PX FURTHER AWAY', traits: { grazeRange: 3 } },
-  { id: 'apron', name: 'MILLER\'S APRON', slot: 'armor', rarity: 'uncommon', map: 1,
-    text: 'BURST CLEARS A LARGER CIRCLE', traits: { burstRadius: 12 } },
-  { id: 'seedpouch', name: 'SEED POUCH', slot: 'relic', rarity: 'uncommon', map: 1,
-    text: 'START EVERY FIGHT WITH 30 FOCUS', traits: { startFocus: 30 } },
-  { id: 'vest', name: 'SCARECROW\'S VEST', slot: 'armor', rarity: 'rare', map: 1,
-    text: '+1 HEART. BOSSES ALLOW ONE EXTRA', hearts: 1 },
-  { id: 'weathervane', name: 'WEATHERVANE BOOTS', slot: 'boots', rarity: 'rare', map: 1,
-    text: 'GRAZING DURING A DASH SPEEDS UP THE NEXT ONE', rule: 'recoil' },
-  { id: 'thresheredge', name: 'THRESHER\'S EDGE', slot: 'weapon', rarity: 'epic', map: 1,
-    text: 'THE FIRST SWING AFTER A DASH REACHES 30% FURTHER', rule: 'lunge' },
-  { id: 'bellshard', name: 'BELL SHARD', slot: 'relic', rarity: 'epic', map: 1,
-    text: 'BURST COSTS 35 LESS FOCUS, BUT IS WEAKER', traits: { burstCost: -35 } },
-  { id: 'grudge', name: 'OLD GRUDGE', slot: 'charm', rarity: 'epic', map: 1,
-    text: 'LOSING A HEART GIVES 40 FOCUS', rule: 'grudge' },
-  { id: 'reaper', name: 'REAPER\'S STRIDE', slot: 'boots', rarity: 'legendary', map: 1,
-    text: 'YOUR DASH LEAVES A TRAIL THAT CUTS BULLETS', rule: 'trail' },
-  { id: 'crowbell', name: 'CROW KING\'S BELL', slot: 'relic', rarity: 'legendary', map: 1,
-    text: 'A BURST THAT CLEARS 20 BULLETS RETURNS 50 FOCUS', rule: 'refund' },
-  { id: 'laststraw', name: 'THE LAST STRAW', slot: 'charm', rarity: 'legendary', map: 1,
-    text: 'AT 1 HEART, GRAZE RANGE DOUBLES', rule: 'lastStraw' },
-];
-
-export const itemDef = (id: string | undefined): ItemDef | undefined => ITEMS.find((i) => i.id === id);

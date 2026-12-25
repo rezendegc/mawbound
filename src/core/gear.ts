@@ -1,4 +1,4 @@
-/** Item effects that need code while fighting. The numbers are in `data/items.ts`. */
+/** Item effects that need code while fighting. The numbers are in `data/items/`. */
 import { RULES, type RuleId } from '../data/items';
 import type { Field, FieldEvent } from './field';
 import type { Focus } from './focus';

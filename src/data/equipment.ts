@@ -1,4 +1,4 @@
-/** Equipment as stats see it. The items are in `items.ts`. */
+/** Equipment as stats see it. The items are in `items/`. */
 export const SLOTS = ['weapon', 'armor', 'boots', 'charm', 'relic'] as const;
 export type Slot = (typeof SLOTS)[number];
 
