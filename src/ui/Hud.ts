@@ -12,6 +12,8 @@ export class Hud {
   private readonly hearts: Phaser.GameObjects.Image[];
   private readonly weapon: Phaser.GameObjects.BitmapText;
   private readonly focus: Phaser.GameObjects.Graphics;
+  /** Hearts past this one are hidden. */
+  limit = Infinity;
   private readonly scene: Phaser.Scene;
   private readonly slots = new Map<string, Phaser.GameObjects.BitmapText>();
   private readonly ready: Phaser.GameObjects.BitmapText;
@@ -29,7 +31,7 @@ export class Hud {
 
   /** `focus` runs from 0 to 1. */
   update(hearts: number, weaponName: string, focus: number, burst: boolean, abilities: readonly AbilitySlot[]): void {
-    this.hearts.forEach((h, i) => h.setFrame(i < hearts ? 0 : 1));
+    this.hearts.forEach((h, i) => h.setFrame(i < hearts ? 0 : 1).setVisible(i < this.limit));
     this.weapon.setText(weaponName);
     const full = focus >= 1;
     this.focus.clear().fillStyle(PALETTE.d).fillRect(BAR.x, BAR.y, BAR.width, BAR.height);

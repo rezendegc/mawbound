@@ -20,10 +20,12 @@ import { Hud } from '../ui/Hud';
 import { AreaView } from './AreaView';
 import { BulletView } from './BulletView';
 import type { CombatOptions, Target } from './combat-types';
+import { combatHandlers } from './combat-input';
 import { Controls } from './controls';
 import { Effects } from './effects';
 import { PlayerView } from './PlayerView';
 import { drawRoom } from './room';
+import { session } from './session';
 import { SetPieces } from './setpieces/SetPieces';
 import { text } from './setpieces/view';
 import { Sfx } from './sfx';
@@ -38,18 +40,22 @@ export class Combat {
   readonly fx: Effects;
   readonly gear: Gear;
   readonly abilities: Abilities<Target>;
-  private readonly loadout: Loadout;
+  readonly loadout: Loadout;
   private readonly abilityView: AbilityView;
   readonly view: PlayerView;
   /** Everything stands still. Set by P, by losing the window, and cleared by P or a click. */
   paused = false;
+  /** A scene is playing: buttons do nothing. */
+  asleep = false;
   readonly pieces: SetPieces | null;
   private readonly options: CombatOptions;
   private readonly stats: Stats;
   private readonly burstDef: BurstDef;
   private readonly pauseText: Phaser.GameObjects.BitmapText;
-  private readonly controls: Controls;
-  private readonly hud: Hud;
+  readonly controls: Controls;
+  readonly hud: Hud;
+  /** Actions done at least once, for control hints. */
+  readonly used = new Set<string>();
   readonly sfx: Sfx;
   private readonly bulletView: BulletView;
   private readonly areaView: AreaView;
@@ -72,7 +78,7 @@ export class Combat {
     this.gear = new Gear(this.stats.rules, this.field, this.focus);
     this.abilities = new Abilities(this.loadout.abilities, this.loadout.spell, this.field, this.focus);
     this.areaView = new AreaView(scene, options.room, () => this.sfx.stomp());
-    this.view = new PlayerView(scene);
+    this.view = new PlayerView(scene, options.look ?? (session.save.firstDawn ? 'dawn' : 'player'));
     this.abilityView = new AbilityView(scene);
     this.bulletView = new BulletView(scene, FIELD.maxBullets);
     this.fx = new Effects(scene, new Rng(options.seed));
@@ -85,39 +91,8 @@ export class Combat {
         this.field, this.focus, options.room, options.seed)
       : null;
     this.pauseText = text(scene, 240, 135, 'PAUSED', PALETTE.W, 4).setScrollFactor(0).setDepth(99).setVisible(false);
-    const free = (act: () => void) => () => { if (!this.paused && !this.pieces?.locked) act(); };
-    this.controls = new Controls(scene, {
-      dash: () => {
-        if (this.paused) return;
-        if (this.pieces?.locked) this.pieces.press('dash');
-        else this.player.pressDash();
-      },
-      attack: () => {
-        if (this.paused) this.setPaused(false);
-        else free(() => this.player.pressAttack())();
-      },
-      swap: free(() => {
-        const own = this.loadout.weapons;
-        if (!this.player.swap(own[(own.indexOf(this.player.weapon) + 1) % own.length]!)) return;
-        this.abilities.drop();
-        this.sfx.swap();
-      }),
-      burst: free(() => this.burst()),
-      parry: free(() => { if (this.abilities.parry()) this.sfx.swap(); }),
-      spell: free(() => this.cast()),
-      dawn: free(() => {
-        if (!this.abilities.dawn()) return;
-        this.fx.burst(this.player.x, this.player.y, 40);
-        this.sfx.dawn();
-      }),
-      pause: () => this.setPaused(!this.paused),
-      step: (key) => { if (!this.paused) this.pieces?.press(key); },
-    });
-    if (!options.loadout) {
-      scene.input.keyboard!.on('keydown-C', free(() => {
-        this.abilities.spell = SPELL_IDS[(SPELL_IDS.indexOf(this.abilities.spell) + 1) % SPELL_IDS.length]!;
-      }));
-    }
+    this.controls = new Controls(scene, combatHandlers(this));
+    if (!options.loadout) scene.input.keyboard!.on('keydown-C', () => this.nextSpell());
     const lose = () => this.setPaused(true);
     scene.game.events.on('blur', lose).on('hidden', lose);
     scene.events.once('shutdown', () => {
@@ -128,6 +103,7 @@ export class Combat {
 
   /** Advances the fight and returns the time that passed in it, which hit stop shortens. */
   tick(realDt: number, danger = Infinity): number {
+    this.asleep = false;
     this.pauseText.setVisible(this.paused);
     const p = this.player;
     const input = this.controls.update(p.x, p.y);
@@ -146,14 +122,7 @@ export class Combat {
     // Hit stop must not hold up the music.
     pieces?.update(pieces.locked ? realDt : dt);
 
-    this.areaView.update(this.field);
-    this.bulletView.update(this.field.bullets, this.field.lag);
-    this.view.update(dt, p, input, Math.min(danger, this.field.nearest) < FIELD.dotRange, this.fx);
-    this.hud.update(p.hearts, p.weapon.name, this.focus.value / FOCUS.max,
-      this.abilities.dawning || this.focus.value >= this.burstDef.cost, this.abilities.slots(p));
-    this.abilityView.update(dt, p, this.abilities, this.field.frost);
-    this.view.drawTrail(this.gear.trail);
-    this.fx.update(realDt);
+    this.draw(dt, realDt, input, danger);
 
     if (p.dead) {
       this.deadFor += dt;
@@ -168,6 +137,36 @@ export class Combat {
     return dt;
   }
 
+  private draw(dt: number, realDt: number, input: MoveInput, danger: number): void {
+    const { player: p } = this;
+    this.areaView.update(this.field);
+    this.bulletView.update(this.field.bullets, this.field.lag);
+    this.view.update(dt, p, input, Math.min(danger, this.field.nearest) < FIELD.dotRange, this.fx);
+    this.hud.update(p.hearts, p.weapon.name, this.focus.value / FOCUS.max,
+      this.abilities.dawning || this.focus.value >= this.burstDef.cost, this.abilities.slots(p));
+    this.abilityView.update(dt, p, this.abilities, this.field.frost);
+    this.view.drawTrail(this.gear.trail);
+    this.fx.update(realDt);
+  }
+
+  /** Keeps the picture alive while a scene plays. Nothing fights. */
+  idle(dt: number): void {
+    this.asleep = true;
+    this.pauseText.setVisible(false);
+    this.draw(dt, dt, { moveX: 0, moveY: 0, aim: Math.PI / 2 }, Infinity);
+  }
+
+  /** The fight is over but the picture stays. The player stands up again. */
+  stopFight(): void {
+    this.paused = false;
+    this.asleep = true;
+    this.pieces?.end();
+    this.field.reset();
+    this.abilities.reset();
+    this.player.halt();
+    this.player.hearts = Math.max(1, this.player.hearts);
+  }
+
   setPaused(on: boolean): void {
     if (on === this.paused) return;
     this.paused = on;
@@ -179,9 +178,13 @@ export class Combat {
   private fight(dt: number, input: MoveInput): void {
     const p = this.player;
     const targets = this.allTargets;
+    if (input.moveX || input.moveY) this.used.add('move');
     this.abilities.hold(dt, this.controls.attacking, p);
     for (const e of p.update(dt, input, targets)) {
-      if (e.type === 'heavy') this.sfx.heavy();
+      if (e.type === 'heavy') {
+        this.used.add('heavy');
+        this.sfx.heavy();
+      }
       if (e.type !== 'hit') continue;
       this.focus.hit(Math.hypot(e.target.x - p.x, e.target.y - p.y));
       this.strike(e.target, e.damage, e.angle, e.knockback * (1 + this.stats.traits.knockback));
@@ -229,14 +232,19 @@ export class Combat {
   }
 
   private get allTargets(): readonly Target[] {
-    const extra = this.pieces?.targets ?? [];
-    return extra.length ? [...this.options.targets, ...extra] : this.options.targets;
+    return [...this.options.targets, ...(this.pieces?.targets ?? [])];
   }
 
-  private cast(): void {
+  /** Test rooms only. */
+  private nextSpell(): void {
+    this.abilities.spell = SPELL_IDS[(SPELL_IDS.indexOf(this.abilities.spell) + 1) % SPELL_IDS.length]!;
+  }
+
+  cast(): void {
     const p = this.player;
     const hits = this.abilities.cast(p, this.allTargets);
     if (!hits) return;
+    this.used.add('spell');
     const { spell } = this.abilities;
     this.sfx.cast();
     if (spell !== 'spark') this.fx.burst(p.x, p.y, SPELLS[spell].radius);
@@ -245,11 +253,12 @@ export class Combat {
     for (const e of struck) this.strike(e.target, e.damage, e.angle, e.knockback);
   }
 
-  private burst(): void {
+  burst(): void {
     const p = this.player;
     const def = this.abilities.burst(this.burstDef);
     const cleared = def && this.field.burst(def, p, this.focus);
     if (!cleared) return;
+    this.used.add('burst');
     this.gear.burst(cleared.length);
     this.fx.burst(p.x, p.y, this.burstDef.radius);
     this.sfx.burst();

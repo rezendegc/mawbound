@@ -5,6 +5,7 @@ import { IMPACT } from '../data/impact';
 import { PALETTE } from '../data/palette';
 import { RULES } from '../data/items';
 import { PLAYER } from '../data/player';
+import { POSES, walkKey, type PlayerLook } from './assets';
 import type { Effects } from './effects';
 
 const DEG = Math.PI / 180;
@@ -12,13 +13,17 @@ const DEG = Math.PI / 180;
 /** Draws the player: body, swing, hitbox dot and dash pip. Holds no rules. */
 export class PlayerView {
   readonly sprite: Phaser.GameObjects.Sprite;
+  look: PlayerLook;
+  /** Show the dash charges. */
+  pips = true;
   private readonly over: Phaser.GameObjects.Graphics;
   private ghostIn = 0;
   private blink = 0;
 
-  constructor(scene: Phaser.Scene) {
+  constructor(scene: Phaser.Scene, look: PlayerLook = 'player') {
+    this.look = look;
     // The origin puts the hitbox on the chest.
-    this.sprite = scene.add.sprite(0, 0, 'player', 0).setOrigin(0.5, 0.6);
+    this.sprite = scene.add.sprite(0, 0, look, 0).setOrigin(0.5, 0.6);
     this.over = scene.add.graphics().setDepth(50);
   }
 
@@ -42,7 +47,7 @@ export class PlayerView {
 
     this.over.clear();
     this.drawSwing(p, x, y);
-    this.drawPips(p, x, y);
+    if (this.pips) this.drawPips(p, x, y);
     if (showDot) {
       this.over.fillStyle(PALETTE.c).fillCircle(x, y, PLAYER.hitboxRadius);
       this.over.fillStyle(PALETTE.W).fillCircle(x, y, PLAYER.hitboxRadius - 1);
@@ -63,9 +68,9 @@ export class PlayerView {
     const dir = side ? 'side' : ay < 0 ? 'up' : 'down';
     this.sprite.setFlipX(side && ax < 0);
     if (input.moveX || input.moveY) {
-      this.sprite.play(`walk-${dir}`, true);
+      this.sprite.play(walkKey(this.look, dir), true);
     } else {
-      this.sprite.stop().setFrame({ down: 0, up: 3, side: 6 }[dir]);
+      this.sprite.stop().setTexture(this.look, POSES[dir]);
     }
   }
 

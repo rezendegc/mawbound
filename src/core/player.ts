@@ -130,7 +130,7 @@ export class Player<T extends Circle = Circle> {
   /** Returns true if the hit cost hearts. */
   hurt(amount: number): boolean {
     if (this.dead || this.invulnerable) return false;
-    this.hearts = Math.max(0, this.hearts - amount);
+    this.hearts = Math.max(0, this.hearts - (this.def.hitCost ?? amount));
     this.hurtLeft = this.def.hurtInvuln;
     return true;
   }

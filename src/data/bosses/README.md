@@ -11,6 +11,8 @@
 
 ## Phases
 - `from` is the share of health where the phase starts. `first` plays once, `loop` repeats until the next phase.
+- `steals: 10` on a phase: the boss locks one ability at a time for that many seconds.
+- `end: 0.4` on the boss: the fight stops at that share of its health.
 - `heart: true` on the last phase. Health comes from `seconds`; do not set it by hand.
 - A phase change clears the field and gives the player a free moment. The engine does this.
 

@@ -183,7 +183,7 @@ export class DodgeBot {
           }
           const to = at + layer;
           const walk = Math.min(cost[to + 1]!, cost[to - 1]!, cost[to + SIZE]!, cost[to - SIZE]!) + 0.01;
-          cost[at] = danger[at]! + Math.min(cost[to]!, walk);
+          cost[at] = danger[at]! + Math.min(cost[to]!, walk) + (this.hug ? this.awayCost(field, p.x + dx * CELL, p.y + dy * CELL) : 0);
         }
       }
     }
@@ -198,6 +198,12 @@ export class DodgeBot {
       }
     }
     return best;
+  }
+
+  /** Hugging: every moment away from the attacker counts, so the bot does not put off walking there. */
+  private awayCost(field: Field, x: number, y: number): number {
+    const { source } = field.runner ?? {};
+    return source ? Math.max(0, Math.hypot(x - source.x, y - source.y) - this.hug) * 0.002 : 0;
   }
 
   /** Where the bot likes to end up: away from walls and from the attacker. */

@@ -10,12 +10,22 @@ import { closedView, keepView, mapView, yardView, type MenuContext } from '../..
 import { Panel } from '../../ui/Panel';
 import { openSaveDialog } from '../../ui/save-dialog';
 import { openBox } from '../../core/loot';
-import { FONT } from '../assets';
+import { kingScene, nextTownScene } from '../../core/story';
+import type { SceneId } from '../../data/story';
+import { Dialogue } from '../../ui/Dialogue';
+import { FONT, POSES, walkKey, type PlayerLook } from '../assets';
 import { BoxOpening } from '../BoxOpening';
 import { session } from '../session';
 import { TownView } from '../TownView';
 import type { BossParams } from './BossScene';
 import type { RunParams } from './RunScene';
+
+export interface TownParams {
+  /** For the debug hook: shows the Maw at that size whatever the save says. */
+  stage?: number;
+  /** Said on arrival. */
+  scene?: SceneId;
+}
 
 /** The town between runs: walk up to a place and open its panel. */
 export class TownScene extends Phaser.Scene {
@@ -30,6 +40,8 @@ export class TownScene extends Phaser.Scene {
   private kitHint!: Phaser.GameObjects.BitmapText;
   private purse!: Phaser.GameObjects.BitmapText;
   private keys!: Phaser.Input.Keyboard.Key[][];
+  private look: PlayerLook = 'player';
+  private dialogue: Dialogue | null = null;
   private opening: BoxOpening | null = null;
   private closeDialog: (() => void) | null = null;
 
@@ -37,15 +49,17 @@ export class TownScene extends Phaser.Scene {
     super('town');
   }
 
-  /** `stage` is for the debug hook: it shows the Maw at that size whatever the save says. */
-  create(params: { stage?: number }): void {
+  create(params: TownParams): void {
     this.registry.set('practice', false);
     this.stage = params.stage ? clampStage(params.stage) : mawStage(session.save);
     this.at = { ...TOWN.spawn };
     this.closeDialog = null;
     this.opening = null;
+    this.dialogue = null;
+    this.look = session.save.firstDawn ? 'dawn' : 'player';
     this.view = new TownView(this, this.stage);
-    this.player = this.add.sprite(this.at.x, this.at.y, 'player', 0).setOrigin(0.5, 0.75).setDepth(10);
+    this.player = this.add.sprite(this.at.x, this.at.y, this.look, 0).setOrigin(0.5, 0.75).setDepth(10);
+    this.add.sprite(TOWN.king.x, TOWN.king.y, 'king', 0).setOrigin(0.5, 0.75).setDepth(9);
     this.add.bitmapText(8, 8, FONT, `MAW STAGE ${this.stage}/7`).setTint(PALETTE.d);
     this.purse = this.add.bitmapText(472, 8, FONT, '').setOrigin(1, 0);
     this.kitHint = this.add.bitmapText(472, 18, FONT, '').setOrigin(1, 0);
@@ -62,7 +76,8 @@ export class TownScene extends Phaser.Scene {
       openBox: () => this.openBox(),
       exportSave: () => this.dialog('Your save. Copy this text and keep it somewhere safe.', session.export()),
       importSave: () => this.dialog('Paste a save. It replaces the one you have now.'),
-      reload: () => this.scene.restart({}),
+      reload: () => this.scene.start(session.save.prologue ? 'town' : 'title', {}),
+      tellStory: () => this.say(kingScene(session.save)),
     };
     this.menu = new MenuInput(this, {
       up: () => { if (!this.modal) this.panel.move(-1); },
@@ -72,12 +87,17 @@ export class TownScene extends Phaser.Scene {
           this.opening.press();
           return;
         }
+        if (this.dialogue) {
+          this.dialogue.press();
+          return;
+        }
         if (this.closeDialog) return;
         if (this.panel.isOpen) this.panel.confirm();
         else this.enter(spotAt(this.at, this.stage));
       },
       back: () => {
         if (this.opening) this.opening.press();
+        else if (this.dialogue) this.dialogue.skip();
         else if (this.closeDialog) this.closeDialog();
         else this.panel.back();
       },
@@ -85,22 +105,34 @@ export class TownScene extends Phaser.Scene {
     const keyboard = this.input.keyboard!;
     keyboard.on('keydown-I', () => this.openKit());
     this.input.gamepad?.on('down', (_: unknown, button: { index: number }) => { if (button.index === 3) this.openKit(); });
-    this.input.on('pointerdown', () => this.opening?.press());
+    this.input.on('pointerdown', () => {
+      this.opening?.press();
+      this.dialogue?.press();
+    });
     this.keys = [['A', 'LEFT'], ['D', 'RIGHT'], ['W', 'UP'], ['S', 'DOWN']]
       .map((names) => names.map((name) => keyboard.addKey(name)));
+    const scene = params.scene ?? (params.stage ? null : nextTownScene(session.save));
+    if (scene) this.say(scene);
+    // It has now been seen.
+    if (scene && !params.scene) session.store();
     this.step(0);
+  }
+
+  private say(id: SceneId): void {
+    this.dialogue = new Dialogue(this, id, () => { this.dialogue = null; });
   }
 
   override update(_time: number, delta: number): void {
     const dt = Math.min(delta, 50) / 1000;
     this.menu.poll(dt);
     this.opening?.update(dt);
+    this.dialogue?.update(dt);
     this.step(dt);
   }
 
   /** Something covers the panel and takes the input. */
   private get modal(): boolean {
-    return this.closeDialog !== null || this.opening !== null;
+    return this.closeDialog !== null || this.opening !== null || this.dialogue !== null;
   }
 
   private openKit(): void {
@@ -120,14 +152,15 @@ export class TownScene extends Phaser.Scene {
 
   private step(dt: number): void {
     const [left, right, up, down] = this.keys.map((pair) => Number(pair.some((k) => k.isDown)));
-    const x = this.panel.isOpen ? 0 : right! - left! + this.menu.pad.x;
-    const y = this.panel.isOpen ? 0 : down! - up! + this.menu.pad.y;
+    const still = this.panel.isOpen || this.modal;
+    const x = still ? 0 : right! - left! + this.menu.pad.x;
+    const y = still ? 0 : down! - up! + this.menu.pad.y;
     this.at = walk(this.at, x, y, dt, this.stage);
     this.pose(x, y);
     this.view.update(dt);
     const { save } = session;
     this.purse.setText(`GOLD ${save.gold}  MAT ${save.materials}  LEVEL ${levelFor(save.xp)}`);
-    const spot = this.panel.isOpen ? null : spotAt(this.at, this.stage);
+    const spot = still ? null : spotAt(this.at, this.stage);
     const boxes = save.boxes.length;
     this.kitHint.setText(`I: KIT${boxes ? ` (${boxes} BOX${boxes > 1 ? 'ES' : ''} TO OPEN)` : ''}`).setTint(boxes ? PALETTE.y : PALETTE.d);
     this.prompt.setText(spot ? `E: ${this.nameOf(spot)}` : '');
@@ -137,10 +170,10 @@ export class TownScene extends Phaser.Scene {
     this.player.setPosition(Math.round(this.at.x), Math.round(this.at.y));
     const side = Math.abs(x) > Math.abs(y);
     if (x || y) {
-      this.player.setFlipX(side && x < 0).play(`walk-${side ? 'side' : y < 0 ? 'up' : 'down'}`, true);
+      this.player.setFlipX(side && x < 0).play(walkKey(this.look, side ? 'side' : y < 0 ? 'up' : 'down'), true);
     } else if (this.player.anims.isPlaying) {
       const key = this.player.anims.getName();
-      this.player.stop().setFrame(key === 'walk-up' ? 3 : key === 'walk-side' ? 6 : 0);
+      this.player.stop().setFrame(key.endsWith('up') ? POSES.up : key.endsWith('side') ? POSES.side : POSES.down);
     }
   }
 
@@ -188,7 +221,7 @@ export class TownScene extends Phaser.Scene {
     const r = Math.round;
     return {
       stage: this.stage, x: r(this.at.x), y: r(this.at.y), at: spotAt(this.at, this.stage),
-      gold: session.save.gold, panel: this.panel.debugState(), dialog: this.closeDialog !== null, opening: this.opening !== null,
+      gold: session.save.gold, panel: this.panel.debugState(), dialog: this.closeDialog !== null, opening: this.opening !== null, dialogue: this.dialogue !== null, look: this.look,
     };
   }
 }

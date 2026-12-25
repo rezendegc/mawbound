@@ -18,6 +18,8 @@ export interface MenuContext {
   importSave(): void;
   /** The save was replaced. */
   reload(): void;
+  /** The king tells the story again. */
+  tellStory(): void;
 }
 
 const closeRow = (panel: Panel): PanelRow => ({ label: 'BACK', act: () => panel.close() });
@@ -73,9 +75,11 @@ export const keepView = (context: MenuContext) => (): PanelView => {
     'YES, START OVER', () => { session.reset(); context.reload(); }, again);
   return {
     title: 'THE KEEP',
-    lines: [...KING_LINES[mawStage(save) - 1]!, '', `RUNS: ${save.runs}  BOSSES BEATEN: ${save.beaten.length}/${MAPS.length}`],
+    lines: [...KING_LINES[mawStage(save) - 1]!, '', `RUNS: ${save.runs}  BOSSES BEATEN: ${save.beaten.length}/${MAPS.length}`,
+      ...(save.firstDawn ? ['YOUR TITLE: FIRST DAWN'] : [])],
     rows: [
       closeRow(panel),
+      { label: 'ASK THE KING WHAT HAPPENED', act: () => { panel.close(); context.tellStory(); } },
       { label: 'EXPORT SAVE AS TEXT', act: () => context.exportSave() },
       { label: 'IMPORT SAVE FROM TEXT', act: () => context.importSave() },
       { label: 'NEW SAVE', act: () => panel.open(newSave) },

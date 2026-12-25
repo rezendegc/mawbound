@@ -5,6 +5,7 @@ import type { Circle } from '../core/melee';
 import type { Stats } from '../core/stats';
 import type { Loadout } from '../core/unlocks';
 import type { Vitals } from '../core/vitals';
+import type { PlayerLook } from './assets';
 
 /** Something the player can hit. */
 export interface Target extends Circle {
@@ -31,6 +32,8 @@ export interface CombatOptions {
   stats?: Stats;
   /** Weapons and abilities. Without it: all of them, and C changes the spell. */
   loadout?: Loadout;
+  /** The player's clothes, if not the save's. */
+  look?: PlayerLook;
   hint: string;
   /** Seconds between dying and the next try. */
   retryDelay: number;

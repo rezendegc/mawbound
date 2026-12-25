@@ -33,11 +33,24 @@ export class TitleScene extends Phaser.Scene {
 
   private readonly main = (): PanelView => {
     const { save } = session;
-    const played = save.runs > 0 || save.gold > 0 || save.xp > 0 || save.reached.length > 0;
+    const played = save.prologue;
     const play = () => this.scene.start('town', {});
-    const startOver = () => {
-      session.reset();
+    const prologue = () => this.scene.start('prologue', {});
+    const skip = () => {
+      session.save.prologue = true;
+      session.store();
       play();
+    };
+    const startOver = () => {
+      const again = session.knowsPrologue;
+      session.reset();
+      if (!again) prologue();
+      else {
+        this.panel.open(() => ({
+          title: 'YOU KNOW HOW IT STARTS',
+          rows: [{ label: 'SKIP THE PROLOGUE', act: skip }, { label: 'PLAY THE PROLOGUE', act: prologue }],
+        }));
+      }
     };
     const ask = confirmView('NEW GAME', ['THIS REPLACES YOUR SAVE.'], 'YES, START OVER', startOver,
       () => this.panel.open(this.main));

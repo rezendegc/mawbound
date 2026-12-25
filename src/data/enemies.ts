@@ -65,8 +65,11 @@ export type DiggerDef = Base & {
 };
 export type EnemyDef = ChargerDef | ShooterDef | HealerDef | DiggerDef;
 /** Used by the `leeches` set piece. `id` names an existing sprite. */
+/** Crows, or townsfolk for Vael. */
+export type LeechLook = 'crow' | 'folk';
+
 export type LeechDef = BodyDef & {
-  id: EnemyId;
+  id: LeechLook;
   steps: readonly Step[];
   /** Distance from the boss, degrees per second around it, and px/s to get there. */
   orbit: number;

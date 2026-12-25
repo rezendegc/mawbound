@@ -65,6 +65,8 @@ export const TOWN = {
   bounds: { x: 4, y: 4, width: 472, height: 262 },
   /** The player arrives below the keep. */
   spawn: { x: 240, y: 66 },
+  /** Where the king waits. */
+  king: { x: 284, y: 62 },
   walkSpeed: 140,
   playerRadius: 6,
   /** How close to a building or the Maw's rim counts as standing at it. */

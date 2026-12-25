@@ -121,7 +121,7 @@ describe('save', () => {
   });
 
   it('migrates a save without a version', () => {
-    expect(migrate({ gold: 50, reached: [1] })).toEqual({ ...newSave(), version: SAVE_VERSION, gold: 50, reached: [1], checkpoints: { 1: 3 } });
+    expect(migrate({ gold: 50, reached: [1] })).toEqual({ ...newSave(), version: SAVE_VERSION, gold: 50, reached: [1], checkpoints: { 1: 3 }, prologue: true });
   });
 
   it('refuses a newer or broken save', () => {

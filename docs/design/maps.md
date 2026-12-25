@@ -67,7 +67,7 @@ Three phases unless noted, starting at 100%, 65% and 30% health. Changing phase 
 **7. Vael.** The prologue uses phases 1-2. The finale has four phases, at 100%, 70%, 40% and 15% health.
 - P1, Hollow Hands: `counterspiral`, `footfall`, wide `wave`s.
 - Set piece: `lanes`, Row, 130 bpm, 12 s. Also in the prologue, as a taste of what is coming.
-- P2, Theft: locks one of your abilities for 10 s at a time; `cage`; `leeches` shaped like townsfolk.
+- P2, Theft: locks one of your abilities for 10 s at a time (heavy strike, parry, spells or Dawn; never the dash, which some attacks need); `cage`; `leeches` shaped like townsfolk.
 - P3, The Maw: `shrink`, `sequence`, and pieces of earlier maps falling as `boulder`s. Helpers assist here.
 - Set piece: `lanes`, switching between Row and Cross, 150 bpm.
 - P4, Hollow: no gimmicks, no set pieces. Three patterns, very dense, that you can only beat by dodging well.
@@ -81,4 +81,4 @@ Three phases unless noted, starting at 100%, 65% and 30% health. Changing phase 
 | Health | 1,440 | 1,479 | 1,772 | 2,080 | 2,403 | 2,742 | 4,506 |
 | Attempts to win, typical | 3-6 | 5-8 | 8-12 | 10-15 | 10-15 | 15-20 | 20-30 |
 
-Prologue Vael ends at 40% of the finale health and every hit costs 2 hearts. Target: under 5% of first-time players win.
+Prologue Vael ends at 40% of the finale health and every hit costs 2 hearts. The champion has 6 hearts and every upgrade, so it is about 2.5 minutes with room for 2 mistakes. Target: under 5% of first-time players win.

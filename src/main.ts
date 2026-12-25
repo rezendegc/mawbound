@@ -8,6 +8,7 @@ import { BootScene } from './game/scenes/BootScene';
 import { BossScene } from './game/scenes/BossScene';
 import { PatternScene } from './game/scenes/PatternScene';
 import { PracticeScene } from './game/scenes/PracticeScene';
+import { PrologueScene } from './game/scenes/PrologueScene';
 import { RunScene } from './game/scenes/RunScene';
 import { SetPieceScene } from './game/scenes/SetPieceScene';
 import { TitleScene } from './game/scenes/TitleScene';
@@ -24,8 +25,8 @@ const game = new Phaser.Game({
   input: { gamepad: true },
   // The practice menu exists in development builds only.
   scene: import.meta.env.DEV
-    ? [BootScene, TitleScene, TownScene, RunScene, BossScene, PracticeScene, PatternScene, SetPieceScene, ArenaScene]
-    : [BootScene, TitleScene, TownScene, RunScene, BossScene],
+    ? [BootScene, TitleScene, PrologueScene, TownScene, RunScene, BossScene, PracticeScene, PatternScene, SetPieceScene, ArenaScene]
+    : [BootScene, TitleScene, PrologueScene, TownScene, RunScene, BossScene],
 });
 
 useIntegerScaling(game);

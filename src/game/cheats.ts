@@ -12,7 +12,7 @@ const GOLD = 1000;
 /**
  * Test keys, development builds only.
  * - Run: N ends the wave, M ends the arena or takes the first door.
- * - Boss: N or M ends the phase.
+ * - Boss and prologue: N or M ends the phase, or skips the talking.
  * - Town: 1-7 shows a Maw stage (not saved), O opens every built checkpoint and boss gate, G gives gold.
  */
 export function installCheats(game: Phaser.Game): void {
@@ -27,7 +27,7 @@ export function installCheats(game: Phaser.Game): void {
         if (stage === 'door') scene.debugChoose?.(0);
         else if (stage === 'arena') scene.debugClear?.();
       }
-    } else if (scene?.scene.key === 'boss') {
+    } else if (scene?.scene.key === 'boss' || scene?.scene.key === 'prologue') {
       if (key === 'N' || key === 'M') scene.debugClear?.();
     } else if (scene?.scene.key === 'town') {
       const { dialog, panel } = scene.debugState?.() as { dialog: boolean; panel: unknown };

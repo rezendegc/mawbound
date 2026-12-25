@@ -33,7 +33,7 @@ export function createSetPiece(step: SetPieceStep, world: SetPieceWorld, stage: 
       };
     }
     case 'leeches': {
-      const piece = new Leeches(world, step.count, seed);
+      const piece = new Leeches(world, step.count, seed, step.look);
       return { piece, view: new LeechesView(piece, stage), keys: [], hint: 'KILL THE LEECHES - DO NOT HIT THE BOSS' };
     }
   }

@@ -2,6 +2,7 @@ import type * as Phaser from 'phaser';
 import type { BossFight } from '../core/bosses/fight';
 import { clamp } from '../core/geometry';
 import type { Vitals } from '../core/vitals';
+import { ABILITIES, type AbilityId } from '../data/abilities';
 import { BOSS } from '../data/bosses';
 import { IMPACT } from '../data/impact';
 import { PALETTE } from '../data/palette';
@@ -28,6 +29,7 @@ export class BossView implements BossTarget {
   private readonly end: Phaser.GameObjects.BitmapText;
   private shown: BossFight['state'] = 'intro';
   private landed = false;
+  private stolen: AbilityId | null = null;
   private blasts = 0;
   private time = 0;
 
@@ -38,7 +40,7 @@ export class BossView implements BossTarget {
     this.sprite = scene.add.sprite(def.home.x, def.home.y, def.sprite, FRAME.idle).setOrigin(0.5, 0.6);
     this.floor = scene.add.graphics().setDepth(2);
     this.heart = scene.add.image(0, 0, 'heart', 0).setDepth(9).setVisible(false);
-    this.bar = new BossBar(scene, def.name, def.phases.slice(1).map((p) => p.from));
+    this.bar = new BossBar(scene, def.name, def.phases.slice(1).map((p) => (p.from - (def.end ?? 0)) / (1 - (def.end ?? 0))));
     const x = def.room.x + def.room.width / 2;
     if (fight.introTime > CARD_TIME) {
       this.card.push(text(scene, x, 58, def.name, PALETTE.y, 4), text(scene, x, 78, def.title, PALETTE.W));
@@ -71,6 +73,7 @@ export class BossView implements BossTarget {
         combat.sfx.burst();
       }
     }
+    this.steal(combat);
     let y = fight.y;
     if (fight.state === 'intro') {
       const t = clamp(fight.time / (fight.introTime * FALL.time), 0, 1);
@@ -96,7 +99,19 @@ export class BossView implements BossTarget {
     this.heart.setVisible(!!fight.heart);
     if (fight.heart) this.heart.setPosition(fight.heart.x, fight.heart.y + Math.round(Math.sin(this.time * 5) * 2));
     const fill = fight.state === 'intro' ? clamp(fight.time / fight.introTime, 0, 1) : 1;
-    this.bar.update((fill * fight.vitals.health) / fight.vitals.max);
+    this.bar.update(fill * fight.left);
+  }
+
+  /** Shows what a thieving boss took, and locks it. */
+  private steal({ abilities, fx, sfx, player }: Combat): void {
+    const { stolen } = this.fight;
+    if (stolen === this.stolen) return;
+    this.stolen = abilities.locked = stolen;
+    if (!stolen) return;
+    const { name } = ABILITIES.find((a) => a.id === stolen)!;
+    fx.fly(name, player, this.fight);
+    fx.float(this.fight.x, this.fight.y - 34, `TAKES ${name}`, PALETTE.m, 1.6);
+    sfx.whoosh(false);
   }
 
   private pose(): number {

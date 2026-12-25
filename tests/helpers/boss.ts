@@ -127,8 +127,9 @@ export function testBoss(def: BossDef): void {
         expectFair(result, def, `seed ${seed}`);
         expect(result.won).toBe(true);
         // Boss 1: 65 to 90 s around a target of 75.
-        expect(result.time).toBeGreaterThan(def.seconds * 0.87);
-        expect(result.time).toBeLessThan(def.seconds * 1.2);
+        const planned = def.seconds * (1 - (def.end ?? 0));
+        expect(result.time).toBeGreaterThan(planned * 0.87);
+        expect(result.time).toBeLessThan(planned * 1.2);
       }
     }, 60_000);
 

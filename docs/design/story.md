@@ -39,6 +39,9 @@ The stage equals bosses beaten + 1. Services are never lost: keepers of swallowe
 | 6 | Boss 5 | Garden becomes frayed, the houses are gone |
 | 7 | Boss 6 | Everything but the keep. The final gate opens |
 
+## Told so far
+All text is in `src/data/story.ts`: Vael before and after the prologue, the king afterwards (one version per outcome), and the king after boss 1. The king repeats his story at the keep.
+
 ## Tone
 Dry and warm, not grimdark. Dialogue: at most 3 boxes of 90 characters per scene, always skippable.
 

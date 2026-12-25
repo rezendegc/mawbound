@@ -25,8 +25,17 @@ export const session = {
   store(): void {
     try {
       localStorage.setItem(KEY, exportSave(session.save));
+      if (session.save.prologue && session.save.runs === 0) localStorage.setItem(`${KEY}.prologue`, '1');
     } catch (error) {
       console.warn('Save not written:', error);
+    }
+  },
+  /** The prologue was finished or skipped once in this browser, in any save. */
+  get knowsPrologue(): boolean {
+    try {
+      return localStorage.getItem(`${KEY}.prologue`) !== null;
+    } catch {
+      return false;
     }
   },
   export: (): string => exportSave(session.save),

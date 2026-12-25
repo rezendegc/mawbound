@@ -9,7 +9,7 @@ const PAD = {
 } as const;
 const PAD_STEPS: Record<LaneKey, number> = { up: 12, down: 13, left: 14, right: 15 };
 type Action = keyof typeof PAD;
-type Handlers = Record<Action, () => void> & {
+export type Handlers = Record<Action, () => void> & {
   /** One press of a direction, for set pieces. Holding does not repeat. */
   step: (key: LaneKey) => void;
 };
@@ -27,7 +27,7 @@ export class Controls {
   private readonly held: Record<Action, boolean> = {
     dash: false, attack: false, swap: false, burst: false, parry: false, spell: false, dawn: false, pause: false,
   };
-  private usingPad = false;
+  usingPad = false;
 
   /** The callbacks fire once per press, even for presses shorter than a frame. */
   constructor(scene: Phaser.Scene, on: Handlers) {

@@ -62,7 +62,7 @@ One JSON object with a `version`, in localStorage, with export and import as tex
 ## Debug hook (development builds only)
 ```ts
 window.__game.state()              // small JSON: scene, hearts, focus, gold, bullets, fps
-window.__game.goto(scene, params)  // e.g. goto('boss', { id: 1 })
+window.__game.goto(scene, params)  // e.g. goto('boss', { id: 1 }), goto('prologue', { phase: 1, practice: true })
 window.__game.give({ gold: 500 })   // also xp, upgrade; save.export() / save.import(text)
 window.__game.god(true)
 window.__game.maw(5)               // town with the Maw at stage 1-7; the save is not changed
@@ -73,7 +73,7 @@ Test keys, also development only (`src/game/cheats.ts`):
 | Where | Keys |
 |---|---|
 | Run | N ends the wave, M ends the arena or takes the first door |
-| Boss | N or M ends the phase |
+| Boss, prologue | N or M ends the phase, or skips the talking |
 | Town | 1-7 shows that Maw stage (not saved), O opens the checkpoint and boss gate of every built map, G gives 1,000 gold (both saved) |
 
 Use this to verify work instead of playing through the game with screenshots.

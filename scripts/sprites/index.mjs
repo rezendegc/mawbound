@@ -2,17 +2,27 @@ import { BULLETS, SPARK } from './bullets.mjs';
 import { DUMMY, HEART } from './objects.mjs';
 import { FONT } from './font.mjs';
 import { BOAR, CROW, MOLE, SPROUT } from './enemies.mjs';
+import { FOLK, KING } from './people.mjs';
 import { PLAYER } from './player.mjs';
 import { THRESHER } from './thresher.mjs';
+import { VAEL } from './vael.mjs';
+
+/** The champion in the Dawn Set, and the First Dawn cape: gold over white. */
+const DAWN_COLORS = { b: 't', B: 'T', l: 'W', y: 'r', T: 'r' };
+const DAWN = PLAYER.map((grid) => grid.map((row) => [...row].map((key) => DAWN_COLORS[key] ?? key).join('')));
 
 export const SHEETS = [
   { name: 'player', width: 16, height: 24, frames: PLAYER },
+  { name: 'dawn', width: 16, height: 24, frames: DAWN },
+  { name: 'king', width: 16, height: 24, frames: KING },
+  { name: 'folk', width: 16, height: 16, frames: FOLK },
   { name: 'dummy', width: 16, height: 24, frames: DUMMY },
   { name: 'boar', width: 16, height: 16, frames: BOAR },
   { name: 'sprout', width: 16, height: 16, frames: SPROUT },
   { name: 'crow', width: 16, height: 16, frames: CROW },
   { name: 'mole', width: 16, height: 16, frames: MOLE },
   { name: 'thresher', width: 48, height: 48, frames: THRESHER },
+  { name: 'vael', width: 48, height: 48, frames: VAEL },
   { name: 'heart', width: 9, height: 8, frames: HEART },
   { name: 'bullets', width: 24, height: 24, frames: BULLETS },
   { name: 'spark', width: 3, height: 3, frames: SPARK },

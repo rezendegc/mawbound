@@ -10,6 +10,8 @@ export interface BossPhase {
   loop: readonly Step[];
   /** Drops a heart when the phase starts. */
   heart?: boolean;
+  /** Locks one of the player's abilities at a time, each for this many seconds. */
+  steals?: number;
 }
 
 export interface BossDef {
@@ -26,4 +28,6 @@ export interface BossDef {
   home: Point;
   playerStart: Point;
   phases: readonly BossPhase[];
+  /** Health share at which the fight is over; 0 if absent. */
+  end?: number;
 }

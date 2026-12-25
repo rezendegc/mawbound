@@ -1,3 +1,4 @@
+import type { AbilityId } from '../../data/abilities';
 import type { BossDef } from '../../data/boss-types';
 import { BOSS, bossHealth } from '../../data/bosses';
 import type { Step } from '../../data/pattern-types';
@@ -6,6 +7,7 @@ import type { Field } from '../field';
 import { clamp, type Point } from '../geometry';
 import { subSeed } from '../run';
 import { PatternRunner } from '../runner';
+import { Theft } from './theft';
 import { Vitals } from '../vitals';
 
 export interface FightPlayer extends Point {
@@ -41,6 +43,7 @@ export class BossFight implements Point {
   /** A heart on the floor, waiting to be picked up. */
   heart: Point | null = null;
   readonly introTime: number;
+  private readonly theft: Theft;
   private readonly field: Field;
   private readonly seed: number;
 
@@ -48,6 +51,7 @@ export class BossFight implements Point {
     this.def = def;
     this.field = field;
     this.seed = options.seed;
+    this.theft = new Theft(options.seed);
     this.introTime = options.intro;
     this.phase = clamp(options.phase ?? 0, 0, def.phases.length - 1);
     this.x = def.home.x;
@@ -55,6 +59,11 @@ export class BossFight implements Point {
     this.radius = def.radius;
     this.vitals = new Vitals(bossHealth(def));
     this.vitals.health *= def.phases[this.phase]!.from;
+  }
+
+  /** The ability the boss holds right now. */
+  get stolen(): AbilityId | null {
+    return this.theft.stolen;
   }
 
   get hittable(): boolean {
@@ -66,6 +75,12 @@ export class BossFight implements Point {
     if (this.state === 'change') return true;
     const { runner } = this.field;
     return this.state === 'fight' && !runner?.waiting && (this.vitals.stunned || runner?.step?.do === 'open');
+  }
+
+  /** What is left of the health this fight is about, from 1 to 0. */
+  get left(): number {
+    const end = this.def.end ?? 0;
+    return Math.max(0, (this.vitals.health / this.vitals.max - end) / (1 - end));
   }
 
   get attacking(): boolean {
@@ -97,10 +112,13 @@ export class BossFight implements Point {
     // A set piece has its own rules for the boss.
     if (this.field.runner?.waiting) return;
     this.vitals.tick(dt);
+    const { steals } = this.def.phases[this.phase]!;
+    if (steals) this.theft.update(dt, steals);
     if (this.vitals.health > this.floor + 1e-9) return;
     this.field.clear();
     this.field.runner = null;
     this.vitals.stunLeft = 0;
+    this.theft.drop();
     if (this.phase === this.def.phases.length - 1) {
       this.enter('defeat');
       return;
@@ -117,7 +135,7 @@ export class BossFight implements Point {
 
   /** Health at which the current phase ends. */
   private get floor(): number {
-    return (this.def.phases[this.phase + 1]?.from ?? 0) * this.vitals.max;
+    return (this.def.phases[this.phase + 1]?.from ?? this.def.end ?? 0) * this.vitals.max;
   }
 
   private begin(): void {

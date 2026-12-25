@@ -3,6 +3,7 @@ import { applyRun } from '../../core/economy';
 import { beatBoss, die, gateRun, type RunState } from '../../core/run';
 import { bossStats } from '../../core/stats';
 import { loadoutOf } from '../../core/unlocks';
+import { ABILITIES } from '../../data/abilities';
 import { BOSS, BOSSES, findBoss } from '../../data/bosses';
 import { PLAYER } from '../../data/player';
 import { WEAPONS } from '../../data/weapons';
@@ -94,6 +95,7 @@ export class BossScene extends StepScene {
     this.overlay.results(this.run, [this.leaveLabel, 'FIGHT AGAIN'], this.params.practice ? [] : [
       `BOXES TO OPEN IN TOWN: ${session.save.boxes.length}`,
       ...(gifts.length ? [`IT GIVES BACK: ${gifts.join(', ')}`] : []),
+      ...ABILITIES.filter((a) => gifts.includes(a.name)).map((a) => `${a.name}: ${a.text}`),
     ]);
   }
 

@@ -31,7 +31,9 @@ export class Abilities<T extends Circle = Circle> {
   spell: SpellId;
   /** The frost field's remaining time. */
   frostLeft = 0;
-  private readonly owned: ReadonlySet<string>;
+  /** Taken for now: it does nothing. */
+  locked: AbilityId | null = null;
+  private readonly owned: Set<string>;
   private readonly field: Field;
   private readonly focus: Focus;
   private holding = false;
@@ -42,14 +44,19 @@ export class Abilities<T extends Circle = Circle> {
   private dawnUsed = false;
 
   constructor(owned: ReadonlySet<string>, spell: SpellId, field: Field, focus: Focus) {
-    this.owned = owned;
+    this.owned = new Set(owned);
     this.spell = spell;
     this.field = field;
     this.focus = focus;
   }
 
   has(id: AbilityId): boolean {
-    return this.owned.has(id);
+    return this.owned.has(id) && this.locked !== id;
+  }
+
+  /** Gone for the rest of the fight. */
+  lose(id: AbilityId): void {
+    this.owned.delete(id);
   }
 
   get parrying(): boolean {
@@ -69,6 +76,7 @@ export class Abilities<T extends Circle = Circle> {
     this.charge = this.dawnLeft = this.frostLeft = this.parryLeft = this.parryCool = this.spellCool = this.burstCool = 0;
     this.holding = this.dawnUsed = false;
     this.field.frost = null;
+    this.locked = null;
   }
 
   private pay(cost: number): boolean {
@@ -184,7 +192,8 @@ export class Abilities<T extends Circle = Circle> {
         ready: !this.spellCool && this.affords(spell.cost), active: this.frostLeft > 0 },
       { id: 'dawn', key: 'R', name: 'DAWN', fill: this.dawnUsed ? this.dawnLeft / DAWN.time : 1, ready: !this.dawnUsed, active: this.dawning },
     ];
-    return all.filter((s) => this.has(s.id));
+    return all.filter((s) => this.owned.has(s.id))
+      .map((s) => (s.id === this.locked ? { ...s, name: 'STOLEN', fill: 0, ready: false, active: false } : s));
   }
 }
 

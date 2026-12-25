@@ -1,6 +1,7 @@
 import { ABILITIES, SPELL_IDS, type SpellId } from '../data/abilities';
 import { AFFIX_MAX, MAX_AFFIXES, type Item } from '../data/equipment';
 import { BOXES, itemDef, SAFETY, type BoxKind } from '../data/items';
+import { SCENES } from '../data/story';
 import { TALENTS } from '../data/talents';
 import { UPGRADES, type UpgradeId } from '../data/upgrades';
 import { DAGGER, WEAPONS } from '../data/weapons';
@@ -9,7 +10,7 @@ import type { SafetyCount } from './loot';
 import { isCheckpoint } from './run';
 import { fitLoadout, giftsOf, weaponSlots } from './unlocks';
 
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 export interface SaveData {
   version: number;
@@ -47,12 +48,19 @@ export interface SaveData {
   stock: number;
   /** Maps whose boxes have been opened: their items can be crafted. */
   pools: number[];
+  /** The prologue is over (or was skipped). */
+  prologue: boolean;
+  /** Vael fell in the prologue: a cape, a title and other dialogue. */
+  firstDawn: boolean;
+  /** Town scenes already played. */
+  seen: string[];
 }
 
 export const newSave = (): SaveData => ({
   version: SAVE_VERSION, gold: 0, materials: 0, xp: 0, upgrades: {}, talents: [], weapons: [DAGGER.id], loadout: [DAGGER.id],
   abilities: [], spell: 'nova', equipment: [], runs: 0, reached: [], beaten: [], checkpoints: {}, bag: [], boxes: [], safety: { boss: { epic: 0, legendary: 0 }, merchant: { epic: 0, legendary: 0 } },
   boxSeed: 1, dust: 0, stock: BOXES.stock, pools: [],
+  prologue: false, firstDawn: false, seen: [],
 });
 
 type Json = Record<string, unknown>;
@@ -74,6 +82,8 @@ const MIGRATIONS: readonly ((old: Json) => Json)[] = [
       weapons: [...list(old.weapons), ...gifts.flatMap((g) => g.weapons.map((w) => w.id))],
       abilities: gifts.flatMap((g) => g.abilities) };
   },
+  // The prologue arrived. Older saves are past it.
+  (old) => ({ ...old, version: 6, prologue: true }),
 ];
 
 const isObject = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -139,6 +149,8 @@ export function migrate(input: unknown): SaveData {
     boxes: list(data.boxes).flatMap((b) => (isObject(b) && count(b.map) ? [{ kind: b.kind === 'merchant' ? 'merchant' as const : 'boss' as const, map: count(b.map) }] : [])),
     safety: { boss: safety(isObject(data.safety) && data.safety.boss), merchant: safety(isObject(data.safety) && data.safety.merchant) },
     boxSeed: count(data.boxSeed) || 1,
+    prologue: data.prologue === true, firstDawn: data.firstDawn === true,
+    seen: [...new Set(list(data.seen))].filter((id): id is string => typeof id === 'string' && id in SCENES),
   };
 }
 

@@ -82,9 +82,13 @@ export class Effects {
 
   /** A number that floats up. */
   number(x: number, y: number, amount: number, color: number): void {
-    const text = this.scene.add.bitmapText(x + this.rng.int(-5, 5), y, FONT, String(Math.round(amount)))
-      .setOrigin(0.5).setTint(color).setDepth(90);
-    this.play(IMPACT.numberTime, (t) => {
+    this.float(x + this.rng.int(-5, 5), y, String(Math.round(amount)), color);
+  }
+
+  /** Text that floats up and fades. */
+  float(x: number, y: number, words: string, color: number, time = IMPACT.numberTime): void {
+    const text = this.scene.add.bitmapText(x, y, FONT, words).setOrigin(0.5).setTint(color).setDepth(90);
+    this.play(time, (t) => {
       text.y = Math.round(y - IMPACT.numberRise * (1 - (1 - t) ** 2));
       text.setAlpha(t < 0.6 ? 1 : (1 - t) / 0.4);
     }, () => text.destroy());
@@ -110,6 +114,20 @@ export class Effects {
       ring.clear().fillStyle(PALETTE.c, 0.35 * (1 - t)).fillCircle(0, 0, radius);
       ring.lineStyle(3, PALETTE.W, 1 - t).strokeCircle(0, 0, radius * (1 - (1 - t) ** 3));
     }, () => ring.destroy());
+  }
+
+  /** A name torn from one place to another. */
+  fly(words: string, from: { x: number; y: number }, to: { x: number; y: number }): void {
+    const start = { x: from.x, y: from.y };
+    const text = this.scene.add.bitmapText(start.x, start.y, FONT, words).setOrigin(0.5).setTint(PALETTE.y).setDepth(96);
+    this.play(IMPACT.flyTime, (t) => {
+      const part = Math.max(0, (t - 0.3) / 0.7) ** 2;
+      text.setPosition(Math.round(start.x + (to.x - start.x) * part), Math.round(start.y - 16 * Math.min(1, t / 0.3) + (to.y - start.y) * part));
+      text.setAlpha(1 - part * 0.6);
+    }, () => {
+      this.spark(to.x, to.y, 5);
+      text.destroy();
+    });
   }
 
   /** A jagged line through these points. */

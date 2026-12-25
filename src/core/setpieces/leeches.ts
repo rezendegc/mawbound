@@ -1,4 +1,4 @@
-import type { LeechDef } from '../../data/enemies';
+import type { LeechDef, LeechLook } from '../../data/enemies';
 import { PLAYER } from '../../data/player';
 import { LEECHES, SETPIECE } from '../../data/setpieces';
 import type { Area } from '../areas';
@@ -50,12 +50,12 @@ export class Leeches extends SetPiece<LeechesEvent> implements FieldActor {
   private bossHit = false;
   private readonly rng: Rng;
 
-  constructor(world: SetPieceWorld, count: number, seed: number) {
+  constructor(world: SetPieceWorld, count: number, seed: number, look: LeechLook = LEECHES.def.id) {
     super(world);
     this.rng = new Rng(seed);
     const first = this.rng.next() * Math.PI * 2;
     for (let i = 0; i < count; i++) {
-      const leech = new Leech(LEECHES.def, world.boss, first + (i / count) * Math.PI * 2, world.bounds,
+      const leech = new Leech({ ...LEECHES.def, id: look }, world.boss, first + (i / count) * Math.PI * 2, world.bounds,
         this.rng.int(0, 0x7fffffff), (i / count) * LEECHES.def.delay);
       this.enemies.push(leech);
       this.runners.push(leech.runner);

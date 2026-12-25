@@ -29,6 +29,16 @@ export class Sfx {
     this.tone('sine', 420, 1300, 0.25, 0.1);
   }
 
+  /** The bell tower. */
+  bell(): void {
+    for (const [f, volume] of [[196, 0.2], [392, 0.1], [587, 0.06], [932, 0.03]] as const) this.tone('sine', f, f * 0.99, 2.6, volume);
+  }
+
+  /** The Maw opening. */
+  rumble(): void {
+    this.tone('sawtooth', 70, 28, 2.2, 0.2);
+  }
+
   dawn(): void {
     for (const f of [440, 660, 880]) this.tone('triangle', f, f * 1.5, 0.6, 0.06);
   }

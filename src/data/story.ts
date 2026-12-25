@@ -1,0 +1,40 @@
+/** Everything said in the game's scenes. At most 3 boxes of 90 characters each, always skippable. */
+export interface Line {
+  who: string;
+  text: string;
+}
+
+const vael = (text: string): Line => ({ who: 'VAEL', text });
+const king = (text: string): Line => ({ who: 'KING ALDREN', text });
+
+export const SCENES = {
+  vaelIntro: [
+    vael('The king sent somebody shiny. How thoughtful.'),
+    vael('Hold still, champion. I only want everything you have.'),
+  ],
+  vaelLoss: [
+    vael('So that was the best Dawnmere had. I cleared my whole evening for this.'),
+    vael('I will take those. You were not doing much with them.'),
+  ],
+  vaelWin: [
+    vael('Ha! You actually did it. Nobody actually does it.'),
+    vael('Sadly the curse does not care who wins. You should have read the small print.'),
+  ],
+  kingLoss: [
+    king('You fell into the Maw. The bell tower pulled you out, and it can do that again.'),
+    king('But every toll cracks the bell. This is the last chance we get. No pressure.'),
+    king('Vael gave your gifts to the things living down there. Go and ask for them back.'),
+  ],
+  kingWin: [
+    king('You beat him, and it still took everything. I saw it. Keep the cape. You earned it.'),
+    king('The bell can pull you out each time you fall in there, but every toll cracks it.'),
+    king('Your gifts are down there, in worse hands. So is he, I think. He never stays dead.'),
+  ],
+  firstBoss: [
+    king('A gift came home with you. Good. Try not to lose it this time.'),
+    king('The Maw took Market Street while you were down there. The merchant lives in a tent now.'),
+    king('We hurt it, and it grew. Nobody can say why. I will ask the scholars.'),
+  ],
+} as const satisfies Record<string, readonly Line[]>;
+
+export type SceneId = keyof typeof SCENES;

@@ -11,6 +11,8 @@ export interface PlayerDef {
   inputBuffer: number;
   /** Damage per second before the weapon's DPS factor. */
   baseDps: number;
+  /** Hearts every hit costs, whatever it is. Without it, hits cost what they say. */
+  hitCost?: number;
   /** Swing speed factor; 1 if absent. */
   attackSpeed?: number;
   /** Reach factor of the first swing after a dash; 1 if absent. */
