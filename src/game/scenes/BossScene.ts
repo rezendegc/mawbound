@@ -176,10 +176,12 @@ export class BossScene extends StepScene {
       this.combat.stopFight();
       this.say(talk.after, () => {
         this.actions = [() => this.scene.start('ending', {}), () => this.backUp()];
+        this.view.hideBanner();
         this.overlay.show('VICTORY', [], ['CONTINUE', BACKUP_LABEL], BACKUP_REMINDER);
       });
       return;
     }
+    this.view.hideBanner();
     this.actions = [() => this.leave(), () => this.again(), () => this.backUp()];
     const kept = !this.params.practice;
     this.overlay.results(this.run, [this.leaveLabel, 'FIGHT AGAIN', ...(kept ? [BACKUP_LABEL] : [])], !kept ? [] : [
@@ -204,6 +206,7 @@ export class BossScene extends StepScene {
 
   private finishPostgame(won: boolean): void {
     const { rush, rematch } = this.params;
+    this.view.hideBanner();
     creditPostgame(session.save, this.fight.flawless, won && !!rematch);
     const next = rush && won
       ? advanceRush(session.save, rush, this.combat.player.hearts, this.combat.player.maxHearts, this.seconds) : null;

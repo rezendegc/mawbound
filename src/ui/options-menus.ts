@@ -18,7 +18,7 @@ export interface OptionsContext {
 
 function number(name: NumberOption, label: string, show: (v: number) => string, note?: string): PanelRow {
   const change = (dir: number, wrap: boolean) => settings.change((o) => stepOption(o, name, dir, wrap));
-  return { label, right: `< ${show(settings.current[name])} >`, note, act: () => change(1, true), adjust: (dir) => change(dir, false) };
+  return { label, right: `( ${show(settings.current[name])} )`, note, act: () => change(1, true), adjust: (dir) => change(dir, false) };
 }
 
 function toggle(name: ToggleOption, label: string, note?: string): PanelRow {

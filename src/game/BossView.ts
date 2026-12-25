@@ -61,6 +61,9 @@ export class BossView implements BossTarget {
     this.end = text(scene, x, 70, 'DEFEATED', PALETTE.y, 4).setVisible(false);
   }
 
+  /** The results screen takes the banner's place. */
+  hideBanner(): void { this.end.setVisible(false); }
+
   get x(): number { return this.fight.x; }
   set x(value: number) { this.fight.x = value; }
   get y(): number { return this.fight.y; }

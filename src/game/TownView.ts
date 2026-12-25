@@ -67,7 +67,8 @@ export class TownView {
     g.fillStyle(roof).fillRect(b.x, b.y, b.width, b.height * 0.4);
     g.fillStyle(PALETTE.k).fillRect(b.x + b.width / 2 - 4, b.y + b.height - 11, 8, 11);
     g.lineStyle(1, PALETTE.k).strokeRect(b.x + 0.5, b.y + 0.5, b.width - 1, b.height - 1);
-    this.label(b.x + b.width / 2, b.y - 8, b.name, b.open ? PALETTE.W : PALETTE.d);
+    // The keep is against the top edge, where the purse line is: its name sits on its roof.
+    this.label(b.x + b.width / 2, b.id === 'keep' ? b.y + 3 : b.y - 8, b.name, b.open ? PALETTE.W : PALETTE.d);
   }
 
   private label(x: number, y: number, text: string, color: number): void {
