@@ -1,7 +1,6 @@
 ---
 name: step
 description: Run one build step from prompts/. Usage - /step 03, /step setpieces, or /step map 2
-disable-model-invocation: true
 argument-hint: <step> [parameters]
 ---
 Arguments: $ARGUMENTS
