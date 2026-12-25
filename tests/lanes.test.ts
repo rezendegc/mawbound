@@ -184,7 +184,7 @@ describe('time', () => {
 });
 
 describe('loops', () => {
-  it.each([100, 130] as const)('%s bpm lasts a whole number of bars and is audible', (bpm) => {
+  it.each([100, 120, 130] as const)('%s bpm lasts a whole number of bars and is audible', (bpm) => {
     const rate = 22050;
     const sound = renderLoop(LOOPS[bpm], rate);
     expect(sound.length).toBe(Math.round((16 * 60 * rate) / bpm));

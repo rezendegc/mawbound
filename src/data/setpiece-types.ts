@@ -24,7 +24,7 @@ export interface ChartDef {
 }
 
 /** Loops are named after their speed. */
-export type LoopId = 100 | 130;
+export type LoopId = 100 | 120 | 130;
 
 /** Drums and bass, one character per 16th note, one string per bar. */
 export interface LoopDef {

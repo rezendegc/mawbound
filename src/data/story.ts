@@ -51,6 +51,12 @@ export const SCENES = {
     king('I knew. Nobody beats Vael without your strength, so I let the town pay for it.'),
     king('The Quarry is fraying now. Two plugs are left, and then him. Hate me on the way.'),
   ],
+  /** After the truth: townsfolk are angry, or come anyway. */
+  fifthBoss: [
+    { who: 'BAKER', text: 'My house went into that hole. You stopped a clock for it. Was it worth it?' },
+    { who: 'SMITH', text: 'I sleep in a tent and I am still coming. Somebody has to carry your spare hammer.' },
+    king('The Garden is fraying. One plug left. I will not ask you to stop, and I will not stop you.'),
+  ],
 } as const satisfies Record<string, readonly Line[]>;
 
 export type SceneId = keyof typeof SCENES;
@@ -61,4 +67,5 @@ export const AFTER_BOSS: readonly { map: number; scene: SceneId }[] = [
   { map: 2, scene: 'secondBoss' },
   { map: 3, scene: 'thirdBoss' },
   { map: 4, scene: 'fourthBoss' },
+  { map: 5, scene: 'fifthBoss' },
 ];

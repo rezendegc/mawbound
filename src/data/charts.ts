@@ -67,7 +67,44 @@ x.G.. ..xG. ..x.G SSSSS
 =G..x =.G.x =..G. SSSSS
 `);
 
+/** Map 5's arena: the boss's swinging figure, slower to vary. */
+const CHAPEL_INTRO = chart(`
+..G.. .Gx.. ..G.. ..xG.
+x.G.. .Gx.. x.G.x ..xG.
+.xGx. .Gx.. .xGx. ..xG.
+..G.. .Gx.x x.G.. SSSSS
+`);
+
+/** The Metronome: tick, tock, out to each side. Repeated, then swung wide, then with long reds. */
+const METRONOME_ROW = chart(`
+.G... x...x ...G. x...x
+.G... x..xx ...G. xx..x
+.Gx.. xx.xx ..xG. xx..x
+.Gx.. ..G.. ...G. SSSSS
+
+...G. ....G ...G. ..G..
+..xG. .xGx. .Gx.. .Gx.x
+=.G.x =..G. =...G =..G.
+..xG. .xGx. x.G.x SSSSS
+`);
+
+/** The same swing on the cross: left, center, right, center, then up and down. */
+const METRONOME_CROSS = chart(`
+G.... ..G.. ....G ..G..
+G.x.. ..Gx. ..x.G .xG..
+.G... ..G.. ...G. ..G..
+Gx... .xGx. ...xG SSSSS
+
+..x.G .xG.. G.x.. .xG..
+.Gx.. x.G.x ..xG. x.G..
+G.x.. ..G.. .Gx.. ..G..
+..Gx. .xG.. G.x.x SSSSS
+`);
+
 export const CHARTS = {
+  chapelIntro: { layout: 'row', bpm: 120, rows: CHAPEL_INTRO },
+  metronomeRow: { layout: 'row', bpm: 120, rows: METRONOME_ROW },
+  metronomeCross: { layout: 'cross', bpm: 130, rows: METRONOME_CROSS },
   mineIntro: { layout: 'row', bpm: 100, rows: MINE_INTRO },
   lantern: { layout: 'row', bpm: 100, rows: LANTERN },
   easy: { layout: 'row', bpm: 100, rows: EASY },

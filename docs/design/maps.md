@@ -54,7 +54,7 @@ Three phases unless noted, starting at 100%, 65% and 30% health. Changing phase 
 **5. The Metronome**, a clock face. *The main rhythm boss.* Everything lands on the beat, and must be readable with the sound off.
 - P1, 110 bpm: `star` on each beat, `stopgo` on the off-beats.
 - Set piece: `lanes`, Row, 120 bpm.
-- P2, 120 bpm: clock hands as two `sweep`s of different speeds, `shockwave` on each bar.
+- P2, 120 bpm: clock hands as two `sweep`s of different speeds with one `shockwave`, then `shockwave` alone on each bar.
 - Set piece: `lanes`, Cross, 130 bpm.
 - P3, 130 bpm: `spiral` that reverses direction on the bar.
 

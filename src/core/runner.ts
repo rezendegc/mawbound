@@ -61,6 +61,8 @@ export class PatternRunner {
   private firing: Firing[] = [];
   private paused = false;
   private stunLeft = 0;
+  /** Seconds played, counted afresh after a set piece so that beats line up with the steps. */
+  clock = 0;
   /** The lists of a `together` step. */
   private tracks: PatternRunner[] = [];
   private custom: CustomTick | null = null;
@@ -95,6 +97,7 @@ export class PatternRunner {
     this.paused = false;
     this.time = 0;
     this.until = rest;
+    this.clock = -rest;
   }
 
   /** Holds everything for a while. */
@@ -110,6 +113,7 @@ export class PatternRunner {
     if (this.index < 0) this.enter(0, target);
     if (this.done || this.paused) return;
     this.time += dt;
+    this.clock += dt;
     while (this.time >= this.until - EPS && this.fired(this.step!)) {
       const over = this.time - this.until;
       this.enter(this.index + 1, target);

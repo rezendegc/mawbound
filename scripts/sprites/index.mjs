@@ -11,6 +11,8 @@ import { BELLOWS } from './bellows.mjs';
 import { IMP, SLAG, SMELTER, TURRET } from './foundry.mjs';
 import { LANTERNMAW } from './lanternmaw.mjs';
 import { BLOOM, BRIAR } from './gardeners.mjs';
+import { ACOLYTE, BELLRINGER, PENDULUM, TICKER } from './chapel.mjs';
+import { METRONOME } from './metronome.mjs';
 import { GLASSBOAR, PRISM, THORNBACK, WATCHER } from './orchard.mjs';
 
 /** The champion in the Dawn Set, and the First Dawn cape: gold over white. */
@@ -45,6 +47,11 @@ export const SHEETS = [
   { name: 'watcher', width: 16, height: 16, frames: WATCHER },
   { name: 'briar', width: 48, height: 48, frames: BRIAR },
   { name: 'bloom', width: 48, height: 48, frames: BLOOM },
+  { name: 'pendulum', width: 16, height: 16, frames: PENDULUM },
+  { name: 'ticker', width: 16, height: 16, frames: TICKER },
+  { name: 'acolyte', width: 16, height: 16, frames: ACOLYTE },
+  { name: 'bellringer', width: 16, height: 16, frames: BELLRINGER },
+  { name: 'metronome', width: 48, height: 48, frames: METRONOME },
   { name: 'vael', width: 48, height: 48, frames: VAEL },
   { name: 'heart', width: 9, height: 8, frames: HEART },
   { name: 'bullets', width: 24, height: 24, frames: BULLETS },

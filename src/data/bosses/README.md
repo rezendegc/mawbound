@@ -17,6 +17,7 @@
 - `heart: true` on the last phase. Health comes from `seconds`; do not set it by hand.
 - `twin` on the boss: a second body on the same health (`twin-gardeners.ts`). `by` on a `together` step says which body
   plays each track; `green` on a phase and `swap` steps say who heals when hit. Put `swap` before an attack, not after an opening.
+- `bpm` on a phase hangs a pendulum from the boss that swings to the beat; write its times in beats (`metronome.ts`).
 - A phase change clears the field and gives the player a free moment. The engine does this.
 
 ## Steps

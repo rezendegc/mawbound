@@ -22,6 +22,8 @@ export interface BossPhase {
   heart?: boolean;
   /** With a twin: the body that starts out green. Hitting it heals; a `swap` step passes it on. */
   green?: 0 | 1;
+  /** Beats per minute the phase is timed to; the boss swings to it, so it reads with the sound off. */
+  bpm?: number;
   /** Locks one of the player's abilities at a time, each for this many seconds. */
   steals?: number;
   /** The boss puts out its light and the room goes dim. Bullets stay bright. */

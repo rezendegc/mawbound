@@ -112,6 +112,7 @@ export class BossView implements BossTarget {
     if (dark) sprite.setTint(0x5a5478);
     else sprite.clearTint();
     this.lanterns.update(fight.lanterns);
+    this.swing(combat);
     if (fight.state === 'defeat') this.fall(combat);
     if (fight.state === 'done') {
       sprite.setVisible(false);
@@ -123,6 +124,20 @@ export class BossView implements BossTarget {
     if (fight.heart) this.heart.setPosition(fight.heart.x, fight.heart.y + Math.round(Math.sin(this.time * 5) * 2));
     const fill = fight.state === 'intro' ? clamp(fight.time / fight.introTime, 0, 1) : 1;
     this.bar.update(fill * fight.left);
+  }
+
+  /** A pendulum under a boss that keeps time: at one end on every beat, and lit as it gets there. */
+  private swing({ field }: Combat): void {
+    const { fight } = this;
+    const { bpm } = fight.def.phases[fight.phase]!;
+    if (!bpm || fight.state !== 'fight' || !field.runner || field.runner.waiting) return;
+    const beat = (field.runner.clock * bpm) / 60;
+    const angle = Math.PI / 2 + Math.cos(Math.PI * beat) * 0.8;
+    const x = fight.x + Math.cos(angle) * 30;
+    const y = fight.y + Math.sin(angle) * 30;
+    const lit = beat - Math.floor(beat) < 0.2;
+    this.floor.lineStyle(1, PALETTE.y, 0.7).lineBetween(fight.x, fight.y, x, y);
+    this.floor.fillStyle(lit ? PALETTE.W : PALETTE.y).fillCircle(x, y, lit ? 5 : 3);
   }
 
   /** Shows what a thieving boss took, and locks it. */
