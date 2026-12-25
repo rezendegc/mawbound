@@ -1,4 +1,5 @@
 import type * as Phaser from 'phaser';
+import { aimedAt } from '../core/sight';
 import { areaLive, makeShape, shapeAt, type Area, type Shape } from '../core/areas';
 import type { Field } from '../core/field';
 import type { PatternRunner } from '../core/runner';
@@ -32,7 +33,7 @@ export class AreaView {
     this.body = scene.add.graphics().setDepth(30);
   }
 
-  update(field: Field): void {
+  update(field: Field, sight: (Point & { angle: number }) | null = null): void {
     this.floor.clear();
     this.body.clear();
     for (const a of field.areas) {
@@ -41,11 +42,22 @@ export class AreaView {
       else if (a.pane) this.drawPane(a);
       else if (a.gaze) this.drawGaze(a);
       else if (areaLive(a)) this.drawLive(a, s);
-      else this.drawWarning(a, s, Math.min(1, a.age / a.telegraph));
+      else {
+        this.drawWarning(a, s, Math.min(1, a.age / a.telegraph));
+        if (sight && aimedAt(s, sight)) this.highlight(s);
+      }
     }
     for (const runner of [...(field.runner ? [field.runner] : []), ...(field.actor?.runners ?? [])]) {
       for (const part of runner.parts) this.drawTelegraph(part);
     }
+  }
+
+  /** Far Sight. */
+  private highlight(s: Shape): void {
+    this.floor.fillStyle(PALETTE.r, 0.25);
+    this.fill(this.floor, s, 1);
+    this.floor.lineStyle(2, PALETTE.W);
+    this.outline(this.floor, s);
   }
 
   /** Streaks running with the wind, faint while it is still building. No red: it cannot hurt. */

@@ -15,6 +15,7 @@ export class TwinView implements Target {
     this.glow = scene.add.graphics().setDepth(9);
   }
 
+  get resting(): boolean { return this.fight.open; }
   get x(): number { return this.fight.bodies[1]!.x; }
   get y(): number { return this.fight.bodies[1]!.y; }
   get radius(): number { return this.fight.radius; }

@@ -11,6 +11,8 @@ import type { Asker } from './setpieces/SetPieces';
 /** Something the player can hit. */
 export interface Target extends Circle {
   readonly sprite: Phaser.GameObjects.Sprite;
+  /** A boss between attacks. */
+  readonly resting?: boolean;
   /** False if the hit was stopped, a number if it healed that much instead. */
   take(damage: number, angle: number, knockback: number): boolean | number | void;
   update(dt: number): void;

@@ -61,6 +61,8 @@ export class BossView implements BossTarget {
     this.end = text(scene, x, 70, 'DEFEATED', PALETTE.y, 4).setVisible(false);
   }
 
+  get resting(): boolean { return this.fight.open; }
+
   get x(): number { return this.fight.x; }
   set x(value: number) { this.fight.x = value; }
   get y(): number { return this.fight.y; }

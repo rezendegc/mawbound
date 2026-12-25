@@ -10,6 +10,8 @@ export class Focus {
   private next = 0;
 
   private readonly rate: number;
+  /** How far above full it keeps. */
+  reserve = 0;
 
   /** `rate` multiplies all Focus gained. */
   constructor(def: FocusDef, rate = 1) {
@@ -27,7 +29,7 @@ export class Focus {
   }
 
   gain(amount: number): void {
-    this.value = Math.min(this.def.max, this.value + amount * this.rate);
+    this.value = Math.min(this.def.max + this.reserve, this.value + amount * this.rate);
   }
 
   /** Returns false if this second's graze limit is used up. */

@@ -1,5 +1,6 @@
 import { GAZE } from '../data/combat';
 import type { BurstDef, FieldDef, FocusDef } from '../data/types';
+import { arcHits } from './melee';
 import { areaLive, makeShape, shapeAt, shapeDistance, type Area } from './areas';
 import { BulletPool, type PaneBox } from './bullets';
 import type { Focus } from './focus';
@@ -101,7 +102,11 @@ export class Field {
   burst(def: BurstDef, player: FieldPlayer, focus: Focus): readonly FieldEvent[] | null {
     if (player.dead || !focus.spend(def.cost)) return null;
     this.events.length = 0;
-    this.bullets.clearAround(player.x, player.y, def.radius, this.onClear);
+    const { cone } = def;
+    if (cone) {
+      this.bullets.clearWhere((x, y, radius) =>
+        arcHits(player.x, player.y, cone.angle, def.radius, cone.arc, { x, y, radius }), this.onClear);
+    } else this.bullets.clearAround(player.x, player.y, def.radius, this.onClear);
     return this.events;
   }
 

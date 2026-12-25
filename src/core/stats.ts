@@ -1,12 +1,13 @@
 import { BLINK } from '../data/abilities';
+import { FOCUS } from '../data/combat';
 import { FORGE } from '../data/forge';
 import { AFFIX_MAX, AFFIX_TOTAL, MAX_BOSS_HEARTS, MAX_HEARTS, type AffixStat, type Item } from '../data/equipment';
 import { itemDef, RULES, type RuleId, type Traits } from '../data/items';
 import { PLAYER } from '../data/player';
 import { SCALING } from '../data/progression';
 import { forgeScale } from './forge';
-import { TALENTS } from '../data/talents';
-import type { PlayerDef } from '../data/types';
+import { TALENT, TALENTS } from '../data/talents';
+import type { FocusDef, PlayerDef } from '../data/types';
 import { UPGRADES, type UpgradeId } from '../data/upgrades';
 import { DAGGER } from '../data/weapons';
 
@@ -24,6 +25,9 @@ export interface Stats {
   focusGain: number;
   goldGain: number;
   traits: Traits;
+  talents: ReadonlySet<string>;
+  /** DPS the talents add on average. They add it in the fight, not in `baseDps`. */
+  talentDps: number;
   rules: ReadonlySet<RuleId>;
   /** How much forging strengthens each rule. */
   ruleScale: Partial<Record<RuleId, number>>;
@@ -50,6 +54,7 @@ export function finalStats(kit: Kit): Stats {
       .filter((a) => a.stat === stat)
       .reduce((s, a) => s + Math.min(a.value, AFFIX_MAX[stat]), 0), 0));
   const talentDps = TALENTS.reduce((sum, t) => sum + (kit.talents.includes(t.id) ? t.dps ?? 0 : 0), 0);
+  const talents = new Set(kit.talents);
   const armor = Math.min(1, kit.equipment.find((i) => i.slot === 'armor')?.hearts ?? 0);
   const { dash } = PLAYER;
   const worn = kit.equipment.flatMap((item) => {
@@ -68,11 +73,21 @@ export function finalStats(kit: Kit): Stats {
     if (def.hearts && !def.traits && !def.rule) traits.hurtClear += FORGE.heartWipe * level;
     if (def.rule) ruleScale[def.rule] = scale;
   }
+  if (talents.has('drift.far')) traits.dashDistance += TALENT.far.distance;
+  if (talents.has('drift.short')) traits.dashDistance += TALENT.short.distance;
+  if (talents.has('drift.graze')) traits.grazeRange += TALENT.graze.range;
+  if (talents.has('arcana.wide')) traits.burstRadius += TALENT.wide.radius;
+  if (talents.has('arcana.cheap')) {
+    traits.burstCost += TALENT.cheap.cost;
+    traits.burstRadius += TALENT.cheap.radius;
+  }
+  const lunge = (ruleScale.lunge ? 1 + (RULES.lunge - 1) * ruleScale.lunge : 1) * (talents.has('edge.lunge') ? TALENT.lunge.reach : 1);
   return {
     player: {
       ...PLAYER,
-      baseDps: PLAYER.baseDps * (1 + up('might')) * (1 + affix('damage')) * (1 + talentDps),
-      ...(ruleScale.lunge ? { lungeReach: 1 + (RULES.lunge - 1) * ruleScale.lunge } : {}),
+      baseDps: PLAYER.baseDps * (1 + up('might')) * (1 + affix('damage')),
+      ...(lunge > 1 ? { lungeReach: lunge } : {}),
+      ...(talents.size ? { talents } : {}),
       attackSpeed: (1 + up('haste')) * (1 + affix('attackSpeed')),
       moveSpeed: (PLAYER.moveSpeed + up('swiftness')) * (1 + affix('moveSpeed')),
       hearts: Math.min(MAX_HEARTS, PLAYER.hearts + up('vitality') + armor),
@@ -80,15 +95,25 @@ export function finalStats(kit: Kit): Stats {
         ...dash,
         distance: dash.distance + traits.dashDistance,
         charges: up('dash') ? dash.charges + up('extraDash') : 0,
-        cooldown: dash.cooldown - up('recovery'),
+        cooldown: dash.cooldown - up('recovery') + (talents.has('drift.short') ? TALENT.short.cooldown : 0),
         ...(kit.abilities?.includes('blink') ? { blink: true, invuln: BLINK.invuln } : {}),
       },
     },
     focusGain: (1 + up('focus')) * (1 + affix('focusGain')),
     goldGain: (1 + up('fortune')) * (1 + affix('goldGain')),
     traits,
+    talents,
+    talentDps,
     rules: new Set(worn.flatMap(({ def }) => def.rule ?? [])),
     ruleScale,
+  };
+}
+
+/** How this kit fills the Focus meter. */
+export function focusDef({ traits, talents }: Stats): FocusDef {
+  return {
+    ...FOCUS, grazeRange: FOCUS.grazeRange + traits.grazeRange, closeRange: FOCUS.closeRange + traits.closeRange,
+    closeHit: FOCUS.closeHit * (talents.has('edge.hungry') ? TALENT.hungry.closeHit : 1),
   };
 }
 
