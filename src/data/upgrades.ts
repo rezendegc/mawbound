@@ -20,7 +20,7 @@ export const UPGRADES: readonly UpgradeDef[] = [
   { id: 'swiftness', name: 'SWIFTNESS', text: '+2 move speed', max: 10, base: 50, growth: 1.5, step: 2 },
   { id: 'recovery', name: 'DASH RECOVERY', text: '-0.05 s dash cooldown', max: 10, base: 60, growth: 1.5, step: 0.05 },
   { id: 'extraDash', name: 'EXTRA DASH', text: '+1 dash charge', max: 1, base: 4000, growth: 1, step: 1 },
-  { id: 'vitality', name: 'VITALITY', text: '+1 heart. Bosses allow one extra', max: 2, base: 300, growth: 4, step: 1 },
+  { id: 'vitality', name: 'VITALITY', text: '+1 heart. Bosses allow one extra', max: 2, base: 200, growth: 4, step: 1 },
   { id: 'focus', name: 'FOCUS', text: '+3% Focus gained', max: 10, base: 80, growth: 1.5, step: 0.03 },
   { id: 'fortune', name: 'FORTUNE', text: '+4% gold', max: 10, base: 70, growth: 1.45, step: 0.04 },
 ];

@@ -26,10 +26,10 @@ export const FOUNDRY: RunMapDef = {
     { start: { x: 190, y: 150 }, rocks: [anvil(112, 102, 32, 32), anvil(336, 150, 32, 32), anvil(232, 90), anvil(232, 190)] },
   ],
   arenas: [
-    { intro: ['slag', 'turret'], budgets: [5] },
-    { intro: ['imp'], budgets: [7, 8] },
-    { intro: ['smelter'], budgets: [8, 9] },
-    { intro: [], budgets: [9, 10], setpiece: { step: { do: 'setpiece', id: 'chase' }, sprite: 'bellows' } },
-    { intro: [], budgets: [10, 11, 12] },
+    { intro: ['slag', 'turret'], budgets: [5, 6] },
+    { intro: ['imp'], budgets: [7, 8, 8] },
+    { intro: ['smelter'], budgets: [8, 9, 10] },
+    { intro: [], budgets: [9, 10, 11], setpiece: { step: { do: 'setpiece', id: 'chase' }, sprite: 'bellows' } },
+    { intro: [], budgets: [10, 11, 12, 12] },
   ],
 };

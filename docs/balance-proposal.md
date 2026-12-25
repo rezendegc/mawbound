@@ -1,8 +1,15 @@
-# Balance proposal (step 16, waiting for the user's yes)
+# Balance proposal (step 16, all six values applied)
 
-Nothing here is applied. **There are no new playtest notes**, so every number comes from the economy simulator or from a dodging bot, not from a person. The only playtest was of map 1, before step 07.
+**Result:** the user approved the changes, and all six are in; none was left out. The targets and the simulator's code are unchanged. Rows 3-6 still need a person to judge them.
 
-How it was tried: each value was changed in memory or in a throwaway copy, never in `src/data/`. All six together pass 625 of 629 tests; the other 4 only state old prices and payouts, and would be updated.
+| Simulator (`npm run sim`) | Boss 4 attempts | Hours | Yard | Sessions with a purchase | Empty kit |
+|---|---|---|---|---|---|
+| Before | 17 (miss) | 4.7 (miss) | 53% | 89% | +70% |
+| After | 14 | 4.7 (miss) | 58% | 91% | +83% |
+
+The rest is the proposal as written before the change, so "now" means before. **There are no new playtest notes**, so every number comes from the economy simulator or from a dodging bot, not from a person. The only playtest was of map 1, before step 07.
+
+How it was tried: each value was changed in memory or in a throwaway copy. Measured again once applied, with the same results. 4 tests that state old prices and payouts were updated.
 
 ## Where the missed targets come from
 
@@ -36,8 +43,8 @@ All together, in the corrected simulator: attempts 4, 5, 8, 12, 11, 15, 22 (all 
 - **Hours: from 8-12 to 5-8.** Reaching 8 would mean more attempts than the table allows, or longer walks back to a boss. Both are padding. Depth, bounties and the boss rush already serve players who want more.
 - **Empty kit: from "no more than half" to "at most double" the attempts** in `progression.md`. The simulator already uses 100%, since gear was made stronger after the playtest. Now 70%; corrected 90%, and 94% with this proposal. The risk of change 1: players who save for the heart first reach 101-105% and beat boss 3 in 6 attempts (target 8-12). Gear should not get any stronger.
 
-## With the yes, also correct the simulator (not game values)
-No arenas on map 7; 5 minutes of arenas; set piece times; arena deaths apart from boss attempts; real loot. Changes 1 and 2 are tuned for this version: in the old one the yard goes to 56%.
+## Still open: correct the simulator (not game values)
+No arenas on map 7; 5 minutes of arenas; set piece times; arena deaths apart from boss attempts; real loot. Changes 1 and 2 are tuned for this version: in the old one the yard goes to 58%, close to its limit of 60%.
 
 ## Tried and left out
 - **Staff:** no change. It is hit less than the sword but needs 1.5 to 1.7 times as long. The old warning (glaive 0.88, staff 0.75) measured being in reach, not hits landed.

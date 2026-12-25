@@ -29,7 +29,7 @@ describe('cost curves', () => {
     expect(upgradeCost('dash', 0)).toBe(30);
     expect(upgradeCost('might', 0)).toBe(50);
     expect(upgradeCost('might', 2)).toBe(Math.round(50 * 2 ** 2));
-    expect(upgradeCost('vitality', 1)).toBe(1200);
+    expect(upgradeCost('vitality', 1)).toBe(800);
   });
 
   it('buys only what is affordable, unlocked and not maxed', () => {
@@ -68,7 +68,7 @@ describe('cost curves', () => {
   it('applies the gold bonus', () => {
     const run = gateRun(1, 4, 1, 1.4);
     die(run, 1);
-    expect(run.gold).toBe(Math.round(100 * 0.2 * 1.4));
+    expect(run.gold).toBe(Math.round(100 * 0.3 * 1.4));
   });
 });
 

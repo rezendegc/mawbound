@@ -9,7 +9,7 @@ export const RUN = {
   bossShare: 0.25,
   /** Starting at the boss gate: for a win, and for a loss with the boss almost dead. */
   gateWin: 0.4,
-  gateLoss: 0.2,
+  gateLoss: 0.3,
   /** The very first run pays at least this: the price of Dash. */
   firstRunGold: 30,
   /** Share of materials kept on death. */
@@ -17,7 +17,7 @@ export const RUN = {
   doors: {
     gold: { enabled: true, label: 'GOLD', share: 0.1 },
     heart: { enabled: true, label: 'HEART', amount: 1 },
-    material: { enabled: true, label: 'MATERIAL', amount: 2 },
+    material: { enabled: true, label: 'MATERIAL', amount: 12 },
     event: { enabled: false, label: 'EVENT' },
     /** Never drawn at random: offered while a helper is caged. */
     helper: { enabled: false, label: 'CAGED HELPER' },

@@ -33,7 +33,7 @@ export const SWAP = { cooldown: 1, window: 0.5, bonus: 1.3 };
 
 export const PARRY = { window: 0.15, cooldown: 4, reach: 16, speed: 260, range: 300, damage: 0.25 };
 
-export const SPELL_COOLDOWN = 1;
+export const SPELL_COOLDOWN = 3;
 
 export const SPELLS = {
   nova: { name: 'NOVA', cost: 40, text: 'A BLAST AROUND YOU', radius: 80, damage: 1.4 },

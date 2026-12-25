@@ -30,7 +30,7 @@ Range increases with each unlock, but damage falls with range, so short weapons 
 | Sword | Merchant, 120 gold | 34 px | 1.35 | 120 degree arc, third hit is wider |
 | Spear | Boss 1 | 52 px | 1.15 | Thrust, pierces; 70% damage closer than the last 20 px |
 | Chain | Boss 2 | 76 px | 1.00 | Slow sweep, erases small bullets it touches |
-| Glaive | Boss 3 | 110 px | 0.90 | Thrown, returns, half damage each way; one at a time |
+| Glaive | Boss 3 | 110 px | 0.80 | Thrown, returns, half damage each way; one at a time |
 | Staff | Boss 4 | 240 px | 0.75 | Bolts; Heavy Strike costs 20 Focus |
 | Grimoire | Boss 5 | Orbit, 60 px | 0.65 | Strikes the nearest enemy every 0.3 s by itself; frees you to only dodge |
 
@@ -40,7 +40,7 @@ Range increases with each unlock, but damage falls with range, so short weapons 
 | Boss 1 | Heavy Strike | Hold attack 0.6 s, costs 25 Focus, 1.2 s of weapon damage, longer and wider |
 | Boss 2 | Second weapon slot | Swap instantly, once per second; a swap within 0.5 s of a hit gives the next swing +30% |
 | Boss 3 | Parry | 0.15 s window, sends bullets up to 4 px back at your aim, 4 s cooldown |
-| Boss 4 | Spells | One spell slot, 1 s cooldown: Nova (40 Focus, 80 px blast), Frost Field (35, bullets at half speed for 4 s) or Chain Spark (30, jumps to 3 more) |
+| Boss 4 | Spells | One spell slot, 3 s cooldown: Nova (40 Focus, 80 px blast), Frost Field (35, bullets at half speed for 4 s) or Chain Spark (30, jumps to 3 more) |
 | Boss 5 | Blink | Dash crosses rocks and lasers: 0.26 s invulnerable |
 | Boss 6 | Dawn (ultimate) | Once per fight: 4 s of double damage and no Focus costs (Burst at most once per second) |
 

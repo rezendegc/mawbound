@@ -69,7 +69,7 @@ export const GLAIVE: WeaponDef = {
   text: 'FLIES OUT AND BACK, AND HITS BOTH WAYS',
   boss: 3,
   range: 110,
-  dpsFactor: 0.9,
+  dpsFactor: 0.8,
   pierce: Infinity,
   moveFactor: 0.9,
   knockback: 4,

@@ -43,7 +43,7 @@ describe('payouts', () => {
     takeDoor(run, 0);
     run.materials++;
     die(run);
-    expect(run).toMatchObject({ stage: 'over', won: false, gold: 30, materials: 2, cleared: 2, hearts: 0 });
+    expect(run).toMatchObject({ stage: 'over', won: false, gold: 30, materials: 12, cleared: 2, hearts: 0 });
   });
 
   it('pays at least 30 gold on the very first run only', () => {
@@ -61,7 +61,7 @@ describe('payouts', () => {
     expect(won).toMatchObject({ stage: 'over', won: true, gold: 40 });
     const lost = gateRun(1, 4);
     die(lost, 0.5);
-    expect(lost).toMatchObject({ stage: 'over', won: false, gold: 10 });
+    expect(lost).toMatchObject({ stage: 'over', won: false, gold: 15 });
   });
 
   it('restores a heart, up to the maximum', () => {
