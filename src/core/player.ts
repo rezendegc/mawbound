@@ -4,11 +4,11 @@ import { InputBuffer } from './buffer';
 import { Dash } from './dash';
 import { pushOut, type Bounds } from './geometry';
 import type { MoveInput, PlayerEvent } from './player-types';
-import { damageFor, Swing, swingDamage, swingTime, type Circle } from './melee';
+import { damageFor, nearest, Swing, swingDamage, swingTime, type Circle } from './melee';
 import { Shots } from './shots';
+import { Moves } from './talent-moves';
 
 export type { MoveInput, PlayerEvent } from './player-types';
-
 /** Time is cut into slices this long, so results do not depend on frame rate. */
 const SLICE = 1 / 240;
 
@@ -17,12 +17,12 @@ export class Player<T extends Circle = Circle> {
   x: number;
   y: number;
   hearts: number;
-  /** Debug only: hits do nothing. */
   god = false;
   /** Rocks are out of the way, while a set piece covers the floor. */
   noBlocks = false;
   weapon: WeaponDef;
   readonly dash: Dash;
+  readonly moves: Moves;
   readonly shots: Shots<T>;
   /** Multiplies all damage. */
   power = 1;
@@ -55,6 +55,7 @@ export class Player<T extends Circle = Circle> {
     this.y = y;
     this.hearts = def.hearts;
     this.dash = new Dash(def.dash);
+    this.moves = new Moves(def.talents);
     this.shots = new Shots(bounds);
     this.dashBuffer = new InputBuffer(def.inputBuffer);
     this.attackBuffer = new InputBuffer(def.inputBuffer);
@@ -90,7 +91,6 @@ export class Player<T extends Circle = Circle> {
     return this.hearts <= 0;
   }
 
-  /** Still blinking from the last hit. */
   get recovering(): boolean {
     return this.hurtLeft > 1e-9;
   }
@@ -176,23 +176,23 @@ export class Player<T extends Circle = Circle> {
     const scale = len > 1 ? 1 / len : 1;
 
     if (this.dashBuffer.pending) {
-      // Standing still, the dash goes where the player aims.
-      const dx = len > 0 ? input.moveX / len : Math.cos(input.aim);
-      const dy = len > 0 ? input.moveY / len : Math.sin(input.aim);
+      const { x: dx, y: dy } = this.moves.heading(input);
       if (this.dash.start(dx, dy)) {
         this.dashBuffer.clear();
         this.endSwing();
         this.lunging = true;
+        this.moves.dashed(this, dx, dy, targets);
         events.push({ type: 'dash' });
       }
     }
+    this.moves.tick(dt);
     this.startSwing(input.aim, events);
 
     const dashing = this.dash.active;
     const charges = this.dash.charges;
     const slide = this.dash.tick(dt);
     if (this.dash.charges > charges) events.push({ type: 'dashReady' });
-    const speed = dashing ? 0 : this.def.moveSpeed * scale * (this.swing ? this.swing.weapon.moveFactor : 1);
+    const speed = dashing ? 0 : this.def.moveSpeed * scale * this.moves.speed * (this.swing ? this.moves.moveFactor(this.swing.weapon.moveFactor) : 1);
     this.moveBy(slide.x + input.moveX * speed * dt, slide.y + input.moveY * speed * dt, dashing && !!this.def.dash.blink);
 
     this.sinceHit += dt;
@@ -214,9 +214,8 @@ export class Player<T extends Circle = Circle> {
     this.heavy = null;
     this.attackBuffer.clear();
     if (!wanted()) return;
-    this.swing = new Swing(this.weapon, this.nextStep, aim, {
-      heavy, reach: this.lunging ? this.def.lungeReach : 1, bonus: this.link(),
-    });
+    this.swing = this.moves.swing(this.weapon, this.nextStep, aim,
+      { heavy, reach: this.lunging ? this.def.lungeReach : 1, bonus: this.link() });
     this.lunging = false;
     if (heavy) events.push({ type: 'heavy' });
   }
@@ -248,8 +247,7 @@ export class Player<T extends Circle = Circle> {
     if (!weapon.auto) return;
     this.autoLeft -= dt * (this.def.attackSpeed ?? 1);
     if (this.autoLeft > 1e-9) return;
-    const gap = (t: T) => Math.hypot(t.x - this.x, t.y - this.y) - t.radius;
-    const near = targets.filter((t) => gap(t) <= weapon.range).sort((a, b) => gap(a) - gap(b))[0];
+    const near = nearest(this, targets, weapon.range);
     // Ready and waiting while nothing is near.
     this.autoLeft = near ? this.autoLeft + swingTime(weapon.combo[0]!) : 0;
     if (!near) return;
@@ -260,7 +258,7 @@ export class Player<T extends Circle = Circle> {
   private tickSwing(dt: number, aim: number, targets: readonly T[], events: PlayerEvent<T>[]): void {
     const swing = this.swing;
     if (!swing) {
-      this.sinceSwing += dt;
+      if (!this.moves.holding) this.sinceSwing += dt;
       if (this.sinceSwing > this.weapon.comboReset) this.nextStep = 0;
       return;
     }
@@ -275,7 +273,7 @@ export class Player<T extends Circle = Circle> {
       const dx = target.x - this.x;
       const dy = target.y - this.y;
       this.land(target, swing.damage(this.def.baseDps, Math.hypot(dx, dy)) * this.power, Math.atan2(dy, dx),
-        knockback * (swing.heavy ? HEAVY.knockback : 1), events);
+        knockback * swing.knockback * (swing.heavy ? HEAVY.knockback : 1), events);
     }
     if (swing.phase === 'done') this.endSwing();
   }

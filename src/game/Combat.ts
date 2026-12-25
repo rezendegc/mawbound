@@ -3,10 +3,11 @@ import { Abilities } from '../core/abilities';
 import { Field, type FieldEvent } from '../core/field';
 import { Focus } from '../core/focus';
 import { Gear } from '../core/gear';
+import { TalentFight } from '../core/talent-fight';
 import type { Bounds, Point } from '../core/geometry';
 import { Player, type MoveInput } from '../core/player';
 import { Rng } from '../core/rng';
-import { EMPTY_KIT, finalStats, type Stats } from '../core/stats';
+import { EMPTY_KIT, finalStats, focusDef, type Stats } from '../core/stats';
 import { FULL_LOADOUT, type Loadout } from '../core/unlocks';
 import { BURST, FIELD, FOCUS } from '../data/combat';
 import { PLAYER } from '../data/player';
@@ -20,6 +21,7 @@ import type { CombatOptions, Target } from './combat-types';
 import { burstOut, castSpell, strike } from './combat-attacks';
 import { CombatCues } from './combat-cues';
 import { combatHandlers } from './combat-input';
+import { combatState } from './combat-state';
 import { Controls } from './controls';
 import { Effects } from './effects';
 import { Outfit } from './Outfit';
@@ -44,6 +46,7 @@ export class Combat {
   readonly field: Field;
   readonly fx: Effects;
   readonly gear: Gear;
+  readonly talents: TalentFight;
   readonly abilities: Abilities<Target>;
   readonly loadout: Loadout;
   private readonly abilityView: AbilityView;
@@ -78,12 +81,13 @@ export class Combat {
     this.start = options.start;
     drawRoom(scene, options.room, options.colors);
     const { traits } = this.stats;
-    const focus = { ...FOCUS, grazeRange: FOCUS.grazeRange + traits.grazeRange, closeRange: FOCUS.closeRange + traits.closeRange };
+    const focus = focusDef(this.stats);
     const cost = BURST.cost + traits.burstCost;
     this.burstDef = { cost, radius: BURST.radius + traits.burstRadius, damage: (BURST.damage * cost) / BURST.cost };
     this.focus = new Focus(focus, this.stats.focusGain);
     this.field = new Field({ ...FIELD, hurtClear: FIELD.hurtClear + traits.hurtClear }, focus, PLAYER.hitboxRadius, options.room);
     this.gear = new Gear(this.stats.rules, this.field, this.focus, this.stats.ruleScale);
+    this.talents = new TalentFight(this.stats.talents, this.field, this.focus);
     this.abilities = new Abilities(this.loadout.abilities, this.loadout.spell, this.field, this.focus);
     this.areaView = new AreaView(scene, options.room, () => this.sfx.stomp());
     const outfit = new Outfit(scene, session.save.wearing);
@@ -165,10 +169,10 @@ export class Combat {
   private draw(dt: number, realDt: number, input: MoveInput, danger: number): void {
     const { player: p } = this;
     this.cues.update(this.field, p.hearts);
-    this.areaView.update(this.field);
+    this.areaView.update(this.field, this.stats.talents.has('arcana.sight') ? { x: p.x, y: p.y, angle: input.aim } : null);
     this.bulletView.update(this.field.bullets, this.field.lag);
     this.view.update(dt, p, input, settings.current.hitbox || Math.min(danger, this.field.nearest) < FIELD.dotRange, this.fx);
-    this.hud.update(p.hearts, p.maxHearts, p.weapon.name, this.focus.value / FOCUS.max,
+    this.hud.update(p.hearts, p.maxHearts, p.weapon.name, Math.min(1, this.focus.value / FOCUS.max),
       this.abilities.dawning || this.focus.value >= this.burstDef.cost, this.abilities.slots(p));
     this.abilityView.update(dt, p, this.abilities, this.field.frost);
     this.view.drawTrail(this.gear.trail);
@@ -216,7 +220,9 @@ export class Combat {
         this.sfx.heavy();
       }
       if (e.type !== 'hit') continue;
-      this.focus.hit(Math.hypot(e.target.x - p.x, e.target.y - p.y));
+      const far = Math.hypot(e.target.x - p.x, e.target.y - p.y);
+      this.focus.hit(far);
+      this.talents.landed(far, focusDef(this.stats).closeRange);
       strike(this, e.target, e.damage, e.angle, e.knockback * (1 + this.stats.traits.knockback));
       if (p.weapon.auto) this.fx.bolt([p, e.target]);
     }
@@ -227,9 +233,10 @@ export class Combat {
       if (e.type === 'reflect') this.sfx.parry();
     }
     for (const t of this.options.targets) t.update(dt);
-    for (const cut of this.gear.before(dt, p)) this.fx.spark(cut.x, cut.y, 2);
+    for (const cut of [...this.gear.before(dt, p), ...this.talents.before(dt, p, targets)]) this.fx.spark(cut.x, cut.y, 2);
     const events = this.field.update(dt, p, this.focus);
     this.gear.after(events, p);
+    this.talents.after(events, p);
     this.show(events);
   }
 
@@ -250,6 +257,7 @@ export class Combat {
     const { room } = this.options;
     const { start, blocks } = this;
     this.gear.reset();
+    this.talents.reset();
     this.abilities.reset();
     this.focus.value = Math.min(FOCUS.max, this.stats.traits.startFocus);
     this.player = new Player(this.stats.player, WEAPONS[weaponIndex]!, room, start.x, start.y, blocks);
@@ -284,14 +292,6 @@ export class Combat {
   }
 
   debugState() {
-    const p = this.player;
-    const r = (n: number) => Math.round(n * 100) / 100;
-    return {
-      x: r(p.x), y: r(p.y), hearts: p.hearts, weapon: p.weapon.id, dashCharges: p.dash.charges,
-      invulnerable: p.invulnerable, swing: p.swing ? `${p.swing.step}:${p.swing.phase}` : null,
-      abilities: this.abilities.slots(p).map((s) => `${s.id}:${s.active ? 'on' : s.ready ? 'ready' : 'wait'}`), shots: p.shots.live.length,
-      focus: this.focus.value, bullets: this.field.bullets.count, areas: this.field.areas.length,
-      attack: this.field.runner?.step?.do ?? null, paused: this.paused, ...this.pieces?.debugState(),
-    };
+    return combatState(this);
   }
 }

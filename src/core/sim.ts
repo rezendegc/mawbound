@@ -29,7 +29,7 @@ export function expectedKit(map: number): Kit {
 }
 
 const EMPTY: Kit = { upgrades: { dash: 1 }, equipment: [], talents: [] };
-const dpsOf = (s: Stats): number => s.player.baseDps * (s.player.attackSpeed ?? 1) * DAGGER.dpsFactor;
+const dpsOf = (s: Stats): number => s.player.baseDps * (s.player.attackSpeed ?? 1) * (1 + s.talentDps) * DAGGER.dpsFactor;
 
 /** Chance of taking fewer hits than there are hearts, when `hits` are expected and arrive at a steady rate. */
 export function exposureWin(hits: number, hearts: number): number {

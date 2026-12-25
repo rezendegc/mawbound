@@ -8,6 +8,12 @@ export interface Circle {
   radius: number;
 }
 
+/** The closest target whose edge is within `range`. */
+export function nearest<T extends Circle>(from: { x: number; y: number }, targets: readonly T[], range: number): T | undefined {
+  const gap = (t: T) => Math.hypot(t.x - from.x, t.y - from.y) - t.radius;
+  return targets.filter((t) => gap(t) <= range).sort((a, b) => gap(a) - gap(b))[0];
+}
+
 /** True if a circle touches a pie slice at (x, y) facing `angle` (radians), `arc` degrees wide. */
 export function arcHits(
   x: number, y: number, angle: number, range: number, arc: number, target: Circle,
@@ -55,6 +61,11 @@ export interface SwingExtra {
   /** Multiplies the damage. */
   bonus?: number;
   heavy?: boolean;
+  /** Multiply the arc, the swing speed, the windup speed and the knockback. */
+  arc?: number;
+  speed?: number;
+  windup?: number;
+  knockback?: number;
 }
 
 /** One swing in progress. Tracks who it has already hit. */
@@ -67,16 +78,24 @@ export class Swing {
   readonly heavy: boolean;
   readonly bonus: number;
   private readonly reach: number;
+  readonly knockback: number;
+  private readonly speed: number;
+  private readonly windup: number;
   private time = 0;
   private readonly hit = new Set<Circle>();
 
-  constructor(weapon: WeaponDef, step: number, angle: number, { reach = 1, bonus = 1, heavy = false }: SwingExtra = {}) {
+  constructor(weapon: WeaponDef, step: number, angle: number, extra: SwingExtra = {}) {
+    const { reach = 1, bonus = 1, heavy = false, arc = 1, speed = 1, windup = 1, knockback = 1 } = extra;
+    this.speed = speed;
+    this.windup = windup;
+    this.knockback = knockback;
     this.reach = reach;
     this.bonus = bonus;
     this.heavy = heavy;
     this.weapon = weapon;
     this.step = step;
-    this.def = heavy ? heavySwing(weapon.combo[step]!) : weapon.combo[step]!;
+    const def = heavy ? heavySwing(weapon.combo[step]!) : weapon.combo[step]!;
+    this.def = arc === 1 ? def : { ...def, arc: Math.min(360, def.arc * arc) };
     this.angle = angle;
   }
 
@@ -101,7 +120,7 @@ export class Swing {
 
   tick(dt: number, aim: number): void {
     if (this.phase === 'windup') this.angle = aim;
-    this.time += dt;
+    this.time += dt * this.speed * (this.phase === 'windup' ? this.windup : 1);
   }
 
   /** Targets newly hit from (x, y), nearest first, up to the weapon's pierce. */

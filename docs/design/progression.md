@@ -28,6 +28,8 @@ Cost of the next level: `base x growth^level`.
 
 **XP:** 10 per arena cleared and 50 per boss win, x1.2 per map; level n costs `40 + 10n`. Kept on death; a lost gate fight gives a little for the health removed. **XP levels** give one talent point each, up to level 30. Three branches of 10: *Edge* (close range), *Drift* (dash and graze), *Arcana* (spells and range). Free respec. Talents change *how* you play; all of them together add at most 2% DPS.
 
+Talents are bought in the training yard (TALENTS row), one point each, in any order. Names, texts and numbers are in `src/data/talents.ts`. The DPS some add happens in the fight, not in the base stats; the simulator counts its declared average. Results screens say when points are unspent.
+
 ## Equipment
 Five slots: weapon, armor, boots, charm, relic. Items are mostly about style: a new way to use a dash, a graze or a Burst. Affixes are small and capped in total across everything worn: damage 2%, attack speed 2%, move speed 4%, Focus 10%, gold 20%. A higher tier unlocks new effects, not bigger numbers. Armor gives at most 1 heart, under the same boss limit. Unique effects must not add steady damage either. Every item, even a common one, has a small trait of its own; epic and legendary traits change how you play. The items are in `src/data/items/`.
 

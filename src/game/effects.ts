@@ -119,6 +119,17 @@ export class Effects {
     }, () => ring.destroy());
   }
 
+  /** A Burst thrown one way. */
+  cone(x: number, y: number, radius: number, angle: number, arc: number): void {
+    this.stop(IMPACT.burstStop);
+    this.shake(IMPACT.bigShake);
+    const g = this.scene.add.graphics({ x, y }).setDepth(55);
+    const half = (arc / 2) * (Math.PI / 180);
+    this.play(IMPACT.burstTime, (t) => {
+      g.clear().fillStyle(PALETTE.c, 0.5 * (1 - t) * this.flashStrength).slice(0, 0, radius, angle - half, angle + half).fillPath();
+    }, () => g.destroy());
+  }
+
   /** A name torn from one place to another. */
   fly(words: string, from: { x: number; y: number }, to: { x: number; y: number }): void {
     const start = { x: from.x, y: from.y };

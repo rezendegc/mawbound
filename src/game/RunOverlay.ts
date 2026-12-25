@@ -1,4 +1,6 @@
 import * as Phaser from 'phaser';
+import { freePoints } from '../core/economy';
+import { pointsLine } from '../ui/talent-menus';
 import type { RunState } from '../core/run';
 import { PALETTE } from '../data/palette';
 import { RUN } from '../data/run';
@@ -65,6 +67,8 @@ export class RunOverlay {
       `MATERIALS: ${run.materials}`,
       `XP: ${run.xp}`, ...extra,
     ], options, foot);
+    const unspent = pointsLine(freePoints(session.save));
+    if (unspent) this.text(WIDTH / 2, BOX.y + BOX.height + 26, unspent, PALETTE.y);
   }
 
   close(): void {

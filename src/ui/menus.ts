@@ -11,6 +11,7 @@ import { session } from '../game/session';
 import { paged } from './paged';
 import type { Panel, PanelRow, PanelView } from './Panel';
 import { replayView } from './replay-menus';
+import { talentsRow } from './talent-menus';
 import { featsView, wardrobeView } from './trophy-menus';
 
 export interface MenuContext {
@@ -40,7 +41,8 @@ const closeRow = (panel: Panel): PanelRow => ({ label: 'BACK', act: () => panel.
 export const confirmView = (title: string, lines: string[], yes: string, act: () => void, back: () => void) =>
   (): PanelView => ({ title, lines, back, rows: [{ label: 'NO, GO BACK', act: back }, { label: yes, act }] });
 
-export const yardView = ({ panel }: MenuContext) => (): PanelView => {
+export const yardView = (context: MenuContext) => (): PanelView => {
+  const { panel } = context;
   const { save } = session;
   const right = { buy: '', dear: '', maxed: 'MAX', needsDash: 'NEEDS DASH' };
   const rows: PanelRow[] = yardRows(save).map((r) => ({
@@ -51,7 +53,7 @@ export const yardView = ({ panel }: MenuContext) => (): PanelView => {
     dim: r.status !== 'buy',
     act: () => buyUpgrade(r.id),
   }));
-  return { title: 'TRAINING YARD', lines: [`GOLD: ${save.gold}`], rows: [...rows, closeRow(panel)], back: () => panel.close() };
+  return { title: 'TRAINING YARD', lines: [`GOLD: ${save.gold}`], rows: [...rows, talentsRow(panel, () => panel.open(yardView(context))), closeRow(panel)], back: () => panel.close() };
 };
 
 function buyUpgrade(id: UpgradeId): void {

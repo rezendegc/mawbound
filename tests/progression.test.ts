@@ -85,7 +85,7 @@ describe('final stats', () => {
       equipment: [{ slot: 'weapon', tier: 2, affixes: [{ stat: 'damage', value: 0.01 }] }],
       talents: ['edge.opener'],
     });
-    expect(player.baseDps).toBeCloseTo(PLAYER.baseDps * 1.15 * 1.01 * 1.004);
+    expect(player.baseDps).toBeCloseTo(PLAYER.baseDps * 1.15 * 1.01);
     expect(player.moveSpeed).toBe(PLAYER.moveSpeed + 20);
     expect(player.hearts).toBe(PLAYER.hearts + 2);
     expect(player.dash.charges).toBe(2);

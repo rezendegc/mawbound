@@ -17,6 +17,8 @@ export interface PlayerDef {
   attackSpeed?: number;
   /** Reach factor of the first swing after a dash; 1 if absent. */
   lungeReach?: number;
+  /** Ids of the talents learned. */
+  talents?: ReadonlySet<string>;
   dash: DashDef;
 }
 
@@ -116,6 +118,8 @@ export interface BurstDef {
   radius: number;
   /** In seconds of the weapon's normal attacks. */
   damage: number;
+  /** If set, only this slice is hit: radians, and degrees wide. */
+  cone?: { angle: number; arc: number };
 }
 
 export interface FieldDef {
