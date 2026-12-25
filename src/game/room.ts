@@ -1,24 +1,21 @@
 import type * as Phaser from 'phaser';
 import { clamp, type Bounds } from '../core/geometry';
 import { Rng } from '../core/rng';
+import type { FloorPattern } from '../data/maps/types';
 import { PALETTE } from '../data/palette';
 
-const TILE = 16;
 const WALL = 4;
 /** Covers what lies outside the room, even while the screen shakes. */
 const OUTSIDE = 60;
 const CRACKS = { seed: 7, count: 14, bends: 5, length: 14 };
 
 /** Draws the floor, and walls that hide the parts of attacks that reach outside. */
-export function drawRoom(scene: Phaser.Scene, room: Bounds, colors?: { floor: number; tile: number; cracks?: number }): void {
+export function drawRoom(scene: Phaser.Scene, room: Bounds, colors?: { floor: number; tile: number; cracks?: number; pattern?: FloorPattern }): void {
   const { x, y, width, height } = room;
   const floor = scene.add.graphics();
   floor.fillStyle(colors?.floor ?? PALETTE.f).fillRect(x, y, width, height);
-  floor.fillStyle(colors?.tile ?? PALETTE.g);
-  for (let ty = 0; ty * TILE < height; ty++) {
-    for (let tx = ty % 2; tx * TILE < width; tx += 2) floor.fillRect(x + tx * TILE, y + ty * TILE, TILE, TILE);
-  }
-  if (colors?.cracks !== undefined) drawCracks(floor, room, colors.cracks);
+  tiles(scene, `tile-${colors?.pattern ?? 'dirt'}`, x, y, width, height, colors?.tile ?? PALETTE.g);
+  if (colors?.cracks !== undefined) drawCracks(scene.add.graphics(), room, colors.cracks);
   const walls = scene.add.graphics().setDepth(35);
   const frame = (color: number, near: number, far: number) => {
     walls.fillStyle(color);
@@ -29,6 +26,17 @@ export function drawRoom(scene: Phaser.Scene, room: Bounds, colors?: { floor: nu
   };
   frame(PALETTE.k, WALL, OUTSIDE);
   frame(PALETTE.w, 0, WALL);
+  // Dim brickwork outside the wall.
+  const bricks = (bx: number, by: number, w: number, h: number) => tiles(scene, 'tile-bricks', bx, by, w, h, PALETTE.f).setDepth(35);
+  const reach = OUTSIDE - WALL;
+  bricks(x - OUTSIDE, y - OUTSIDE, width + OUTSIDE * 2, reach);
+  bricks(x - OUTSIDE, y + height + WALL, width + OUTSIDE * 2, reach);
+  bricks(x - OUTSIDE, y - WALL, reach, height + WALL * 2);
+  bricks(x + width + WALL, y - WALL, reach, height + WALL * 2);
+}
+
+function tiles(scene: Phaser.Scene, key: string, x: number, y: number, width: number, height: number, tint: number) {
+  return scene.add.tileSprite(x, y, width, height, key).setOrigin(0, 0).setTint(tint);
 }
 
 /** Thin jagged lines across the floor. Flat, so nobody takes them for walls. */

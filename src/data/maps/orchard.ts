@@ -12,7 +12,7 @@ export const ORCHARD: RunMapDef = {
   id: 4,
   room: ORCHARD_ROOM,
   needsDash: true,
-  colors: { floor: PALETTE.f, tile: PALETTE.B, rock: PALETTE.l },
+  colors: { floor: PALETTE.f, tile: PALETTE.w, rock: PALETTE.l, pattern: 'flowers' },
   spawns: [
     { x: 64, y: 62 }, { x: 240, y: 56 }, { x: 416, y: 62 }, { x: 64, y: 142 },
     { x: 416, y: 142 }, { x: 64, y: 222 }, { x: 240, y: 228 }, { x: 416, y: 222 },

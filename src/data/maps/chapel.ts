@@ -13,7 +13,7 @@ export const CHAPEL: RunMapDef = {
   id: 5,
   room: CHAPEL_ROOM,
   needsDash: true,
-  colors: { floor: PALETTE.g, tile: PALETTE.w, rock: PALETTE.T },
+  colors: { floor: PALETTE.g, tile: PALETTE.w, rock: PALETTE.T, pattern: 'flags' },
   spawns: [
     { x: 64, y: 62 }, { x: 240, y: 56 }, { x: 416, y: 62 }, { x: 64, y: 142 },
     { x: 416, y: 142 }, { x: 64, y: 222 }, { x: 240, y: 228 }, { x: 416, y: 222 },

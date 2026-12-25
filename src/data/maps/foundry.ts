@@ -12,7 +12,7 @@ export const FOUNDRY: RunMapDef = {
   id: 3,
   room: FOUNDRY_ROOM,
   needsDash: true,
-  colors: { floor: PALETTE.k, tile: PALETTE.h, rock: PALETTE.d },
+  colors: { floor: PALETTE.k, tile: PALETTE.n, rock: PALETTE.d, pattern: 'plates' },
   spawns: [
     { x: 64, y: 62 }, { x: 240, y: 56 }, { x: 416, y: 62 }, { x: 64, y: 142 },
     { x: 416, y: 142 }, { x: 64, y: 222 }, { x: 240, y: 228 }, { x: 416, y: 222 },

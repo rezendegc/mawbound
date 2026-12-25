@@ -10,7 +10,7 @@ const rock = (x: number, y: number, width = 32, height = 16): Bounds => ({ x, y,
 export const MEADOW: RunMapDef = {
   id: 1,
   room: MEADOW_ROOM,
-  colors: { floor: PALETTE.f, tile: PALETTE.g, rock: PALETTE.w },
+  colors: { floor: PALETTE.f, tile: PALETTE.g, rock: PALETTE.w, pattern: 'grass' },
   spawns: [
     { x: 64, y: 62 }, { x: 240, y: 56 }, { x: 416, y: 62 }, { x: 64, y: 142 },
     { x: 416, y: 142 }, { x: 64, y: 222 }, { x: 240, y: 228 }, { x: 416, y: 222 },

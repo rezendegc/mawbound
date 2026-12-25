@@ -3,7 +3,8 @@
 ## Art
 - One 32-color palette for the whole game, in `src/data/palette.ts`. Backgrounds stay dark and low-saturation so bullets stand out.
 - Sizes: player 16x24, enemies 16-32, bosses 48-96, bullets 6-12, icons 16.
-- The player is a hooded swordsman: pointed blue hood, lit eyes in a shadowed face, gold scarf that trails while walking.
+- The player is an archer’s figure in a blue feathered hat and coat with a gold band (the weapon is whatever they carry). The First Dawn look is the same in gold and white.
+- Art in use: CC0 packs (`docs/CREDITS.md`) for the player, king, townsfolk, most enemies, floors, walls and town buildings; bosses and a few objects are still text grids. Floor patterns are drawn thin, in the map's own dark colors.
 - Animation: 4-frame walk, 2-frame idle, 3-frame attack. Sell impact with effects, not frame count.
 - **Stage 1, placeholders:** `scripts/make-sprites.mjs` turns text grids plus the palette into PNG atlases. Good enough until the game is fun.
 - **Stage 2, real art:** swap atlases with the same names and sizes. Use a CC0 pack, a commissioned artist, or your own work. Record source and license in `docs/CREDITS.md`.

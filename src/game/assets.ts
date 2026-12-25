@@ -5,6 +5,9 @@ const FONT_CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ !-/:.,+>%?'()";
 export const FONT = 'font';
 const BOSS_SHEETS = ['thresher', 'lanternmaw', 'bellows', 'briar', 'bloom', 'metronome', 'shadow', 'vael'];
 
+const PATTERNS = ['dirt', 'grass', 'flowers', 'rubble', 'plates', 'flags', 'planks', 'bricks'];
+const TOWN_PIECES = ['roof-blue', 'roof-red', 'wall-wood', 'wall-stone', 'door', 'window'];
+
 /** Sprite sheets of the player: normal, and in the First Dawn cape. */
 export type PlayerLook = 'player' | 'dawn';
 const LOOKS: readonly PlayerLook[] = ['player', 'dawn'];
@@ -20,6 +23,8 @@ export function loadSprites(scene: Phaser.Scene): void {
   scene.load.spritesheet('bullets', 'bullets.png', { frameWidth: 24, frameHeight: 24 });
   for (const key of ['boar', 'sprout', 'crow', 'mole', 'crab', 'lampfish', 'netter', 'shell', 'lantern', 'folk', 'slag', 'turret', 'imp', 'smelter', 'prism', 'thornback', 'glassboar', 'watcher', 'pendulum', 'ticker', 'acolyte', 'bellringer', 'blot', 'pagestorm', 'censor', 'binder']) scene.load.image(key, `${key}.png`);
   for (const key of BOSS_SHEETS) scene.load.spritesheet(key, `${key}.png`, { frameWidth: 48, frameHeight: 48 });
+  for (const name of PATTERNS) scene.load.image(`tile-${name}`, `tile-${name}.png`);
+  for (const key of TOWN_PIECES) scene.load.image(key, `${key}.png`);
   scene.load.image('spark', 'spark.png');
   scene.load.image('font-sheet', 'font.png');
 }
