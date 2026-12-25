@@ -11,6 +11,15 @@ export interface LanternsDef {
   lamps: readonly { offset: Point; steps: readonly Step[] }[];
 }
 
+/** Hits taken outside its openings charge a Burst around the boss. */
+export interface FeedDef {
+  /** Damage that fills it, as a share of the boss's health. */
+  share: number;
+  radius: number;
+  telegraph: number;
+  active: number;
+}
+
 export interface BossPhase {
   /** Starts when health falls to this share. The first phase has 1. */
   from: number;
@@ -24,6 +33,8 @@ export interface BossPhase {
   green?: 0 | 1;
   /** Beats per minute the phase is timed to; the boss swings to it, so it reads with the sound off. */
   bpm?: number;
+  /** It charges its own Burst from the hits it takes while it attacks. */
+  feeds?: FeedDef;
   /** Locks one of the player's abilities at a time, each for this many seconds. */
   steals?: number;
   /** The boss puts out its light and the room goes dim. Bullets stay bright. */

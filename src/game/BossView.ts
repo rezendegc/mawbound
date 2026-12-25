@@ -113,6 +113,7 @@ export class BossView implements BossTarget {
     else sprite.clearTint();
     this.lanterns.update(fight.lanterns);
     this.swing(combat);
+    this.feed();
     if (fight.state === 'defeat') this.fall(combat);
     if (fight.state === 'done') {
       sprite.setVisible(false);
@@ -138,6 +139,18 @@ export class BossView implements BossTarget {
     const lit = beat - Math.floor(beat) < 0.2;
     this.floor.lineStyle(1, PALETTE.y, 0.7).lineBetween(fight.x, fight.y, x, y);
     this.floor.fillStyle(lit ? PALETTE.W : PALETTE.y).fillCircle(x, y, lit ? 5 : 3);
+  }
+
+  /** The Focus a feeding boss has taken from hits: a ring that closes, in the player's own color. */
+  private feed(): void {
+    const { fight } = this;
+    if (!fight.def.phases[fight.phase]!.feeds || fight.state !== 'fight') return;
+    const { charge } = fight.hunger;
+    this.floor.lineStyle(1, PALETTE.d).strokeCircle(fight.x, fight.y, 24);
+    if (charge <= 0) return;
+    const from = -Math.PI / 2;
+    this.floor.lineStyle(3, charge < 1 ? PALETTE.c : PALETTE.W)
+      .beginPath().arc(fight.x, fight.y, 24, from, from + charge * Math.PI * 2).strokePath();
   }
 
   /** Shows what a thieving boss took, and locks it. */

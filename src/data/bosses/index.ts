@@ -6,8 +6,9 @@ import { METRONOME } from './metronome';
 import { OLD_THRESHER } from './old-thresher';
 import { THE_BELLOWS } from './the-bellows';
 import { TWIN_GARDENERS } from './twin-gardeners';
+import { YOUR_SHADOW } from './your-shadow';
 
-export const BOSSES: readonly BossDef[] = [OLD_THRESHER, LANTERNMAW, THE_BELLOWS, TWIN_GARDENERS, METRONOME];
+export const BOSSES: readonly BossDef[] = [OLD_THRESHER, LANTERNMAW, THE_BELLOWS, TWIN_GARDENERS, METRONOME, YOUR_SHADOW];
 
 export const findBoss = (id: number): BossDef | undefined => BOSSES.find((b) => b.id === id);
 

@@ -101,7 +101,21 @@ G.x.. ..G.. .Gx.. ..G..
 ..Gx. .xG.. G.x.x SSSSS
 `);
 
+/** Your Shadow, 8 bars: the lantern's rocking, the clock's swing, then both carried to the edges. */
+const SHADOW_ROW = chart(`
+..G.. .G... ..G.. ...G.
+x.G.. .Gx.. ..G.x ..xG.
+x...x .G... x...x ...G.
+x..xx .G..x ..G.. SSSSS
+
+..xGx ..G.x .Gx.. G.x..
+.Gx.. x.G.x ..xG. ..x.G
+=..G. =.G.x =..G. =...G
+..xG. .xGx. x.G.x SSSSS
+`);
+
 export const CHARTS = {
+  shadowRow: { layout: 'row', bpm: 130, rows: SHADOW_ROW },
   chapelIntro: { layout: 'row', bpm: 120, rows: CHAPEL_INTRO },
   metronomeRow: { layout: 'row', bpm: 120, rows: METRONOME_ROW },
   metronomeCross: { layout: 'cross', bpm: 130, rows: METRONOME_CROSS },

@@ -37,6 +37,8 @@ export abstract class Enemy implements Point {
   /** Seconds until it appears. Until then it does nothing and cannot be hit. */
   appearing: number;
   warning: Warning | null = null;
+  /** A blot in this enemy's shape. */
+  inked = false;
   protected readonly base: BodyDef;
   private pushLeft = 0;
   private pushX = 0;

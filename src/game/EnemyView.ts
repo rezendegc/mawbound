@@ -15,6 +15,9 @@ interface Shown {
   target: Target;
 }
 
+/** Over a blot in another enemy's shape. */
+const INK = 0x6f7fc0;
+
 /** Draws the enemies of an encounter, and offers the ones that can be hit as targets. */
 export class EnemyView {
   private readonly scene: Phaser.Scene;
@@ -122,6 +125,7 @@ export class EnemyView {
 
   private add(enemy: Enemy): Shown {
     const sprite = this.scene.add.sprite(enemy.x, enemy.y, enemy.id);
+    if (enemy.inked) sprite.setTint(INK);
     const target: Target = {
       get x() { return enemy.x; },
       get y() { return enemy.y; },

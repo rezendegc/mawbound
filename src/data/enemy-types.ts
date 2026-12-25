@@ -43,6 +43,14 @@ export type ShooterDef = Base & {
   /** Longest random wait before the first shot, so shooters do not fire together. */
   delay: number;
 };
+/** Shoots a little of its own, then takes the shape of the last enemy killed, with its own health. */
+export type BlotDef = Base & {
+  role: 'blot';
+  steps: readonly Step[];
+  delay: number;
+  /** Seconds before it may change. */
+  change: number;
+};
 export type HealerDef = Base & {
   role: 'healer';
   speed: number;
@@ -161,7 +169,7 @@ export type WatcherDef = Base & {
   every: number;
   gaze: { telegraph: number; time: number; reach: number };
 };
-export type EnemyDef = ThornbackDef | WatcherDef | BomberDef | BlowerDef | CasterDef | ChargerDef | ShooterDef | HealerDef | DiggerDef | StomperDef | SnatcherDef | ShieldDef;
+export type EnemyDef = BlotDef | ThornbackDef | WatcherDef | BomberDef | BlowerDef | CasterDef | ChargerDef | ShooterDef | HealerDef | DiggerDef | StomperDef | SnatcherDef | ShieldDef;
 /** Used by the `leeches` set piece. `id` names an existing sprite. */
 /** Crows, or townsfolk for Vael. */
 export type LeechLook = 'crow' | 'folk';

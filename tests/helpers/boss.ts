@@ -128,7 +128,8 @@ export function testBoss(def: BossDef, over = 0.2, under = 0.13): void {
     it('has fair data', () => expect(bossProblems(def)).toEqual([]));
 
     it('takes the planned time at 50% uptime, without set pieces', () => {
-      for (const seed of [1, 2]) {
+      // A boss that feeds is only tested whole while it is being hit.
+      for (const seed of def.phases.some((p) => p.feeds) ? [1, 2, 3, 4, 5, 6] : [1, 2]) {
         const result = playBoss(def, seed);
         expectFair(result, def, `seed ${seed}`);
         expect(result.won).toBe(true);

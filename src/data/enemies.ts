@@ -1,6 +1,6 @@
 /** Enemies of every map. A later map reskins a role by adding an entry here. Times in seconds, distances in px. */
 import type {
-  BlowerDef, BomberDef, CasterDef, ChargerDef, DiggerDef, EnemyDef, HealerDef, ShieldDef, ShooterDef, SnatcherDef, StomperDef, ThornbackDef, WatcherDef,
+  BlotDef, BlowerDef, BomberDef, CasterDef, ChargerDef, DiggerDef, EnemyDef, HealerDef, ShieldDef, ShooterDef, SnatcherDef, StomperDef, ThornbackDef, WatcherDef,
 } from './enemy-types';
 
 export type * from './enemy-types';
@@ -146,5 +146,42 @@ export const BELLRINGER: StomperDef = {
   wave: { telegraph: 0.5, speed: 80, width: 8, reach: 88 }, recover: 2,
 };
 
-export const ENEMIES = { pendulum: PENDULUM, ticker: TICKER, acolyte: ACOLYTE, bellringer: BELLRINGER, prism: PRISM, thornback: THORNBACK, glassboar: GLASSBOAR, watcher: WATCHER, slag: SLAG, turret: TURRET, imp: IMP, smelter: SMELTER, boar: BOAR, sprout: SPROUT, crow: CROW, mole: MOLE, crab: CRAB, lampfish: LAMPFISH, netter: NETTER, shell: SHELL } satisfies Record<string, EnemyDef>;
+export const BLOT: BlotDef = {
+  id: 'blot', name: 'INK BLOT', role: 'blot', radius: 8, health: 120, cost: 3, limit: 1, push: 0.6,
+  delay: 0.8, change: 1.5,
+  steps: [
+    { do: 'telegraph', shape: 'cone', time: 0.6, spread: 60 },
+    { do: 'fan', count: 3, spread: 60, speed: 80, repeat: 2, every: 0.7 },
+    { do: 'wait', time: 0.6 },
+    { do: 'open', time: 1.8 },
+  ],
+};
+
+export const PAGESTORM: ShooterDef = {
+  id: 'pagestorm', name: 'PAGE STORM', role: 'shooter', radius: 7, health: 100, cost: 2, limit: 2, push: 0.4,
+  delay: 1.5,
+  steps: [
+    { do: 'telegraph', shape: 'circle', time: 0.7 },
+    { do: 'flower', count: 8, period: 4.2, speed: 80, repeat: 3, every: 0.9 },
+    { do: 'wait', time: 1.6 },
+    { do: 'open', time: 2 },
+  ],
+};
+
+/** The whole room but one circle. Never two at once: their circles would not agree. */
+export const CENSOR: ShooterDef = {
+  id: 'censor', name: 'CENSOR', role: 'shooter', radius: 9, health: 140, cost: 3, limit: 1, push: 0.2,
+  delay: 1.5,
+  steps: [
+    { do: 'safezone', radius: 36, telegraph: 1.8, repeat: 2, every: 2.4 },
+    { do: 'open', time: 2.4 },
+  ],
+};
+
+export const BINDER: SnatcherDef = {
+  id: 'binder', name: 'BINDER', role: 'snatcher', radius: 8, health: 110, cost: 3, limit: 1, push: 0.6,
+  speed: 44, keep: 110, first: 2.5, every: 7,
+};
+
+export const ENEMIES = { blot: BLOT, pagestorm: PAGESTORM, censor: CENSOR, binder: BINDER, pendulum: PENDULUM, ticker: TICKER, acolyte: ACOLYTE, bellringer: BELLRINGER, prism: PRISM, thornback: THORNBACK, glassboar: GLASSBOAR, watcher: WATCHER, slag: SLAG, turret: TURRET, imp: IMP, smelter: SMELTER, boar: BOAR, sprout: SPROUT, crow: CROW, mole: MOLE, crab: CRAB, lampfish: LAMPFISH, netter: NETTER, shell: SHELL } satisfies Record<string, EnemyDef>;
 export type EnemyId = keyof typeof ENEMIES;

@@ -57,6 +57,12 @@ export const SCENES = {
     { who: 'SMITH', text: 'I sleep in a tent and I am still coming. Somebody has to carry your spare hammer.' },
     king('The Garden is fraying. One plug left. I will not ask you to stop, and I will not stop you.'),
   ],
+  /** The last plug was the player's own shape. Only the keep is left. */
+  sixthBoss: [
+    { who: 'SMITH', text: 'The houses are gone. I am in the cellar of the keep, with eleven people and an anvil.' },
+    king('That was the last plug, and it had your face. I am sorry. I would have knocked first.'),
+    king('You have everything back now, and he knows it. The last gate is open.'),
+  ],
 } as const satisfies Record<string, readonly Line[]>;
 
 export type SceneId = keyof typeof SCENES;
@@ -68,4 +74,5 @@ export const AFTER_BOSS: readonly { map: number; scene: SceneId }[] = [
   { map: 3, scene: 'thirdBoss' },
   { map: 4, scene: 'fourthBoss' },
   { map: 5, scene: 'fifthBoss' },
+  { map: 6, scene: 'sixthBoss' },
 ];

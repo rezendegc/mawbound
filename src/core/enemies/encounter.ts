@@ -7,6 +7,7 @@ import type { FieldActor } from '../field';
 import type { Bounds, Point } from '../geometry';
 import { Rng } from '../rng';
 import type { PatternRunner } from '../runner';
+import { Blot } from './blot';
 import { Blower } from './blower';
 import { Bomber } from './bomber';
 import { Caster } from './caster';
@@ -42,6 +43,8 @@ export class Encounter implements FieldActor {
   private readonly rng: Rng;
   private gap = 0;
   private opening: SetPieceStep | null;
+  /** The last enemy killed, blots aside: the shape the next blot takes. */
+  private fallen: EnemyId | null = null;
 
   constructor(waves: readonly (readonly EnemyId[])[], options: EncounterOptions) {
     this.waves = waves;
@@ -92,6 +95,7 @@ export class Encounter implements FieldActor {
       this.spawn(this.waves[this.wave++]!, player);
       this.gap = WAVES.gap;
     }
+    this.reshape();
     const world: World = {
       player, bullets, areas, rng: this.rng, allies: this.enemies,
       bounds: this.options.bounds, blocks: this.options.blocks,
@@ -126,8 +130,25 @@ export class Encounter implements FieldActor {
 
   private prune(): void {
     for (let i = this.enemies.length - 1; i >= 0; i--) {
-      if (this.enemies[i]!.dead) this.enemies.splice(i, 1);
+      const enemy = this.enemies[i]!;
+      if (!enemy.dead) continue;
+      if (!(enemy instanceof Blot)) this.fallen = enemy.id;
+      this.enemies.splice(i, 1);
     }
+  }
+
+  /** A blot becomes the last enemy killed, keeping its own health, unless enough of those are about already. */
+  private reshape(): void {
+    const id = this.fallen;
+    if (!id) return;
+    this.enemies.forEach((blot, i) => {
+      if (!(blot instanceof Blot) || !blot.ready) return;
+      if (this.enemies.filter((e) => e.id === id).length >= ENEMIES[id].limit) return;
+      const copy = this.create({ ...ENEMIES[id], health: blot.maxHealth }, blot);
+      copy.health = blot.health;
+      copy.inked = true;
+      this.enemies[i] = copy;
+    });
   }
 
   private spawn(wave: readonly EnemyId[], player: Point): void {
@@ -140,6 +161,8 @@ export class Encounter implements FieldActor {
 
   private create(def: EnemyDef, at: Point): Enemy {
     switch (def.role) {
+      case 'blot':
+        return new Blot(def, at, WAVES.appear, this.rng.int(0, 0x7fffffff), this.options.bounds, this.rng.next() * def.delay);
       case 'bomber':
         return new Bomber(def, at, WAVES.appear);
       case 'blower':

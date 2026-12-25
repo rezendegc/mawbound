@@ -104,6 +104,7 @@ Each arena mixes 2-3 roles, so the player must choose what to deal with first.
 | Bomber | Runs at you and explodes, hurting enemies too | Lead it into them |
 | Caster | Charges a large attack for 2 s | Interrupt it with any 3 hits |
 | Blower | Keeps its distance and throws a `gust` | Walk into the wind, or wait it out |
+| Blot | Shoots a little, then takes the shape of the last enemy killed, tinted, with its own health. Never a second of a kind limited to one | Choose what to kill before it |
 | Watcher | Uses `freeze` within 140 px. The other enemies stand still for it too, and it never starts while one is about to charge | Stop moving, or leave its circle |
 
 ## 6. Rules for combining

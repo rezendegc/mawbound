@@ -1,4 +1,4 @@
-import type { ShooterDef } from '../../data/enemies';
+import type { BlotDef, ShooterDef } from '../../data/enemies';
 import { PLAYER } from '../../data/player';
 import type { Bounds, Point } from '../geometry';
 import type { Area } from '../areas';
@@ -13,7 +13,7 @@ export class Shooter extends Enemy {
   private readonly thrown: Area[] = [];
   private areas: Area[] | null = null;
 
-  constructor(def: ShooterDef, at: Point, appear: number, seed: number, bounds: Bounds, wait: number) {
+  constructor(def: ShooterDef | BlotDef, at: Point, appear: number, seed: number, bounds: Bounds, wait: number) {
     super(def, at, appear);
     this.runner = new PatternRunner(def.steps, this, { seed, bounds, walkSpeed: PLAYER.moveSpeed, loop: true });
     this.wait = wait;

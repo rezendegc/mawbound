@@ -18,7 +18,7 @@ Five short arenas (about 3 minutes), then the boss. After each arena, pick one o
 | 3 | Ember Foundry | Dangerous floor, positioning | Slag (Bomber), Turret (`sweep`), Bellows imp (pushes you), Smelter (Caster) | The Bellows |
 | 4 | Glass Orchard | Bouncing shots, restraint | Prism (Shooter, `split`), Thornback, Glass boar (Charger, bounces twice), Watcher | The Twin Gardeners |
 | 5 | Clockwork Chapel | Rhythm, changing speed | Pendulum (`sweep` on the beat), Ticker (Shooter, `stopgo`), Acolyte (Healer), Bell ringer (Stomper on the beat) | The Metronome |
-| 6 | Starless Library | Everything combined | Ink blot (copies the last enemy killed), Page storm (Shooter, `flower`), Censor (`safezone`), Binder (Snatcher) | Your Shadow |
+| 6 | Starless Library | Everything combined | Ink blot (weak `fan`, then becomes the last enemy killed), Page storm (Shooter, `flower`), Censor (`safezone`), Binder (Snatcher) | Your Shadow |
 | 7 | The Swallowed Plaza | Mastery | None | Vael |
 
 One arena per map is a mini set piece that introduces what its boss will use.
@@ -59,10 +59,10 @@ Three phases unless noted, starting at 100%, 65% and 30% health. Changing phase 
 - P3, 130 bpm: `spiral` that reverses direction on the bar.
 
 **6. Your Shadow**, the prologue champion. *Beat the way you used to play.*
-- P1: your dash, dagger, spear and Burst. It grazes *your* attacks to charge, so spamming feeds it.
+- P1: your dash, dagger, spear and Burst. Your hits charge its Burst, shown as a ring around it, unless they land in an opening, so spamming feeds it. No damage is lost. `star` volleys between the strikes.
 - Set piece: `cage`, then `rally`.
-- P2: glaive as `boomerang`, staff as `snake`, plus `freeze`.
-- P3: one signature move from each earlier boss, in order, ending with 8 bars of `lanes`.
+- P2: glaive as `boomerang`, staff as `snake`, plus `freeze`: it walks up to you while you may not move, then cuts.
+- P3: one signature move from each earlier boss, in order (`wave`, leap and `shockwave`, `sweep` with `eruption`, `mirrors` with `bounce`, the clock's `spiral`), ending with 8 bars of `lanes`, Row, 130 bpm.
 
 **7. Vael.** The prologue uses phases 1-2. The finale has four phases, at 100%, 70%, 40% and 15% health.
 - P1, Hollow Hands: `counterspiral`, `footfall`, wide `wave`s.

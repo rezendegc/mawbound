@@ -4,6 +4,7 @@ import type { Bounds, Point } from '../geometry';
 import type { Rng } from '../rng';
 import { twinBeam } from './beam';
 import { clockHands } from './hands';
+import { shadowDagger, shadowSpear } from './shadow';
 import { clockSpiral, clockStars, clockTicks } from './volleys';
 
 export interface CustomContext {
@@ -24,4 +25,5 @@ export type CustomTick = (dt: number, player: Point, bullets: BulletPool, areas:
 export const CUSTOM_STEPS: Record<string, (ctx: CustomContext) => CustomTick> = {
   'twin-beam': twinBeam, 'clock-hands': clockHands,
   'clock-stars': clockStars, 'clock-ticks': clockTicks, 'clock-spiral': clockSpiral,
+  'shadow-dagger': shadowDagger, 'shadow-spear': shadowSpear,
 };

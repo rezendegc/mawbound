@@ -7,6 +7,7 @@ import type { Field } from '../field';
 import { clamp, type Point } from '../geometry';
 import { subSeed } from '../run';
 import { PatternRunner } from '../runner';
+import { Hunger } from './hunger';
 import { Lanterns } from './lanterns';
 import { Theft } from './theft';
 import { Vitals } from '../vitals';
@@ -53,6 +54,8 @@ export class BossFight implements Point {
   /** The one that was green last, or is. */
   private lastGreen: 0 | 1 | null = null;
   private healed = 0;
+  /** Charged by hits outside the openings, in phases that feed. */
+  readonly hunger = new Hunger();
   private readonly theft: Theft;
   private readonly field: Field;
   private readonly seed: number;
@@ -96,13 +99,17 @@ export class BossFight implements Point {
 
   /** This body is attacking: 0 is the boss, 1 its twin. */
   acting(body: number): boolean {
+    if (this.state === 'fight' && this.hunger.bursting) return body === 0;
     return this.state === 'fight' && !!this.field.runner?.parts
       .some(({ step, source }) => source === this.bodies[body] && step && !CALM.has(step.do));
   }
 
   /** Damage stops at the health where the next phase starts, so no phase is skipped. */
   take(damage: number): void {
-    if (this.hittable) this.vitals.take(Math.min(damage, Math.max(0, this.vitals.health - this.floor)));
+    if (!this.hittable) return;
+    const { feeds } = this.def.phases[this.phase]!;
+    if (feeds && !this.open) this.hunger.feed(damage / this.vitals.max, feeds);
+    this.vitals.take(Math.min(damage, Math.max(0, this.vitals.health - this.floor)));
   }
 
   /** A hit on one of two bodies. Returns the health it gave back, or null for an ordinary hit. */
@@ -157,7 +164,8 @@ export class BossFight implements Point {
     if (this.field.runner?.waiting) return;
     this.vitals.tick(dt);
     this.passGreen();
-    const { steals } = this.def.phases[this.phase]!;
+    const { steals, feeds } = this.def.phases[this.phase]!;
+    if (feeds && !this.open) this.hunger.update(this, this.field, feeds);
     if (steals) this.theft.update(dt, steals);
     if (this.vitals.health > this.floor + 1e-9) return;
     this.field.clear();
@@ -165,6 +173,7 @@ export class BossFight implements Point {
     if (this.lanterns) this.field.actor = this.lanterns = null;
     this.vitals.stunLeft = 0;
     this.theft.drop();
+    this.hunger.drop();
     this.green = this.lastGreen = null;
     if (this.phase === this.def.phases.length - 1) {
       this.enter('defeat');

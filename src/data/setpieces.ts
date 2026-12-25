@@ -136,6 +136,7 @@ export const SETPIECE_PRACTICE: readonly SetPiecePractice[] = [
   { id: 'lanes-chapel', row: 'CHAPEL', label: 'INTRO', step: { do: 'setpiece', id: 'lanes', chart: 'chapelIntro' } },
   { id: 'lanes-clock-row', row: 'CHAPEL', label: 'ROW', step: { do: 'setpiece', id: 'lanes', chart: 'metronomeRow' } },
   { id: 'lanes-clock-cross', row: 'CHAPEL', label: 'CROSS', step: { do: 'setpiece', id: 'lanes', chart: 'metronomeCross' } },
+  { id: 'lanes-shadow', row: 'SHADOW', label: 'BOSS', step: { do: 'setpiece', id: 'lanes', chart: 'shadowRow' } },
   { id: 'chase', row: 'CHASE', label: 'RUN', step: { do: 'setpiece', id: 'chase' } },
   { id: 'mirror', row: 'MIRROR', label: 'PLAY', step: { do: 'setpiece', id: 'mirror' } },
   { id: 'rally', row: 'RALLY', label: 'PLAY', step: { do: 'setpiece', id: 'rally' } },

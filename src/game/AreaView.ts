@@ -13,7 +13,7 @@ const BODIES = new Set(['wave', 'tide', 'surge', 'boulder', 'sweep']);
 const STRIPE = 8;
 const FAR = 600;
 /** Floor attacks that burst out of the ground. */
-const CLAWS = new Set(['footfall', 'eruption']);
+const CLAWS = new Set(['footfall', 'eruption', 'burst']);
 
 /** Draws ground and big attacks, and the attacker's own telegraph. */
 export class AreaView {
