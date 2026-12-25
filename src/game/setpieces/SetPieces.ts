@@ -1,5 +1,9 @@
 import type * as Phaser from 'phaser';
 import { Leeches } from '../../core/setpieces/leeches';
+import { Cage } from '../../core/setpieces/cage';
+import { Lanes } from '../../core/setpieces/lanes';
+import { fillKeys } from '../../core/bindings';
+import { settings } from '../settings';
 import type { SetPieceKey, SetPieceResult } from '../../core/setpieces/setpiece';
 import type { Field, FieldActor } from '../../core/field';
 import type { SetPieceStep } from '../../data/setpiece-types';
@@ -77,7 +81,8 @@ export class SetPieces {
       this.field.actor = piece;
     }
     this.result = null;
-    this.keys = keyCaps(scene, this.bounds.x + this.bounds.width / 2, this.bounds.y + 74, this.active.keys, this.active.hint);
+    const fill = (s: string) => fillKeys(s, settings.current.bindings);
+    this.keys = keyCaps(scene, this.bounds.x + this.bounds.width / 2, this.bounds.y + 74, this.active.keys.map(fill), fill(this.active.hint));
   }
 
   press(key: SetPieceKey): void {
@@ -93,11 +98,12 @@ export class SetPieces {
     return true;
   }
 
-  update(dt: number): void {
+  /** `real` is unscaled time: the rhythm section is slowed by its song's tempo instead. */
+  update(dt: number, real = dt): void {
     if (!this.active) return;
     const { piece, view } = this.active;
     const { boss, fx } = this.stage;
-    piece.update(dt);
+    piece.update(piece instanceof Lanes ? real : dt);
     view.update(dt);
     if (piece.locked) boss.sprite.setPosition(Math.round(boss.x), Math.round(boss.y));
     const look = piece.lookAt;
@@ -108,6 +114,17 @@ export class SetPieces {
       this.label = text(this.stage.scene, this.bounds.x + this.bounds.width / 2, this.bounds.y + 70, name, color, 4);
     }
     if (piece.phase === 'done') this.end();
+  }
+
+  /** Cage assist: a direction is held. */
+  hold(down: boolean): void {
+    const piece = this.active?.piece;
+    if (piece instanceof Cage) piece.holding = down;
+  }
+
+  /** The rhythm section has its own song. */
+  get musical(): boolean {
+    return this.active?.piece instanceof Lanes;
   }
 
   pause(): void {

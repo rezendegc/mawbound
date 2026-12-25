@@ -17,10 +17,11 @@ import { Combat, type Target } from '../Combat';
 import { EnemyView } from '../EnemyView';
 import { RunOverlay } from '../RunOverlay';
 import { session } from '../session';
+import { settings } from '../settings';
 import type { BossParams } from './BossScene';
 import { StepScene } from './StepScene';
 
-const HINT = 'WASD MOVE - CLICK ATTACK - SPACE DASH - Q BURST';
+const HINT = '{move} MOVE - {attack} ATTACK - {dash} DASH - {burst} BURST';
 const TEST_HINT = '   TEST: N WAVE  M ARENA';
 const RETRY_DELAY = 1;
 
@@ -59,18 +60,23 @@ export class RunScene extends StepScene {
     const depth = clampDepth(params.depth ?? 0);
     const stats = deepStats(finalStats(session.save), depth);
     const map = this.map = runMap(params.map ?? 1);
+    const hearts = stats.player.hearts + settings.current.extraHearts;
     const from = params.checkpoint && !depth ? session.save.checkpoints[map.id] : undefined;
     this.run = from
-      ? checkpointRun(seed, stats.player.hearts, from, map.id, stats.goldGain)
-      : newRun(seed, stats.player.hearts, map.id, session.save.runs === 0, stats.goldGain);
+      ? checkpointRun(seed, hearts, from, map.id, stats.goldGain)
+      : newRun(seed, hearts, map.id, session.save.runs === 0, stats.goldGain);
     descend(this.run, depth);
     outfit(session.save, this.run);
     const loadout = loadoutOf(session.save);
-    const hint = (depth ? `DEPTH ${depth} - ` : '') + HINT + (loadout.weapons.length > 1 ? ' - E SWAP WEAPON' : '') + (import.meta.env.DEV ? TEST_HINT : '');
+    const hint = (depth ? `DEPTH ${depth} - ` : '') + HINT + (loadout.weapons.length > 1 ? ' - {swap} SWAP WEAPON' : '') + (import.meta.env.DEV ? TEST_HINT : '');
     this.combat = new Combat(this, {
       room: map.room, start: map.layouts[0]!.start, targets: this.targets, seed, hint, stats, loadout, colors: map.colors,
       boss: () => (this.host = new ArenaHost(this, map)), asker: () => this.encounter,
-      retryDelay: RETRY_DELAY, onDeath: () => this.lose(),
+      retryDelay: RETRY_DELAY, onDeath: () => this.lose(), music: { map: map.id, boss: false },
+      onHearts: (max) => {
+        this.run.maxHearts = max;
+        this.run.hearts = Math.min(this.run.hearts, max);
+      },
     });
     this.enemies = new EnemyView(this);
     this.rocks = this.add.graphics().setDepth(2);

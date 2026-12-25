@@ -57,8 +57,12 @@ export class Lanes extends SetPiece<LanesEvent> {
   /** The furthest the song has got, so a count-in does not repeat anything. */
   private reached = -Infinity;
 
-  constructor(world: SetPieceWorld, chart: ChartDef, music: Music | null = null, tempo = 1) {
+  /** How much wider the timing windows are (accessibility). */
+  private readonly widen: number;
+
+  constructor(world: SetPieceWorld, chart: ChartDef, music: Music | null = null, tempo = 1, widen = 1) {
     super(world);
+    this.widen = widen;
     this.chart = chart;
     this.music = music;
     this.clock = new BeatClock(chart.bpm * tempo, -LANES.countIn);
@@ -197,7 +201,7 @@ export class Lanes extends SetPiece<LanesEvent> {
     const beat = Math.round(this.clock.beat);
     const row = this.chart.rows[beat];
     const off = Math.abs(this.clock.position - beat * this.clock.beatTime);
-    const good = !!row && isStriped(row) && off <= LANES.dashWindow;
+    const good = !!row && isStriped(row) && off <= LANES.dashWindow * this.widen;
     if (good) this.safe[beat] = true;
     this.emit({ type: 'dash', good });
   }
@@ -210,7 +214,7 @@ export class Lanes extends SetPiece<LanesEvent> {
       const row = rows[b]!;
       const cell = row[this.square];
       const at = b * beatTime;
-      const window = isStriped(row) ? LANES.dashWindow : LANES.window;
+      const window = (isStriped(row) ? LANES.dashWindow : LANES.window) * this.widen;
       if (to < at - window) break;
       if (!isStriped(row) && !isRed(cell)) this.safe[b] = true;
       if (cell === 'G') this.touched[b] = true;
@@ -229,7 +233,8 @@ export class Lanes extends SetPiece<LanesEvent> {
     const { rows } = this.chart;
     if (rows[beat]?.[this.square] !== '=' || rows[beat + 1]?.[this.square] !== '=') return;
     const { beatTime } = this.clock;
-    if (to > beat * beatTime + LANES.window && from < (beat + 1) * beatTime - LANES.window) this.hit(from / beatTime);
+    const window = LANES.window * this.widen;
+    if (to > beat * beatTime + window && from < (beat + 1) * beatTime - window) this.hit(from / beatTime);
   }
 
   private takeGold(beat: number): void {

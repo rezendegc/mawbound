@@ -1,4 +1,6 @@
 import { BossFight } from '../../core/bosses/fight';
+import { fillKeys } from '../../core/bindings';
+import { settings } from '../settings';
 import { clampDepth, deepen, deepStats } from '../../core/depth';
 import { advanceRush, creditPostgame, newRush, type Rush } from '../../core/rush';
 import { VAEL_PROLOGUE } from '../../data/bosses/vael';
@@ -75,7 +77,7 @@ export class BossScene extends StepScene {
       : params.rush ? BOSSES[params.rush.index]! : findBoss(params.id ?? 1) ?? BOSSES[0]!, depth);
     const seed = params.seed ?? params.run?.seed ?? Date.now() >>> 0;
     const stats = params.practice ? undefined : deepStats(bossStats(session.save), depth);
-    const hearts = stats?.player.hearts ?? PLAYER.hearts;
+    const hearts = (stats?.player.hearts ?? PLAYER.hearts) + settings.current.extraHearts;
     this.run = params.run ?? descend(gateRun(seed, hearts, def.id, stats?.goldGain), depth);
     if (!params.run && !params.practice && !this.postgame) outfit(session.save, this.run);
     if (!params.practice && !this.postgame && !session.save.reached.includes(def.id)) {
@@ -94,7 +96,8 @@ export class BossScene extends StepScene {
         this.view = new BossView(this, this.fight);
         return this.view;
       },
-      retryDelay: BOSS.deathDelay, onDeath: () => this.lose(),
+      retryDelay: BOSS.deathDelay, onDeath: () => this.lose(), music: { map: def.id, boss: true },
+      onHearts: (max) => { this.run.maxHearts = max; },
     });
     this.combat.player.hearts = Math.min(params.rush?.hearts ?? this.run.hearts, hearts);
     if (params.weapon !== undefined) this.combat.player.equip(WEAPONS[params.weapon]!);
@@ -176,7 +179,7 @@ export class BossScene extends StepScene {
     this.overlay.results(this.run, [this.leaveLabel, 'FIGHT AGAIN'], this.params.practice ? [] : [
       `BOXES TO OPEN IN TOWN: ${session.save.boxes.length}`,
       ...(gifts.length ? [`IT GIVES BACK: ${gifts.join(', ')}`] : []),
-      ...ABILITIES.filter((a) => gifts.includes(a.name)).map((a) => `${a.name}: ${a.text}`),
+      ...ABILITIES.filter((a) => gifts.includes(a.name)).map((a) => `${a.name}: ${fillKeys(a.text, settings.current.bindings)}`),
     ]);
   }
 

@@ -41,10 +41,15 @@ export interface CombatOptions {
   loadout?: Loadout;
   /** The player's clothes, if not the save's. */
   look?: PlayerLook;
+  /** Control hints, with `{action}` for the bound key (`fillKeys`). */
   hint: string;
   /** Seconds between dying and the next try. */
   retryDelay: number;
   onRetry?: () => void;
   /** If set, death is final and this is called instead of a retry. */
   onDeath?: () => void;
+  /** The map's track, with its drum layer in a boss fight. */
+  music?: { map: number; boss: boolean };
+  /** The most hearts changed because of the extra-hearts option. */
+  onHearts?: (max: number) => void;
 }

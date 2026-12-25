@@ -14,13 +14,10 @@ export function combatHandlers(c: Combat): Handlers {
       c.used.add('dash');
       c.player.pressDash();
     }),
-    attack: () => {
-      if (c.paused) c.setPaused(false);
-      else free(() => {
-        c.used.add('attack');
-        c.player.pressAttack();
-      })();
-    },
+    attack: free(() => {
+      c.used.add('attack');
+      c.player.pressAttack();
+    }),
     swap: free(() => {
       const own = c.loadout.weapons;
       if (!c.player.swap(own[(own.indexOf(c.player.weapon) + 1) % own.length]!)) return;

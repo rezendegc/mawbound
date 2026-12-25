@@ -2,6 +2,8 @@ import type * as Phaser from 'phaser';
 import type { Music } from '../core/setpieces/lanes';
 import { renderLoop } from '../core/synth';
 import { LANES } from '../data/setpieces';
+import { audioContext, buses } from './audio';
+import { settings } from './settings';
 import type { LoopDef } from '../data/setpiece-types';
 
 /** Time given to the browser to start the sound exactly when asked. */
@@ -21,7 +23,7 @@ export class LoopPlayer implements Music {
   private offset = 0;
 
   constructor(scene: Phaser.Scene, loop: LoopDef) {
-    this.context = 'context' in scene.sound ? (scene.sound.context as AudioContext) : null;
+    this.context = audioContext(scene);
     this.loop = loop;
     if (this.context) this.buffer(this.context);
   }
@@ -33,7 +35,7 @@ export class LoopPlayer implements Music {
       return null;
     }
     if (!this.playing) this.start(c, position);
-    return c.currentTime + this.offset;
+    return c.currentTime + this.offset - settings.current.delay / 1000;
   }
 
   stop(): void {
@@ -58,7 +60,7 @@ export class LoopPlayer implements Music {
     source.buffer = buffer;
     source.loop = true;
     gain.gain.value = LANES.musicVolume;
-    source.connect(gain).connect(c.destination);
+    source.connect(gain).connect(buses(c).music);
     source.start(when, ((heard % buffer.duration) + buffer.duration) % buffer.duration);
     this.playing = { source, gain };
   }

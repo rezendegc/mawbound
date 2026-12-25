@@ -3,6 +3,8 @@ import { homeScene } from '../../core/ending';
 import { PALETTE } from '../../data/palette';
 import { MenuInput } from '../../ui/input';
 import { confirmView } from '../../ui/menus';
+import { optionsView } from '../../ui/options-menus';
+import { audioContext } from '../audio';
 import { Panel, type PanelView } from '../../ui/Panel';
 import { session } from '../session';
 
@@ -24,6 +26,8 @@ export class TitleScene extends Phaser.Scene {
       down: () => this.panel.move(1),
       confirm: () => this.panel.confirm(),
       back: () => this.panel.back(),
+      left: () => this.panel.adjust(-1),
+      right: () => this.panel.adjust(1),
     });
     this.panel.open(this.main);
   }
@@ -60,6 +64,7 @@ export class TitleScene extends Phaser.Scene {
       rows: [
         ...(played ? [{ label: 'CONTINUE', right: `RUNS: ${save.runs}  GOLD: ${save.gold}`, act: play }] : []),
         { label: 'NEW GAME', act: played ? () => this.panel.open(ask) : startOver },
+        { label: 'OPTIONS', act: () => this.panel.open(optionsView({ panel: this.panel, audio: audioContext(this), leave: () => this.panel.open(this.main) })) },
         ...(import.meta.env.DEV ? [{ label: 'PRACTICE MENU', act: () => this.scene.start('practice') }] : []),
       ],
     };

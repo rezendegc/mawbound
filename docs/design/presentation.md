@@ -21,3 +21,5 @@ Sound effects are generated in code at first. Priority order: dash, graze tick, 
 
 ## Accessibility (part of version 1)
 Game speed 70-100%, extra hearts, screen shake slider, flash reduction, bullet outline strength, three bullet color sets, always-visible hitbox, remappable controls, hold-to-attack, hold instead of mashing in `cage`, audio delay calibration for `lanes`, wider timing in `lanes`. None of these disable rewards.
+
+Settled when built (step 14): extra hearts are 0-5 and toggling them never heals. Game speed also slows the `lanes` song. With hold-to-attack, Heavy Strike is charged on its own button (V), which also works without it. Options are kept in the browser apart from the save, so a new save or an import does not change them. Volume and mute never stop the beat clock.

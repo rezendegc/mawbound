@@ -14,6 +14,8 @@ export interface PanelRow {
   tint?: number;
   dim?: boolean;
   act?: () => void;
+  /** What left (-1) and right (1) do. */
+  adjust?: (dir: number) => void;
 }
 
 export interface PanelView {
@@ -79,6 +81,13 @@ export class Panel {
     if (this.view === view) this.draw();
   }
 
+  adjust(dir: number): void {
+    const row = this.current?.rows[this.selected];
+    if (!row?.adjust) return;
+    row.adjust(dir);
+    this.draw();
+  }
+
   back(): void {
     this.current?.back?.();
   }
@@ -97,7 +106,7 @@ export class Panel {
     const height = 24 + lines.length * 9 + (lines.length ? 4 : 0) + view.rows.length * ROW + 22 + ((view.noteLines ?? 1) - 1) * 9;
     const top = Math.max(2, Math.floor((HEIGHT - height) / 2));
 
-    const g = this.scene.add.graphics().setDepth(80);
+    const g = this.scene.add.graphics().setDepth(80).setScrollFactor(0);
     this.parts.push(g);
     g.fillStyle(PALETTE.k, 0.6).fillRect(0, 0, WIDTH, HEIGHT);
     g.fillStyle(PALETTE.k).fillRect(BOX.x, top, BOX.width, height);
@@ -119,7 +128,7 @@ export class Panel {
       this.text(BOX.x + 14, y + 1, row.label, row.middle ? color : own);
       if (row.middle) this.text(BOX.x + MIDDLE, y + 1, row.middle, own);
       if (row.right) this.text(BOX.x + BOX.width - 14, y + 1, row.right, color).setOrigin(1, 0);
-      const zone = this.scene.add.zone(BOX.x + 6, y - 2, BOX.width - 12, ROW).setOrigin(0).setDepth(82).setInteractive();
+      const zone = this.scene.add.zone(BOX.x + 6, y - 2, BOX.width - 12, ROW).setOrigin(0).setDepth(82).setScrollFactor(0).setInteractive();
       zone.on('pointerover', () => { if (this.selected !== i) this.hover(i); }).on('pointerdown', () => this.confirm(i));
       this.parts.push(zone);
       y += ROW;
@@ -131,7 +140,7 @@ export class Panel {
     }
     y = top + height - 22;
     const back = view.back ? '  ESC BACK' : '';
-    this.text(WIDTH / 2, y + 12, `W/S SELECT  E CONFIRM${back}`, PALETTE.d).setOrigin(0.5, 0);
+    this.text(WIDTH / 2, y + 12, `W/S SELECT  E CONFIRM${view.rows.some((r) => r.adjust) ? '  A/D CHANGE' : ''}${back}`, PALETTE.d).setOrigin(0.5, 0);
   }
 
   private hover(index: number): void {
@@ -140,7 +149,7 @@ export class Panel {
   }
 
   private text(x: number, y: number, text: string, color: number): Phaser.GameObjects.BitmapText {
-    const t = this.scene.add.bitmapText(x, y, FONT, text.toUpperCase()).setTint(color).setDepth(81);
+    const t = this.scene.add.bitmapText(x, y, FONT, text.toUpperCase()).setTint(color).setDepth(81).setScrollFactor(0);
     this.parts.push(t);
     return t;
   }

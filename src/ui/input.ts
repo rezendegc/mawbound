@@ -1,10 +1,14 @@
 import type * as Phaser from 'phaser';
+import { capture } from './capture';
 
 export interface MenuHandlers {
   up(): void;
   down(): void;
   confirm(): void;
   back(): void;
+  /** Changes the selected setting. */
+  left?(): void;
+  right?(): void;
 }
 
 /** Seconds before confirm and back count, so the press that opened a screen does not also use it. */
@@ -34,6 +38,8 @@ export class MenuInput {
     bind(['S', 'DOWN'], () => on.down(), true);
     bind(['ENTER', 'E', 'SPACE'], () => on.confirm(), false);
     bind(['ESC', 'BACKSPACE'], () => on.back(), false);
+    bind(['A', 'LEFT'], () => on.left?.(), true);
+    bind(['D', 'RIGHT'], () => on.right?.(), true);
   }
 
   /** Call once per frame. */
@@ -50,11 +56,13 @@ export class MenuInput {
     }
     this.pad.x += Number(button(15)) - Number(button(14));
     this.pad.y += Number(button(13)) - Number(button(12));
-    const now = [this.pad.y < -TIP, this.pad.y > TIP, button(0), button(1)];
-    const acts = [() => this.on.up(), () => this.on.down(), () => this.on.confirm(), () => this.on.back()];
+    const now = [this.pad.y < -TIP, this.pad.y > TIP, button(0), button(1), this.pad.x < -TIP, this.pad.x > TIP];
+    const acts = [() => this.on.up(), () => this.on.down(), () => this.on.confirm(), () => this.on.back(),
+      () => this.on.left?.(), () => this.on.right?.()];
     // The first reading only records what is already held.
     const before = this.held;
     this.held = now;
-    if (before) now.forEach((down, i) => { if (down && !before[i] && (i < 2 || this.wait <= 0)) acts[i]!(); });
+    // While a button is being rebound, presses are only recorded.
+    if (before && !capture.active) now.forEach((down, i) => { if (down && !before[i] && (i < 2 || i > 3 || this.wait <= 0)) acts[i]!(); });
   }
 }

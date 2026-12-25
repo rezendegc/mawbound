@@ -14,7 +14,7 @@ export interface SetPieceParams {
   seed?: number;
 }
 
-const HINT = 'ESC MENU - P PAUSE - Q BURST - SPACE DASH';
+const HINT = 'ESC MENU - {pause} PAUSE - {burst} BURST - {dash} DASH';
 const BAR = { x: 180, y: 20, width: 120, height: 4 };
 
 /** Practice: a dummy boss that starts one set piece, rests, and starts it again. */

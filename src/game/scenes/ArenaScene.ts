@@ -7,7 +7,7 @@ import { Combat } from '../Combat';
 import { Dummy } from '../Dummy';
 import { StepScene } from './StepScene';
 
-const HINT = 'WASD MOVE - MOUSE AIM - CLICK ATTACK - SPACE DASH - Q BURST - E WEAPON - C SPELL';
+const HINT = '{move} MOVE - MOUSE AIM - {attack} ATTACK - {dash} DASH - {burst} BURST - {swap} WEAPON - C SPELL';
 
 /** Test room for player feel: one dummy, one floor trap. */
 export class ArenaScene extends StepScene {

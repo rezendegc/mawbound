@@ -12,12 +12,12 @@ export interface AbilityDef {
 }
 
 export const ABILITIES: readonly AbilityDef[] = [
-  { id: 'heavy', name: 'HEAVY STRIKE', boss: 1, text: 'HOLD ATTACK, THEN LET GO' },
-  { id: 'swap', name: 'SECOND WEAPON', boss: 2, text: 'E SWAPS. RIGHT AFTER A HIT: +30% ON THE NEXT SWING' },
-  { id: 'parry', name: 'PARRY', boss: 3, text: 'RIGHT CLICK SENDS SMALL BULLETS BACK' },
+  { id: 'heavy', name: 'HEAVY STRIKE', boss: 1, text: 'HOLD {attack}, THEN LET GO' },
+  { id: 'swap', name: 'SECOND WEAPON', boss: 2, text: '{swap} SWAPS. RIGHT AFTER A HIT: +30% ON THE NEXT SWING' },
+  { id: 'parry', name: 'PARRY', boss: 3, text: '{parry} SENDS SMALL BULLETS BACK' },
   { id: 'spells', name: 'SPELLS', boss: 4, text: 'F CASTS THE SPELL CHOSEN IN YOUR KIT' },
   { id: 'blink', name: 'BLINK', boss: 5, text: 'YOUR DASH CROSSES ROCKS AND LASERS' },
-  { id: 'dawn', name: 'DAWN', boss: 6, text: 'R, ONCE PER FIGHT: DOUBLE DAMAGE, NOTHING COSTS FOCUS' },
+  { id: 'dawn', name: 'DAWN', boss: 6, text: '{dawn}, ONCE PER FIGHT: DOUBLE DAMAGE, NOTHING COSTS FOCUS' },
 ];
 
 /**

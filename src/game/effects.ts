@@ -3,6 +3,8 @@ import type { Rng } from '../core/rng';
 import { IMPACT } from '../data/impact';
 import { PALETTE } from '../data/palette';
 import { SETPIECE } from '../data/setpieces';
+import { ASSISTS } from '../data/options';
+import { settings } from './settings';
 import { FONT } from './assets';
 import { HEIGHT, WIDTH } from './config';
 
@@ -54,7 +56,7 @@ export class Effects {
   /** Runs on real time, so it keeps going during hit stop. */
   update(dt: number): void {
     this.shakeLeft = Math.max(0, this.shakeLeft - dt);
-    const size = Math.ceil(this.shakeSize * (this.shakeLeft / IMPACT.shakeTime));
+    const size = Math.round(Math.ceil(this.shakeSize * (this.shakeLeft / IMPACT.shakeTime)) * settings.current.shake / 100);
     const c = this.camera;
     const part = Math.min(1, dt * SETPIECE.cameraSpeed);
     c.x += (c.toX - c.x) * part;
@@ -98,7 +100,8 @@ export class Effects {
     this.stop(IMPACT.hurtStop);
     this.shake(IMPACT.hurtShake);
     this.flash(player);
-    this.play(IMPACT.hurtFlashTime, (t) => this.edge.setAlpha(1 - t), () => this.edge.setAlpha(0));
+    const strength = this.flashStrength;
+    this.play(IMPACT.hurtFlashTime, (t) => this.edge.setAlpha((1 - t) * strength), () => this.edge.setAlpha(0));
   }
 
   /** A bullet was grazed, or wiped away. */
@@ -111,7 +114,7 @@ export class Effects {
     this.shake(IMPACT.bigShake);
     const ring = this.scene.add.graphics({ x, y }).setDepth(55);
     this.play(IMPACT.burstTime, (t) => {
-      ring.clear().fillStyle(PALETTE.c, 0.35 * (1 - t)).fillCircle(0, 0, radius);
+      ring.clear().fillStyle(PALETTE.c, 0.35 * (1 - t) * this.flashStrength).fillCircle(0, 0, radius);
       ring.lineStyle(3, PALETTE.W, 1 - t).strokeCircle(0, 0, radius * (1 - (1 - t) ** 3));
     }, () => ring.destroy());
   }
@@ -149,7 +152,13 @@ export class Effects {
     this.play(IMPACT.dashGhostTime, (t) => g.setAlpha(0.6 * (1 - t)), () => g.destroy());
   }
 
+  private get flashStrength(): number {
+    return settings.current.lessFlash ? ASSISTS.flash : 1;
+  }
+
   private flash(sprite: Phaser.GameObjects.Sprite): void {
+    // Reduced: no white silhouette.
+    if (settings.current.lessFlash) return;
     sprite.setTint(PALETTE.W).setTintMode(Phaser.TintModes.FILL);
     this.play(IMPACT.flashTime, () => {}, () => sprite.clearTint().setTintMode(Phaser.TintModes.MULTIPLY));
   }

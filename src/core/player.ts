@@ -3,23 +3,11 @@ import type { PlayerDef, WeaponDef } from '../data/types';
 import { InputBuffer } from './buffer';
 import { Dash } from './dash';
 import { pushOut, type Bounds } from './geometry';
+import type { MoveInput, PlayerEvent } from './player-types';
 import { damageFor, Swing, swingDamage, swingTime, type Circle } from './melee';
 import { Shots } from './shots';
 
-export interface MoveInput {
-  /** Movement direction; longer than 1 is shortened to 1. */
-  moveX: number;
-  moveY: number;
-  /** Radians. */
-  aim: number;
-}
-
-export type PlayerEvent<T extends Circle = Circle> =
-  | { type: 'dash' }
-  | { type: 'dashReady' }
-  | { type: 'strike'; swing: Swing }
-  | { type: 'heavy' }
-  | { type: 'hit'; target: T; damage: number; angle: number; knockback: number };
+export type { MoveInput, PlayerEvent } from './player-types';
 
 /** Time is cut into slices this long, so results do not depend on frame rate. */
 const SLICE = 1 / 240;
@@ -72,8 +60,26 @@ export class Player<T extends Circle = Circle> {
     this.attackBuffer = new InputBuffer(def.inputBuffer);
   }
 
+  /** Hearts from the accessibility option, above the kit's. */
+  private extra = 0;
+  private granted = 0;
+
+  /**
+   * Changes the extra hearts, also mid-fight. A heart is only ever given once per life,
+   * so turning the option down and up again does not heal.
+   */
+  setExtraHearts(extra: number): void {
+    if (this.dead) return;
+    if (extra > this.granted) {
+      this.hearts += extra - this.granted;
+      this.granted = extra;
+    }
+    this.extra = extra;
+    this.hearts = Math.min(this.hearts, this.maxHearts);
+  }
+
   get maxHearts(): number {
-    return this.def.hearts;
+    return this.def.hearts + this.extra;
   }
 
   get maxDashCharges(): number {

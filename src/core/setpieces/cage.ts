@@ -1,3 +1,4 @@
+import { ASSISTS } from '../../data/options';
 import { CAGE } from '../../data/setpieces';
 import type { Point } from '../geometry';
 import { SetPiece, type SetPieceKey, type SetPieceWorld } from './setpiece';
@@ -16,6 +17,8 @@ export class Cage extends SetPiece<CageEvent> {
   /** The key that counts next; null means either. */
   want: 'left' | 'right' | null = null;
   private readonly thrown: boolean;
+  /** Accessibility: a direction is held. Set only with the option on. */
+  holding = false;
 
   constructor(world: SetPieceWorld, how: 'grab' | 'thrown') {
     super(world);
@@ -40,9 +43,13 @@ export class Cage extends SetPiece<CageEvent> {
     if (this.phase !== 'play' || !this.held || (key !== 'left' && key !== 'right')) return;
     if (this.want && key !== this.want) return;
     this.want = key === 'left' ? 'right' : 'left';
-    this.bar = Math.min(1, this.bar + CAGE.gain);
     this.emit({ type: 'press' });
-    if (this.bar < 1) return;
+    this.fill(CAGE.gain);
+  }
+
+  private fill(by: number): void {
+    this.bar = Math.min(1, this.bar + by);
+    if (this.bar < 1 - 1e-9) return;
     this.held = false;
     this.emit({ type: 'free' });
     this.finish(this.left >= CAGE.spare ? 'perfect' : 'passed');
@@ -55,7 +62,8 @@ export class Cage extends SetPiece<CageEvent> {
     }
     this.bar = Math.max(0, this.bar - CAGE.drain * dt);
     this.left -= dt;
-    if (this.left > 0) return;
+    if (this.holding) this.fill(ASSISTS.cageHold * dt);
+    if (!this.held || this.left > 0) return;
     this.world.player.hurt(CAGE.damage);
     this.held = false;
     this.emit({ type: 'hit' });

@@ -1,16 +1,62 @@
 import type * as Phaser from 'phaser';
+import { audioContext, buses } from './audio';
 
 /** Short made-up sounds until there is real audio. Phaser unlocks the sound after the first click or key. */
 export class Sfx {
   private readonly context: AudioContext | null;
 
   constructor(scene: Phaser.Scene) {
-    this.context = 'context' in scene.sound ? (scene.sound.context as AudioContext) : null;
+    this.context = audioContext(scene);
   }
 
-  /** `strength` runs from 0 to 1: the tick rises as Focus fills. */
+  private streak = 0;
+  private lastGraze = -Infinity;
+  private readonly last = new Map<string, number>();
+
+  /** The tick rises with a streak of grazes, and a little as Focus fills (`strength`, 0 to 1). */
   graze(strength: number): void {
-    this.tone('square', 1400 + 900 * strength, 1400 + 900 * strength, 0.025, 0.03);
+    const now = this.context?.currentTime ?? 0;
+    this.streak = now - this.lastGraze < 0.6 ? Math.min(20, this.streak + 1) : 0;
+    this.lastGraze = now;
+    const f = 1300 + 60 * this.streak + 300 * strength;
+    this.tone('square', f, f, 0.025, 0.03);
+  }
+
+  dash(): void {
+    this.tone('triangle', 260, 900, 0.09, 0.07);
+  }
+
+  /** A swing or shot landed. */
+  hit(): void {
+    if (this.rested('hit', 0.05)) this.tone('square', 320, 110, 0.06, 0.07);
+  }
+
+  hurt(): void {
+    this.tone('sawtooth', 220, 55, 0.3, 0.18);
+    this.tone('square', 110, 40, 0.3, 0.1);
+  }
+
+  /** An attack is about to come. */
+  telegraph(): void {
+    if (this.rested('telegraph', 0.25)) this.tone('sine', 520, 660, 0.12, 0.06);
+  }
+
+  /** A box rattling before it opens. */
+  rattle(): void {
+    for (let i = 0; i < 6; i++) this.tone('square', 150 + 15 * i, 90, 0.05, 0.05, i * 0.13);
+  }
+
+  /** The box's color shows: higher rarities ring longer. `rank` from 0. */
+  reveal(rank: number): void {
+    for (let i = 0; i <= rank + 1; i++) this.tone('triangle', 440 * 2 ** (i / 3), 440 * 2 ** (i / 3), 0.3 + 0.1 * rank, 0.09, i * 0.09);
+  }
+
+  /** False if this sound played a moment ago. */
+  private rested(name: string, gap: number): boolean {
+    const now = this.context?.currentTime ?? 0;
+    if (now - (this.last.get(name) ?? -Infinity) < gap) return false;
+    this.last.set(name, now);
+    return true;
   }
 
   swap(): void {
@@ -78,10 +124,10 @@ export class Sfx {
     this.tone('square', f, f, 0.05, 0.05);
   }
 
-  private tone(type: OscillatorType, from: number, to: number, time: number, volume: number): void {
+  private tone(type: OscillatorType, from: number, to: number, time: number, volume: number, after = 0): void {
     const c = this.context;
     if (c?.state !== 'running') return;
-    const now = c.currentTime;
+    const now = c.currentTime + after;
     const osc = c.createOscillator();
     const gain = c.createGain();
     osc.type = type;
@@ -89,7 +135,7 @@ export class Sfx {
     osc.frequency.exponentialRampToValueAtTime(to, now + time);
     gain.gain.setValueAtTime(volume, now);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + time);
-    osc.connect(gain).connect(c.destination);
+    osc.connect(gain).connect(buses(c).sfx);
     osc.start(now);
     osc.stop(now + time);
   }

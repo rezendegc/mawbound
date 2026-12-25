@@ -40,6 +40,7 @@ export const TORN: readonly TornPart[] = [
 export interface HintDef {
   /** The action it teaches. It is never shown again once this was done. */
   id: string;
+  /** With `{action}` for the bound key or button (`fillKeys`). */
   keys: string;
   pad: string;
   text: string;
@@ -47,15 +48,15 @@ export interface HintDef {
 
 /** Most important first: only one shows at a time. */
 export const HINTS: readonly HintDef[] = [
-  { id: 'move', keys: 'WASD', pad: 'LEFT STICK', text: 'MOVE' },
-  { id: 'dash', keys: 'SPACE', pad: 'A', text: 'DASH THROUGH DANGER' },
-  { id: 'burst', keys: 'Q', pad: 'B', text: 'BURST: CLEARS BULLETS AROUND YOU' },
-  { id: 'attack', keys: 'CLICK', pad: 'RB', text: 'ATTACK' },
-  { id: 'dawn', keys: 'R', pad: 'RIGHT STICK PRESS', text: 'DAWN: DOUBLE DAMAGE, ONCE PER FIGHT' },
-  { id: 'heavy', keys: 'HOLD CLICK, THEN LET GO', pad: 'HOLD RB, THEN LET GO', text: 'HEAVY STRIKE' },
-  { id: 'parry', keys: 'RIGHT CLICK', pad: 'LT', text: 'SEND SMALL BULLETS BACK' },
-  { id: 'spell', keys: 'F', pad: 'X', text: 'SPELL' },
-  { id: 'swap', keys: 'E', pad: 'Y', text: 'CHANGE WEAPON' },
+  { id: 'move', keys: '{move}', pad: '{move}', text: 'MOVE' },
+  { id: 'dash', keys: '{dash}', pad: '{dash}', text: 'DASH THROUGH DANGER' },
+  { id: 'burst', keys: '{burst}', pad: '{burst}', text: 'BURST: CLEARS BULLETS AROUND YOU' },
+  { id: 'attack', keys: '{attack}', pad: '{attack}', text: 'ATTACK' },
+  { id: 'dawn', keys: '{dawn}', pad: '{dawn}', text: 'DAWN: DOUBLE DAMAGE, ONCE PER FIGHT' },
+  { id: 'heavy', keys: 'HOLD {attack}, THEN LET GO', pad: 'HOLD {attack}, THEN LET GO', text: 'HEAVY STRIKE' },
+  { id: 'parry', keys: '{parry}', pad: '{parry}', text: 'SEND SMALL BULLETS BACK' },
+  { id: 'spell', keys: '{spell}', pad: '{spell}', text: 'SPELL' },
+  { id: 'swap', keys: '{swap}', pad: '{swap}', text: 'CHANGE WEAPON' },
 ];
 
 /** How long a hint stays if it is ignored, and the pause between two. */

@@ -12,6 +12,11 @@ import { MenuInput } from '../../ui/input';
 import { closedView, resourceLine, keepView, mapView, yardView, type MenuContext } from '../../ui/menus';
 import { Panel } from '../../ui/Panel';
 import { openSaveDialog } from '../../ui/save-dialog';
+import { optionsView } from '../../ui/options-menus';
+import { fillKeys } from '../../core/bindings';
+import { audioContext } from '../audio';
+import { HeldKeys } from '../held-keys';
+import { settings } from '../settings';
 import { openBox } from '../../core/loot';
 import { kingScene, nextTownScene } from '../../core/story';
 import type { SceneId } from '../../data/story';
@@ -49,7 +54,7 @@ export class TownScene extends Phaser.Scene {
   private prompt!: Phaser.GameObjects.BitmapText;
   private kitHint!: Phaser.GameObjects.BitmapText;
   private purse!: Phaser.GameObjects.BitmapText;
-  private keys!: Phaser.Input.Keyboard.Key[][];
+  private keys!: HeldKeys;
   private look: PlayerLook = 'player';
   private dialogue: Dialogue | null = null;
   private opening: BoxOpening | null = null;
@@ -82,6 +87,7 @@ export class TownScene extends Phaser.Scene {
     if (import.meta.env.DEV) {
       this.add.bitmapText(8, 18, FONT, 'TEST: 1-7 MAW  O GATES  G GOLD').setTint(PALETTE.d);
     }
+    this.add.bitmapText(8, 260, FONT, 'ESC: OPTIONS').setTint(PALETTE.d);
     this.panel = new Panel(this);
     this.context = {
       panel: this.panel,
@@ -91,7 +97,7 @@ export class TownScene extends Phaser.Scene {
       startDepth: (map, depth, atBoss) => (atBoss
         ? this.scene.start('boss', { id: map, depth } satisfies BossParams)
         : this.scene.start('run', { map, depth } satisfies RunParams)),
-      startRush: () => this.scene.start('boss', { rush: newRush(bossStats(session.save).player.hearts) } satisfies BossParams),
+      startRush: () => this.scene.start('boss', { rush: newRush(bossStats(session.save).player.hearts + settings.current.extraHearts) } satisfies BossParams),
       startRematch: () => this.scene.start('boss', { rematch: true } satisfies BossParams),
       openBox: () => this.openBox(),
       exportSave: () => this.dialog('Your save. Copy this text and keep it somewhere safe.', session.export()),
@@ -119,18 +125,18 @@ export class TownScene extends Phaser.Scene {
         if (this.opening) this.opening.press();
         else if (this.dialogue) this.dialogue.skip();
         else if (this.closeDialog) this.closeDialog();
-        else this.panel.back();
+        else if (this.panel.isOpen) this.panel.back();
+        else this.openOptions();
       },
+      left: () => { if (!this.modal) this.panel.adjust(-1); },
+      right: () => { if (!this.modal) this.panel.adjust(1); },
     });
-    const keyboard = this.input.keyboard!;
-    keyboard.on('keydown-I', () => this.openKit());
+    this.keys = new HeldKeys(this, (code) => { if (code === settings.current.bindings.keys.kit) this.openKit(); });
     this.input.gamepad?.on('down', (_: unknown, button: { index: number }) => { if (button.index === 3) this.openKit(); });
     this.input.on('pointerdown', () => {
       this.opening?.press();
       this.dialogue?.press();
     });
-    this.keys = [['A', 'LEFT'], ['D', 'RIGHT'], ['W', 'UP'], ['S', 'DOWN']]
-      .map((names) => names.map((name) => keyboard.addKey(name)));
     const scene = params.scene ?? (params.stage ? null : nextTownScene(session.save));
     if (scene) this.say(scene);
     // It has now been seen.
@@ -159,6 +165,10 @@ export class TownScene extends Phaser.Scene {
     if (!this.modal && !this.panel.isOpen) this.panel.open(kitView(this.context));
   }
 
+  private openOptions(): void {
+    this.panel.open(optionsView({ panel: this.panel, audio: audioContext(this), leave: () => this.panel.close() }));
+  }
+
   private openBox(): void {
     const opened = this.opening ? null : openBox(session.save);
     if (!opened) return;
@@ -171,10 +181,13 @@ export class TownScene extends Phaser.Scene {
   }
 
   private step(dt: number): void {
-    const [left, right, up, down] = this.keys.map((pair) => Number(pair.some((k) => k.isDown)));
+    const { keys } = settings.current.bindings;
+    const held = (action: 'left' | 'right' | 'up' | 'down', arrow: number) =>
+      Number(this.keys.has(keys[action]) || this.keys.has(`K${arrow}`));
+    const [left, right, up, down] = [held('left', 37), held('right', 39), held('up', 38), held('down', 40)];
     const still = this.panel.isOpen || this.modal;
-    const x = still ? 0 : right! - left! + this.menu.pad.x;
-    const y = still ? 0 : down! - up! + this.menu.pad.y;
+    const x = still ? 0 : right - left + this.menu.pad.x;
+    const y = still ? 0 : down - up + this.menu.pad.y;
     this.at = walk(this.at, x, y, dt, this.stage);
     this.pose(x, y);
     this.outfit.draw(this.player.setDepth(10), y < 0 && Math.abs(y) > Math.abs(x));
@@ -183,7 +196,7 @@ export class TownScene extends Phaser.Scene {
     this.purse.setText(`GOLD ${save.gold}  ${resourceLine(save)}  LEVEL ${levelFor(save.xp)}`);
     const spot = still ? null : spotAt(this.at, this.stage);
     const boxes = save.boxes.length;
-    this.kitHint.setText(`I: KIT${boxes ? ` (${boxes} BOX${boxes > 1 ? 'ES' : ''} TO OPEN)` : ''}`).setTint(boxes ? PALETTE.y : PALETTE.d);
+    this.kitHint.setText(`${fillKeys('{kit}', settings.current.bindings)}: KIT${boxes ? ` (${boxes} BOX${boxes > 1 ? 'ES' : ''} TO OPEN)` : ''}`).setTint(boxes ? PALETTE.y : PALETTE.d);
     this.prompt.setText(spot ? `E: ${this.nameOf(spot)}` : '');
   }
 

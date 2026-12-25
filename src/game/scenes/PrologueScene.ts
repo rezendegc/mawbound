@@ -1,6 +1,8 @@
 import type * as Phaser from 'phaser';
 import { BossFight } from '../../core/bosses/fight';
 import { Hints } from '../../core/hints';
+import { fillKeys } from '../../core/bindings';
+import { settings } from '../settings';
 import { championLoadout, championStats, finishPrologue } from '../../core/story';
 import { BOSS } from '../../data/bosses';
 import { VAEL_PROLOGUE } from '../../data/bosses/vael';
@@ -60,7 +62,7 @@ export class PrologueScene extends StepScene {
         this.view = new BossView(this, this.fight);
         return this.view;
       },
-      retryDelay: BOSS.deathDelay, onDeath: () => this.end(false),
+      retryDelay: BOSS.deathDelay, onDeath: () => this.end(false), music: { map: def.id, boss: true },
     });
     this.tearing = new TearAway(this, this.combat);
     this.maw = this.add.graphics().setDepth(4);
@@ -128,7 +130,11 @@ export class PrologueScene extends StepScene {
       used: combat.used, time: this.time0, open: fight.open, near: combat.field.nearest,
       focus: (combat.focus.value / FOCUS.max) * 100, hearts: combat.player.hearts, stolen: fight.stolen,
     });
-    this.hintText.setText(hint ? `${combat.controls.usingPad ? hint.pad : hint.keys}: ${hint.text}` : '');
+    const pad = combat.controls.usingPad;
+    // With hold-to-attack, the heavy strike has its own button.
+    const keys = hint && (pad ? hint.pad : hint.keys);
+    const template = hint?.id === 'heavy' && settings.current.holdAttack ? keys!.replace('{attack}', '{heavy}') : keys;
+    this.hintText.setText(hint ? `${fillKeys(template!, settings.current.bindings, pad)}: ${hint.text}` : '');
   }
 
   /** The fight is over, one way or the other. */

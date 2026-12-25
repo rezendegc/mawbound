@@ -5,6 +5,8 @@ import { PALETTE } from '../data/palette';
 import { itemLines, RARITY_COLOR } from '../ui/gear-menus';
 import { FONT } from './assets';
 import { HEIGHT, WIDTH } from './config';
+import { Sfx } from './sfx';
+import { RARITIES } from '../data/items';
 
 /** Seconds: the box shakes, then its color shows, then the item. */
 const SHAKE = 0.8;
@@ -19,12 +21,16 @@ export class BoxOpening {
   private readonly opened: Opened;
   private readonly onClose: () => void;
   private time = 0;
+  private readonly sfx: Sfx;
+  private rang = false;
 
   constructor(scene: Phaser.Scene, opened: Opened, onClose: () => void) {
     this.scene = scene;
     this.opened = opened;
     this.onClose = onClose;
     this.g = scene.add.graphics().setDepth(90);
+    this.sfx = new Sfx(scene);
+    this.sfx.rattle();
     this.update(0);
   }
 
@@ -52,6 +58,10 @@ export class BoxOpening {
       const lean = Math.round(Math.sin(time * 38) * 3 * (time / SHAKE));
       this.box(AT.x + lean, AT.y, 0);
       return;
+    }
+    if (!this.rang) {
+      this.rang = true;
+      this.sfx.reveal(Math.max(0, (RARITIES as readonly string[]).indexOf(this.opened.rarity)));
     }
     const t = Math.min(1, (time - SHAKE) / COLOR);
     // The color comes first: a growing glow and rays behind the lid.

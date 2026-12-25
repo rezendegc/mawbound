@@ -9,25 +9,27 @@ import { Rng } from '../core/rng';
 import { EMPTY_KIT, finalStats, type Stats } from '../core/stats';
 import { FULL_LOADOUT, type Loadout } from '../core/unlocks';
 import { BURST, FIELD, FOCUS } from '../data/combat';
-import { IMPACT } from '../data/impact';
-import { PALETTE } from '../data/palette';
 import { PLAYER } from '../data/player';
 import { WEAPONS } from '../data/weapons';
-import { SPELL_IDS, SPELLS } from '../data/abilities';
+import { SPELL_IDS } from '../data/abilities';
 import { AbilityView } from './AbilityView';
 import { Hud } from '../ui/Hud';
 import { AreaView } from './AreaView';
 import { BulletView } from './BulletView';
 import type { CombatOptions, Target } from './combat-types';
+import { burstOut, castSpell, strike } from './combat-attacks';
+import { CombatCues } from './combat-cues';
 import { combatHandlers } from './combat-input';
 import { Controls } from './controls';
 import { Effects } from './effects';
 import { Outfit } from './Outfit';
 import { PlayerView } from './PlayerView';
+import { MapMusic } from './music';
+import { PauseMenu } from './PauseMenu';
 import { drawRoom } from './room';
+import { settings } from './settings';
 import { session } from './session';
 import { SetPieces } from './setpieces/SetPieces';
-import { text } from './setpieces/view';
 import { Sfx } from './sfx';
 
 export type { BossTarget, CombatOptions, Target } from './combat-types';
@@ -50,8 +52,10 @@ export class Combat {
   readonly pieces: SetPieces | null;
   private readonly options: CombatOptions;
   private readonly stats: Stats;
-  private readonly burstDef: typeof BURST;
-  private readonly pauseText: Phaser.GameObjects.BitmapText;
+  readonly burstDef: typeof BURST;
+  private readonly pauseMenu: PauseMenu;
+  private readonly cues: CombatCues;
+  private readonly music: MapMusic | null;
   readonly controls: Controls;
   readonly hud: Hud;
   /** Actions done at least once, for control hints. */
@@ -62,6 +66,7 @@ export class Combat {
   private deadFor = 0;
   private blocks: readonly Bounds[] = [];
   private start: Point;
+  private revision = settings.revision;
 
   constructor(scene: Phaser.Scene, options: CombatOptions) {
     this.options = options;
@@ -84,14 +89,16 @@ export class Combat {
     this.bulletView = new BulletView(scene, FIELD.maxBullets);
     this.fx = new Effects(scene, new Rng(options.seed));
     this.sfx = new Sfx(scene);
-    this.hud = new Hud(scene, this.stats.player.hearts, options.hint);
+    this.hud = new Hud(scene, options.hint);
+    this.cues = new CombatCues(this.sfx);
+    this.music = options.music ? new MapMusic(scene, options.music.map, options.music.boss) : null;
     this.spawn(WEAPONS.indexOf(this.loadout.weapons[0]!));
     const boss = typeof options.boss === 'function' ? options.boss(this.field) : options.boss;
     this.pieces = boss
       ? new SetPieces({ scene, fx: this.fx, sfx: this.sfx, boss, playerSprite: this.view.sprite },
         this.field, this.focus, options.room, options.seed, options.asker)
       : null;
-    this.pauseText = text(scene, 240, 135, 'PAUSED', PALETTE.W, 4).setScrollFactor(0).setDepth(99).setVisible(false);
+    this.pauseMenu = new PauseMenu(scene, (on) => this.setPaused(on));
     this.controls = new Controls(scene, combatHandlers(this));
     if (!options.loadout) scene.input.keyboard!.on('keydown-C', () => this.nextSpell());
     const lose = () => this.setPaused(true);
@@ -105,11 +112,14 @@ export class Combat {
   /** Advances the fight and returns the time that passed in it, which hit stop shortens. */
   tick(realDt: number, danger = Infinity): number {
     this.asleep = false;
-    this.pauseText.setVisible(this.paused);
+    this.pauseMenu.update(realDt, this.paused, true);
+    this.applyHearts();
+    this.music?.update(!!this.pieces?.musical);
     const p = this.player;
     const input = this.controls.update(p.x, p.y);
     if (this.paused) return 0;
-    const dt = this.fx.takeStop(realDt);
+    const speed = settings.current.speed / 100;
+    const dt = this.fx.takeStop(realDt) * speed;
     const { pieces } = this;
     pieces?.poll(p);
     if (pieces?.locked) {
@@ -117,11 +127,12 @@ export class Combat {
       input.aim = -Math.PI / 2;
       p.rest(dt);
       this.abilities.drop();
+      pieces.hold(settings.current.cageHold && this.controls.holdingSide);
     } else {
       this.fight(dt, input);
     }
     // Hit stop must not hold up the music.
-    pieces?.update(pieces.locked ? realDt : dt);
+    pieces?.update(pieces.locked ? realDt * speed : dt, realDt);
 
     this.draw(dt, realDt, input, danger);
 
@@ -138,12 +149,22 @@ export class Combat {
     return dt;
   }
 
+  /** The extra-hearts option, also when it changes mid-fight. */
+  private applyHearts(): void {
+    if (this.revision === settings.revision) return;
+    this.revision = settings.revision;
+    const max = this.player.maxHearts;
+    this.player.setExtraHearts(settings.current.extraHearts);
+    if (this.player.maxHearts !== max) this.options.onHearts?.(this.player.maxHearts);
+  }
+
   private draw(dt: number, realDt: number, input: MoveInput, danger: number): void {
     const { player: p } = this;
+    this.cues.update(this.field, p.hearts);
     this.areaView.update(this.field);
     this.bulletView.update(this.field.bullets, this.field.lag);
-    this.view.update(dt, p, input, Math.min(danger, this.field.nearest) < FIELD.dotRange, this.fx);
-    this.hud.update(p.hearts, p.weapon.name, this.focus.value / FOCUS.max,
+    this.view.update(dt, p, input, settings.current.hitbox || Math.min(danger, this.field.nearest) < FIELD.dotRange, this.fx);
+    this.hud.update(p.hearts, p.maxHearts, p.weapon.name, this.focus.value / FOCUS.max,
       this.abilities.dawning || this.focus.value >= this.burstDef.cost, this.abilities.slots(p));
     this.abilityView.update(dt, p, this.abilities, this.field.frost);
     this.view.drawTrail(this.gear.trail);
@@ -153,7 +174,8 @@ export class Combat {
   /** Keeps the picture alive while a scene plays. Nothing fights. */
   idle(dt: number): void {
     this.asleep = true;
-    this.pauseText.setVisible(false);
+    this.pauseMenu.update(dt, this.paused, false);
+    this.music?.update(false);
     this.draw(dt, dt, { moveX: 0, moveY: 0, aim: Math.PI / 2 }, Infinity);
   }
 
@@ -180,7 +202,10 @@ export class Combat {
     const p = this.player;
     const targets = this.allTargets;
     if (input.moveX || input.moveY) this.used.add('move');
-    this.abilities.hold(dt, this.controls.attacking, p);
+    const hold = settings.current.holdAttack;
+    this.abilities.hold(dt, this.controls.charging || (!hold && this.controls.attacking), p);
+    if (hold && this.controls.attacking && !p.swing) p.pressAttack();
+    const dashing = p.dash.active;
     for (const e of p.update(dt, input, targets)) {
       if (e.type === 'heavy') {
         this.used.add('heavy');
@@ -188,9 +213,10 @@ export class Combat {
       }
       if (e.type !== 'hit') continue;
       this.focus.hit(Math.hypot(e.target.x - p.x, e.target.y - p.y));
-      this.strike(e.target, e.damage, e.angle, e.knockback * (1 + this.stats.traits.knockback));
+      strike(this, e.target, e.damage, e.angle, e.knockback * (1 + this.stats.traits.knockback));
       if (p.weapon.auto) this.fx.bolt([p, e.target]);
     }
+    if (!dashing && p.dash.active) this.sfx.dash();
     for (const e of this.abilities.update(dt, p, input.aim)) {
       if (e.type === 'hit') continue;
       this.fx.spark(e.x, e.y, 2);
@@ -223,21 +249,11 @@ export class Combat {
     this.abilities.reset();
     this.focus.value = Math.min(FOCUS.max, this.stats.traits.startFocus);
     this.player = new Player(this.stats.player, WEAPONS[weaponIndex]!, room, start.x, start.y, blocks);
+    this.player.setExtraHearts(settings.current.extraHearts);
     this.deadFor = 0;
   }
 
-  private strike(target: Target, damage: number, angle: number, knockback: number): void {
-    if (this.pieces?.takesHit(target, damage)) return;
-    const landed = target.take(damage, angle, knockback);
-    if (landed === false) this.fx.float(target.x, target.y - 18, 'BLOCK', PALETTE.d, 0.5);
-    else if (typeof landed === 'number') this.fx.number(target.x, target.y - 18, landed, PALETTE.e);
-    else {
-      this.fx.hit(target.sprite, target.x, target.y - 18, damage);
-      this.view.hitAt(target.x, target.y);
-    }
-  }
-
-  private get allTargets(): readonly Target[] {
+  get allTargets(): readonly Target[] {
     return [...this.options.targets, ...(this.pieces?.targets ?? [])];
   }
 
@@ -247,36 +263,14 @@ export class Combat {
   }
 
   cast(): void {
-    const p = this.player;
-    const hits = this.abilities.cast(p, this.allTargets);
-    if (!hits) return;
-    this.used.add('spell');
-    const { spell } = this.abilities;
-    this.sfx.cast();
-    if (spell !== 'spark') this.fx.burst(p.x, p.y, SPELLS[spell].radius);
-    const struck = hits.flatMap((e) => (e.type === 'hit' ? [e] : []));
-    if (spell === 'spark') this.fx.bolt([p, ...struck.map((e) => e.target)]);
-    for (const e of struck) this.strike(e.target, e.damage, e.angle, e.knockback);
+    castSpell(this);
   }
 
   burst(): void {
-    const p = this.player;
-    const def = this.abilities.burst(this.burstDef);
-    const cleared = def && this.field.burst(def, p, this.focus);
-    if (!cleared) return;
-    this.used.add('burst');
-    this.gear.burst(cleared.length);
-    this.fx.burst(p.x, p.y, this.burstDef.radius);
-    this.sfx.burst();
-    this.show(cleared);
-    const damage = p.worth(this.burstDef.damage);
-    for (const t of this.allTargets) {
-      if (Math.hypot(t.x - p.x, t.y - p.y) > this.burstDef.radius + t.radius) continue;
-      this.strike(t, damage, Math.atan2(t.y - p.y, t.x - p.x), IMPACT.burstPush);
-    }
+    burstOut(this);
   }
 
-  private show(events: readonly FieldEvent[]): void {
+  show(events: readonly FieldEvent[]): void {
     for (const e of events) {
       if (e.type === 'hurt') {
         this.fx.hurt(this.view.sprite);

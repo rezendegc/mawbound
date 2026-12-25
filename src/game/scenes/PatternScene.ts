@@ -14,7 +14,7 @@ export interface PatternParams {
   seed?: number;
 }
 
-const HINT = 'ESC MENU - H EASY/HARD - Q BURST - SPACE DASH';
+const HINT = 'ESC MENU - H EASY/HARD - {burst} BURST - {dash} DASH';
 
 /** Practice: one attack, over and over, thrown by a dummy that can be hit. */
 export class PatternScene extends StepScene {

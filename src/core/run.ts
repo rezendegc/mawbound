@@ -9,7 +9,8 @@ export type Door = DoorType | 'boss';
 export interface RunState {
   readonly seed: number;
   readonly map: number;
-  readonly maxHearts: number;
+  /** Changes only with the extra-hearts option. */
+  maxHearts: number;
   readonly firstRun: boolean;
   /** Started at the boss gate: pays less, because there were no arenas. */
   readonly gate: boolean;
