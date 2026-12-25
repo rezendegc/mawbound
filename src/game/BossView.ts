@@ -63,6 +63,9 @@ export class BossView implements BossTarget {
 
   get resting(): boolean { return this.fight.open; }
 
+  /** The results screen takes the banner's place. */
+  hideBanner(): void { this.end.setVisible(false); }
+
   get x(): number { return this.fight.x; }
   set x(value: number) { this.fight.x = value; }
   get y(): number { return this.fight.y; }
