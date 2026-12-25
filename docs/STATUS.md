@@ -25,7 +25,7 @@
 - How hard the prologue is for a person (target: under 5% win) is a guess. The bot dodges phase 1 without a hit; one that hugs Vael is hit often.
 - `lanes` with real sound has not been heard or played by anyone; sync was checked only against a stand-in audio clock. Gamepad code (fights, town, panels) has not been tried with a real gamepad. Importing a save needs a keyboard.
 - 1,500 bullets take 0.9 ms per frame on an RTX 3070 Ti, in a hidden pane. Not measured on an average laptop.
-- The staff looks too strong for its risk: a careful bot can hit boss 1 with it 100% of the time (worth 0.75), and with the dagger 32% (0.52). Chain and glaive reach 0.86-0.88. Decide before map 4.
+- Glaive, then staff, look too strong for their risk. A careful bot on boss 1, as reach x damage: from about 100 px away glaive 0.88, staff 0.75, chain 0.47, all others at most 0.10; up close spear 0.91, chain 0.90, dagger 0.87, sword 0.85. (Older, lower dagger numbers came from a bot that put off walking in.) Decide before map 3.
 - Old Thresher has not been played by a person. A careful bot takes no hits; one that hugs him is in dagger reach about half the time and is hit mostly in phase 2. The `summon` step is not built. Enemy numbers and arena length (design: about 3 minutes per run) are untested by a person. The fairness bot covers the sprout alone, not mixed waves.
 ## Decisions
 - Town: talents are not sold, since the game does not read their effects yet. A title screen was added so dev and build both start the normal game. Results default to town (boss loss: retry). The stage override from `maw()` is not saved.
