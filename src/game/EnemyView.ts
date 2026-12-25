@@ -6,6 +6,7 @@ import type { Enemy } from '../core/enemies/enemy';
 import { Healer } from '../core/enemies/healer';
 import { Shield } from '../core/enemies/shield';
 import { Stomper } from '../core/enemies/stomper';
+import { Thornback } from '../core/enemies/thornback';
 import { PALETTE } from '../data/palette';
 import type { Target } from './Combat';
 
@@ -56,6 +57,7 @@ export class EnemyView {
         this.floor.lineStyle(1, PALETTE.r).strokeCircle(e.spot.x, e.spot.y, e.radius);
       }
       if (e instanceof Shield) this.drawShield(e);
+      if (e instanceof Thornback && e.state !== 'calm') this.drawSpines(e);
       // A lit slag blinks; a casting smelter shows how many hits are still needed.
       s.sprite.setAlpha(e instanceof Bomber && e.lit !== null && Math.floor(e.lit * 8) % 2 ? 0.4 : 1);
       if (e instanceof Caster && e.state === 'cast') {
@@ -84,24 +86,38 @@ export class EnemyView {
     this.over.beginPath().arc(e.x, e.y, e.radius + 4, e.facing - e.cover, e.facing + e.cover).strokePath();
   }
 
-  /** The charge lane: a red outline that fills. */
+  /** Short while it bristles, long and white-tipped once they stop hits. */
+  private drawSpines(e: Thornback): void {
+    const up = e.state === 'spines';
+    const out = e.radius + (up ? 7 : 3);
+    for (let i = 0; i < 12; i++) {
+      const cos = Math.cos((i / 12) * Math.PI * 2);
+      const sin = Math.sin((i / 12) * Math.PI * 2);
+      this.over.lineStyle(2, up ? PALETTE.W : PALETTE.t)
+        .lineBetween(e.x + cos * (e.radius - 1), e.y + sin * (e.radius - 1), e.x + cos * out, e.y + sin * out);
+    }
+  }
+
+  /** The charge lane, or every leg of one that bounces: a red outline that fills. */
   private drawWarning(e: Enemy): void {
     const w = e.warning;
     if (!w) return;
-    const cos = Math.cos(w.angle);
-    const sin = Math.sin(w.angle);
-    const strip = (length: number) => {
-      const nx = -sin * e.radius;
-      const ny = cos * e.radius;
-      const x = e.x + cos * length;
-      const y = e.y + sin * length;
-      return [
-        { x: e.x + nx, y: e.y + ny }, { x: x + nx, y: y + ny },
-        { x: x - nx, y: y - ny }, { x: e.x - nx, y: e.y - ny },
-      ] as Phaser.Math.Vector2[];
-    };
-    this.floor.fillStyle(PALETTE.r, 0.35).fillPoints(strip(w.length * w.progress), true);
-    this.floor.lineStyle(1, PALETTE.r).strokePoints(strip(w.length), true, true);
+    for (const leg of w.legs ?? [{ x: e.x, y: e.y, angle: w.angle, length: w.length }]) {
+      const cos = Math.cos(leg.angle);
+      const sin = Math.sin(leg.angle);
+      const strip = (length: number) => {
+        const nx = -sin * e.radius;
+        const ny = cos * e.radius;
+        const x = leg.x + cos * length;
+        const y = leg.y + sin * length;
+        return [
+          { x: leg.x + nx, y: leg.y + ny }, { x: x + nx, y: y + ny },
+          { x: x - nx, y: y - ny }, { x: leg.x - nx, y: leg.y - ny },
+        ] as Phaser.Math.Vector2[];
+      };
+      this.floor.fillStyle(PALETTE.r, 0.35).fillPoints(strip(leg.length * w.progress), true);
+      this.floor.lineStyle(1, PALETTE.r).strokePoints(strip(leg.length), true, true);
+    }
   }
 
   private add(enemy: Enemy): Shown {

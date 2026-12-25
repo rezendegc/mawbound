@@ -85,7 +85,7 @@ export class Lanes extends SetPiece<LanesEvent> {
   }
 
   override press(key: SetPieceKey): void {
-    if (this.phase !== 'play') return;
+    if (this.phase !== 'play' || key === 'parry') return;
     if (key === 'dash') {
       this.dash();
       return;

@@ -1,5 +1,4 @@
 import type * as Phaser from 'phaser';
-import { Chase } from '../../core/setpieces/chase';
 import { Leeches } from '../../core/setpieces/leeches';
 import type { SetPieceKey, SetPieceResult } from '../../core/setpieces/setpiece';
 import type { Field, FieldActor } from '../../core/field';
@@ -88,8 +87,7 @@ export class SetPieces {
   /** Leeches turn hits on the boss into healing. Returns true if the hit was taken care of. */
   takesHit(target: Target, damage: number): boolean {
     const piece = this.active?.piece;
-    // Running from the crusher, the boss is out of reach.
-    if (target === this.stage.boss && piece instanceof Chase) return true;
+    if (piece?.bossSafe) return true;
     if (target !== this.stage.boss || !(piece instanceof Leeches) || !piece.feeding) return false;
     piece.feed(damage);
     return true;

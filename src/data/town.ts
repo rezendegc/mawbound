@@ -82,7 +82,7 @@ export const MAPS: readonly MapDef[] = [
   { id: 1, name: 'HOLLOW MEADOW', built: true },
   { id: 2, name: 'DROWNED MINE', built: true },
   { id: 3, name: 'EMBER FOUNDRY', built: true },
-  { id: 4, name: 'MAP 4', built: false },
+  { id: 4, name: 'GLASS ORCHARD', built: true },
   { id: 5, name: 'MAP 5', built: false },
   { id: 6, name: 'MAP 6', built: false },
   { id: 7, name: 'MAP 7', built: false },

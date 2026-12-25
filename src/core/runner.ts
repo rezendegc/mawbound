@@ -33,6 +33,13 @@ export interface RunnerOptions {
   loopFrom?: number;
   /** Where `move` to home goes. */
   home?: Point;
+  /** Of an attacker with two bodies; `by` in a `together` step counts through them. */
+  bodies?: readonly Body[];
+}
+
+export interface Body {
+  at: Point;
+  home: Point;
 }
 
 /** Plays a list of steps, one after another. The same seed and player path give the same attack. */
@@ -127,7 +134,7 @@ export class PatternRunner {
     if (step.do === 'telegraph') {
       this.until = step.time;
       this.aim = aimAngle(step.aim ?? 'player', this.source, target, this.rng);
-    } else if (step.do === 'wait' || step.do === 'open') {
+    } else if (step.do === 'wait' || step.do === 'open' || step.do === 'swap') {
       this.until = step.time;
     } else if (step.do === 'setpiece') {
       this.paused = true;
@@ -135,14 +142,20 @@ export class PatternRunner {
       this.until = step.time;
     } else if (step.do === 'together') {
       this.until = Infinity;
-      this.tracks = step.tracks.map((track) => new PatternRunner(track, this.source, {
-        ...this.options, seed: this.rng.int(0, 0x7fffffff), loop: false,
-      }));
+      this.tracks = step.tracks.map((track, i) => {
+        const body = this.options.bodies?.[step.by?.[i] ?? 0];
+        return new PatternRunner(track, body?.at ?? this.source, {
+          ...this.options, home: body?.home ?? this.options.home, seed: this.rng.int(0, 0x7fffffff), loop: false,
+        });
+      });
     } else if (step.do === 'custom') {
       this.until = Infinity;
       const start = CUSTOM_STEPS[step.id];
       if (!start) throw new Error(`No custom step '${step.id}'`);
-      this.custom = start({ telegraph: step.telegraph, source: this.source, bounds: this.options.bounds, rng: this.rng });
+      this.custom = start({
+        telegraph: step.telegraph, source: this.source, bounds: this.options.bounds, rng: this.rng,
+        bodies: this.options.bodies?.map((b) => b.at) ?? [this.source],
+      });
     } else {
       this.until = ((step.repeat ?? 1) - 1) * (step.every ?? 0);
       this.firing = isProjectile(step) ? emittersOf(step).map((e) => new Firing(e)) : [];
@@ -212,8 +225,8 @@ export class PatternRunner {
     };
     for (const a of areasOf(step, this.shots, ctx)) {
       areas.push(a);
-      // Cracks stay on the floor, so the attack counts as over once they have opened.
-      const busy = a.telegraph + (step.do === 'crack' ? 0 : a.active);
+      // Cracks and mirrors stay on the floor, so the attack counts as over once they are there.
+      const busy = a.telegraph + (step.do === 'crack' || step.do === 'mirrors' ? 0 : a.active);
       this.until = Math.max(this.until, this.time + busy);
     }
   }
@@ -228,11 +241,11 @@ export function isProjectile(step: Step): step is ProjectileStep {
   return PROJECTILES.has(step.do);
 }
 
-type IdleStep = Extract<Step, { do: 'wait' | 'open' | 'setpiece' }>;
+type IdleStep = Extract<Step, { do: 'wait' | 'open' | 'swap' | 'setpiece' }>;
 
 /** Steps that throw nothing. */
 function isIdle(step: Step): step is IdleStep {
-  return step.do === 'wait' || step.do === 'open' || step.do === 'setpiece';
+  return step.do === 'wait' || step.do === 'open' || step.do === 'swap' || step.do === 'setpiece';
 }
 
 type ActingStep = Extract<Step, { do: 'move' | 'together' | 'custom' }>;

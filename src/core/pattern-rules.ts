@@ -10,7 +10,7 @@ export interface PatternLimits {
   dash: { cooldown: number; distance: number };
 }
 
-const GROUND = new Set<Step['do']>(['footfall', 'eruption', 'safezone', 'checker', 'crack', 'shockwave']);
+const GROUND = new Set<Step['do']>(['footfall', 'eruption', 'safezone', 'checker', 'crack', 'shockwave', 'mirrors']);
 
 /** Checks a list of steps against the fairness rules that need no simulation. Returns what is wrong. */
 export function patternProblems(steps: readonly Step[], limits: PatternLimits): string[] {

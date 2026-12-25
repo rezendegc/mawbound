@@ -8,6 +8,10 @@ export type SetPieceStep =
   | { do: 'setpiece'; id: 'cage'; how: 'grab' | 'thrown' }
   /** The floor runs like a belt towards a crusher, with crates on it. */
   | { do: 'setpiece'; id: 'chase' }
+  /** A reflection copies the player on the other half of the room; neither may be hit. */
+  | { do: 'setpiece'; id: 'mirror' }
+  /** One orb, parried back and forth. */
+  | { do: 'setpiece'; id: 'rally' }
   | { do: 'setpiece'; id: 'leeches'; count: 2 | 3 | 4; /** Crows if absent. */ look?: 'folk' };
 export type SetPieceId = SetPieceStep['id'];
 

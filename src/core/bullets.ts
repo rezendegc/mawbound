@@ -11,12 +11,22 @@ export interface BulletSpec {
   motion: Motion | null;
 }
 
+/** Corner and size. */
+export interface PaneBox {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
 /**
  * Every live bullet, as one array per property. Bullets 0 to count - 1 are live and in no fixed order.
  * Moving and removing them allocates nothing.
  */
 export class BulletPool {
   count = 0;
+  /** Mirrors on the floor: bullets that bounce turn on them too. */
+  panes: readonly PaneBox[] = [];
   readonly x: Float32Array;
   readonly y: Float32Array;
   readonly vx: Float32Array;
@@ -137,6 +147,7 @@ export class BulletPool {
 
   copyFrom(other: BulletPool): void {
     this.count = other.count;
+    this.panes = other.panes;
     for (let c = 0; c < this.columns.length; c++) this.columns[c]!.set(other.columns[c]!.subarray(0, other.count));
     for (let i = 0; i < other.count; i++) this.motion[i] = other.motion[i]!;
   }
@@ -226,6 +237,17 @@ export class BulletPool {
     }
     if ((y[i]! < top + r && vy[i]! < 0) || (y[i]! > bottom - r && vy[i]! > 0)) {
       vy[i] = -vy[i]!;
+      hit = true;
+    }
+    for (const p of this.panes) {
+      if (hit) break;
+      // How deep it is in the glass, counted from the side it flew in by.
+      const inX = vx[i]! > 0 ? x[i]! + r - p.x : p.x + p.w + r - x[i]!;
+      const inY = vy[i]! > 0 ? y[i]! + r - p.y : p.y + p.h + r - y[i]!;
+      if (x[i]! + r <= p.x || x[i]! - r >= p.x + p.w || y[i]! + r <= p.y || y[i]! - r >= p.y + p.h) continue;
+      // The side reached last is the one it hit.
+      if (inX / (Math.abs(vx[i]!) || 1e-6) < inY / (Math.abs(vy[i]!) || 1e-6)) vx[i] = -vx[i]!;
+      else vy[i] = -vy[i]!;
       hit = true;
     }
     if (hit) this.bounced[i]!++;

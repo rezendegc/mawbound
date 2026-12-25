@@ -40,7 +40,7 @@ The stage equals bosses beaten + 1. Services are never lost: keepers of swallowe
 | 7 | Boss 6 | Everything but the keep. The final gate opens |
 
 ## Told so far
-All text is in `src/data/story.ts`: Vael before and after the prologue, the king afterwards (one version per outcome), and the king after boss 1. The king repeats his story at the keep.
+All text is in `src/data/story.ts`: Vael before and after the prologue, the king afterwards (one version per outcome), and the king after bosses 1-4 (after boss 4 he confesses: beat 3). The king repeats his story at the keep.
 
 ## Tone
 Dry and warm, not grimdark. Dialogue: at most 3 boxes of 90 characters per scene, always skippable.

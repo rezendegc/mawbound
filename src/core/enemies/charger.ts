@@ -1,7 +1,7 @@
 import type { ChargerDef } from '../../data/enemies';
 import { clamp, pushOut, type Point } from '../geometry';
 import { clearLine, nextStep } from '../path';
-import { Enemy, type World } from './enemy';
+import { Enemy, type Warning, type World } from './enemy';
 
 /** It stops walking this close to the player. */
 const CLOSE = 40;
@@ -14,6 +14,8 @@ export class Charger extends Enemy {
   private angle = 0;
   /** px left of this rush. */
   private left = 0;
+  /** Bounces left of this rush. */
+  private turns = 0;
   private rest = 0;
 
   constructor(def: ChargerDef, at: Point, appear: number) {
@@ -47,14 +49,15 @@ export class Charger extends Enemy {
       if (this.time < d.aim - d.lock || !this.warning) {
         const goal = this.reachable(world);
         this.angle = Math.atan2(goal.y - this.y, goal.x - this.x);
-        this.left = Math.min(d.rushMax, Math.hypot(goal.x - this.x, goal.y - this.y) + d.overshoot);
+        this.left = d.bounces ? d.rushMax : Math.min(d.rushMax, Math.hypot(goal.x - this.x, goal.y - this.y) + d.overshoot);
       }
-      this.warning = { angle: this.angle, length: this.reach(world), progress: Math.min(1, this.time / d.aim) };
+      const legs = d.bounces ? this.path(d.rushSpeed * dt, world) : undefined;
+      this.warning = { angle: this.angle, length: legs?.[0]!.length ?? this.reach(world), progress: Math.min(1, this.time / d.aim), legs };
       if (this.time >= d.aim) this.enter('rush');
     } else if (this.state === 'rush') {
       const step = Math.min(this.left, d.rushSpeed * dt);
       this.left -= step;
-      const blocked = this.move(Math.cos(this.angle) * step, Math.sin(this.angle) * step, world);
+      const blocked = this.advance(step, world);
       if (blocked || this.left <= 0) {
         this.rest = blocked ? d.daze : d.skid;
         this.enter('daze');
@@ -67,7 +70,38 @@ export class Charger extends Enemy {
   private enter(state: Charger['state']): void {
     this.state = state;
     this.time = 0;
+    this.turns = this.def.bounces ?? 0;
     if (state !== 'aim') this.warning = null;
+  }
+
+  /** One step of a rush, turning at walls and rocks while bounces are left. Returns true if it was stopped. */
+  private advance(step: number, world: World): boolean {
+    const dx = Math.cos(this.angle) * step;
+    const dy = Math.sin(this.angle) * step;
+    const toX = this.x + dx;
+    const toY = this.y + dy;
+    if (!this.move(dx, dy, world)) return false;
+    if (!this.turns) return true;
+    this.turns--;
+    const stopped = (at: number, to: number) => Math.abs(at - to) > 1e-6;
+    this.angle = Math.atan2(stopped(this.y, toY) ? -dy : dy, stopped(this.x, toX) ? -dx : dx);
+    return false;
+  }
+
+  /** The rush played ahead in the same steps, so the warning is exactly where it will go. */
+  private path(step: number, world: World): NonNullable<Warning['legs']> {
+    const { x, y, angle } = this;
+    const legs = [{ x, y, angle, length: 0 }];
+    for (let left = this.left; left > 0; left -= step) {
+      const { turns } = this;
+      const stopped = this.advance(Math.min(step, left), world);
+      const leg = legs.at(-1)!;
+      leg.length = Math.hypot(this.x - leg.x, this.y - leg.y);
+      if (stopped) break;
+      if (this.turns < turns) legs.push({ x: this.x, y: this.y, angle: this.angle, length: 0 });
+    }
+    Object.assign(this, { x, y, angle, turns: this.def.bounces });
+    return legs;
   }
 
   /** The closest it can stand to the player, who fits nearer to walls and rocks than it does. */

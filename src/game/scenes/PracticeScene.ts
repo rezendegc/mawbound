@@ -50,7 +50,7 @@ export class PracticeScene extends Phaser.Scene {
     this.label(336, 156, 'SET PIECES', PALETTE.c);
     const rows = [...new Set(SETPIECE_PRACTICE.map((p) => p.row))];
     rows.forEach((row, i) => {
-      const y = 170 + i * 12;
+      const y = 167 + i * 9;
       this.label(336, y, row, PALETTE.W);
       SETPIECE_PRACTICE.filter((p) => p.row === row)
         .forEach((p, k) => this.item(380 + k * 28, y, p.label, 'setpiece', { id: p.id }));
@@ -64,7 +64,7 @@ export class PracticeScene extends Phaser.Scene {
     this.label(184, 230, 'VAEL', PALETTE.W);
     [0, 1].forEach((phase) => this.item(248 + phase * 20, 230, `P${phase + 1}`, 'prologue', { phase, practice: true }));
     this.item(288, 230, 'STORY', 'prologue', { practice: true });
-    RUN_MAPS.forEach(({ id }, i) => this.item(184 + i * 44, 242, `MAP ${id}`, 'run', { map: id }));
+    RUN_MAPS.forEach(({ id }, i) => this.item(184 + i * 34, 242, `MAP ${id}`, 'run', { map: id }));
     this.item(336, 230, 'TEST ROOM', 'arena');
     this.item(336, 242, '1500 BULLETS', 'pattern', { id: STRESS.id });
 

@@ -1,5 +1,5 @@
 import type { AreaStep, Side } from '../data/pattern-types';
-import { makeArea, makeShape, type Area } from './areas';
+import { makeArea, makeShape, type Area, type Shape } from './areas';
 import { clamp, DEG, type Bounds, type Point } from './geometry';
 import type { Rng } from './rng';
 
@@ -17,6 +17,8 @@ const WALK_SHARE = 0.55;
 const FLASH = 0.18;
 /** Closest that eruption centers may be to each other, in radii. */
 const ERUPTION_SPACING = 2.4;
+/** Thickness of a mirror, and px it keeps from the attacker, the player and other mirrors. */
+const PANE = { width: 6, gap: 56 };
 
 /** Creates the areas for shot number `shot` of a ground or big attack. */
 export function areasOf(step: AreaStep, shot: number, ctx: AttackContext): Area[] {
@@ -78,6 +80,11 @@ function build(step: AreaStep, shot: number, ctx: AttackContext): Area[] {
     case 'gust':
       return [makeArea(step.do, makeShape('circle', source.x, source.y, { r: step.reach ?? b.width + b.height }),
         telegraph, step.time, { push: step.way === 'out' ? step.speed : -step.speed, damage: 0 })];
+    case 'freeze':
+      return [makeArea(step.do, makeShape('circle', source.x, source.y, { r: step.reach ?? b.width + b.height }),
+        telegraph, step.time, { gaze: true })];
+    case 'mirrors':
+      return plant(step.count, step.length, ctx).map((s) => makeArea(step.do, s, telegraph, step.time, { pane: true, damage: 0 }));
     case 'shrink': {
       const to = {
         x: b.x + (b.width - step.width) / 2, y: b.y + (b.height - step.height) / 2,
@@ -114,6 +121,21 @@ function scatter(count: number, radius: number, ctx: AttackContext): Point[] {
     if (points.every((q) => Math.hypot(p.x - q.x, p.y - q.y) >= radius * ERUPTION_SPACING)) points.push(p);
   }
   return points;
+}
+
+/** Panes standing and lying in turn, spread over the room. */
+function plant(count: number, length: number, { bounds: b, source, target, rng }: AttackContext): Shape[] {
+  const taken: Point[] = [source, target];
+  const panes: Shape[] = [];
+  for (let tries = 0; panes.length < count && tries < count * 30; tries++) {
+    const w = panes.length % 2 ? length : PANE.width;
+    const h = panes.length % 2 ? PANE.width : length;
+    const at = { x: b.x + length + rng.next() * (b.width - length * 2), y: b.y + length + rng.next() * (b.height - length * 2) };
+    if (taken.some((p) => Math.hypot(p.x - at.x, p.y - at.y) < PANE.gap)) continue;
+    taken.push(at);
+    panes.push(makeShape('box', at.x - w / 2, at.y - h / 2, { w, h }));
+  }
+  return panes;
 }
 
 /** Tide and surge: a wall across the room, cut into pieces by its gaps. */

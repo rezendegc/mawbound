@@ -18,6 +18,8 @@ import { Shield } from './shield';
 import { Shooter } from './shooter';
 import { Snatcher } from './snatcher';
 import { Stomper } from './stomper';
+import { Thornback } from './thornback';
+import { Watcher } from './watcher';
 
 export interface EncounterOptions {
   seed: number;
@@ -32,7 +34,6 @@ export interface EncounterOptions {
 export class Encounter implements FieldActor {
   /** Living enemies of the current wave. */
   readonly enemies: Enemy[] = [];
-  readonly runners: PatternRunner[] = [];
   /** Waves started. */
   wave = 0;
   done = false;
@@ -57,6 +58,16 @@ export class Encounter implements FieldActor {
   /** Where the set piece comes from: a snatcher, or the back of the room. */
   get asking(): Point | null {
     return this.asker;
+  }
+
+  /** A watcher's eye is open. */
+  private get watched(): boolean {
+    return this.enemies.some((e) => e instanceof Watcher && e.gazing);
+  }
+
+  /** Everyone's patterns, for drawing what they announce. */
+  get runners(): PatternRunner[] {
+    return this.enemies.flatMap((e) => (e instanceof Shooter ? [e.runner] : e instanceof Thornback && e.answer ? [e.answer] : []));
   }
 
   resume(): void {
@@ -85,11 +96,15 @@ export class Encounter implements FieldActor {
       player, bullets, areas, rng: this.rng, allies: this.enemies,
       bounds: this.options.bounds, blocks: this.options.blocks,
     };
-    for (const e of this.enemies) e.step(dt, world);
+    // Under an open eye nobody else moves either, so standing still is always the right answer.
+    const { watched } = this;
+    for (const e of this.enemies) if (!watched || e instanceof Watcher) e.step(dt, world);
   }
 
   threat(x: number, y: number): number {
     let gap = Infinity;
+    // Stopped beside a player who may not step back, a body must not hurt.
+    if (this.watched) return gap;
     for (const e of this.enemies) gap = Math.min(gap, e.threat(x, y));
     return gap;
   }
@@ -111,10 +126,7 @@ export class Encounter implements FieldActor {
 
   private prune(): void {
     for (let i = this.enemies.length - 1; i >= 0; i--) {
-      const e = this.enemies[i]!;
-      if (!e.dead) continue;
-      this.enemies.splice(i, 1);
-      if (e instanceof Shooter) this.runners.splice(this.runners.indexOf(e.runner), 1);
+      if (this.enemies[i]!.dead) this.enemies.splice(i, 1);
     }
   }
 
@@ -122,9 +134,7 @@ export class Encounter implements FieldActor {
     const far = this.options.spawns.filter((s) => Math.hypot(s.x - player.x, s.y - player.y) >= WAVES.spawnDistance);
     for (const id of wave) {
       const at = far.splice(this.rng.int(0, far.length - 1), 1)[0]!;
-      const enemy = this.create(ENEMIES[id], at);
-      this.enemies.push(enemy);
-      if (enemy instanceof Shooter) this.runners.push(enemy.runner);
+      this.enemies.push(this.create(ENEMIES[id], at));
     }
   }
 
@@ -149,6 +159,10 @@ export class Encounter implements FieldActor {
         return new Stomper(def, at, WAVES.appear);
       case 'snatcher':
         return new Snatcher(def, at, WAVES.appear);
+      case 'thornback':
+        return new Thornback(def, at, WAVES.appear);
+      case 'watcher':
+        return new Watcher(def, at, WAVES.appear);
       case 'shield':
         return new Shield(def, at, WAVES.appear);
     }

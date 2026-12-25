@@ -5,8 +5,8 @@ import type { SetPieceStep } from './setpiece-types';
 export type ProjectileName =
   | 'fan' | 'ring' | 'spiral' | 'counterspiral' | 'star' | 'flower' | 'rain'
   | 'snake' | 'stopgo' | 'split' | 'homing' | 'boomerang' | 'bounce';
-export type GroundName = 'footfall' | 'eruption' | 'safezone' | 'checker' | 'crack' | 'shockwave';
-export type BigName = 'wave' | 'tide' | 'surge' | 'boulder' | 'sweep' | 'shrink' | 'gust';
+export type GroundName = 'footfall' | 'eruption' | 'safezone' | 'checker' | 'crack' | 'shockwave' | 'mirrors';
+export type BigName = 'wave' | 'tide' | 'surge' | 'boulder' | 'sweep' | 'shrink' | 'gust' | 'freeze';
 export type AttackName = ProjectileName | GroundName | BigName;
 
 export type Side = 'top' | 'bottom' | 'left' | 'right';
@@ -77,7 +77,9 @@ export type GroundStep =
   | ({ do: 'checker'; tile: number } & Warned)
   /** Lines pass near the player and stay for `time`. */
   | ({ do: 'crack'; width: number; time: number } & Warned)
-  | ({ do: 'shockwave'; speed: number; width: number; reach: number } & Warned);
+  | ({ do: 'shockwave'; speed: number; width: number; reach: number } & Warned)
+  /** Plants `count` panes of glass that stay for `time`. They never hurt: `bounce` shots turn on them. */
+  | ({ do: 'mirrors'; count: number; length: number; time: number } & Warned);
 
 export type BigStep =
   | ({ do: 'wave'; width: number; speed: number } & Warned)
@@ -89,7 +91,9 @@ export type BigStep =
   | ({ do: 'sweep'; turn: number; time: number; width: number } & Warned)
   | ({ do: 'shrink'; width: number; height: number; time: number; hold: number } & Warned)
   /** Wind for `time`: pushes the player and bullets away from the thrower, or towards it. It never hurts by itself. */
-  | ({ do: 'gust'; way: 'in' | 'out'; speed: number; time: number; reach?: number } & Warned);
+  | ({ do: 'gust'; way: 'in' | 'out'; speed: number; time: number; reach?: number } & Warned)
+  /** An eye opens for `time`: moving hurts. Without `reach` it sees the whole room. */
+  | ({ do: 'freeze'; time: number; reach?: number } & Warned);
 
 export type AreaStep = GroundStep | BigStep;
 export type TelegraphShape = 'cone' | 'circle' | 'edge';
@@ -105,7 +109,13 @@ export type Step =
   /** The attacker walks for `time`. Going home, it stops on arrival. */
   | { do: 'move'; to: 'player' | 'home'; speed: number; time: number }
   /** Plays several lists at once and ends with the longest. At most one projectile, one ground and one big attack. */
-  | { do: 'together'; tracks: readonly (readonly Step[])[] }
+  | {
+    do: 'together'; tracks: readonly (readonly Step[])[];
+    /** Which body plays each track, for a boss with two: 0 if absent. */
+    by?: readonly number[];
+  }
+  /** A boss with two bodies: the green one fades for `time`, then the other turns green. */
+  | { do: 'swap'; time: number }
   /** Runs a step registered in `src/core/bosses/custom.ts`. It must warn for `telegraph` seconds first. */
   | { do: 'custom'; id: string; telegraph: number }
   | SetPieceStep;

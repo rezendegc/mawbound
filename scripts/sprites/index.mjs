@@ -10,6 +10,8 @@ import { CRAB, LAMPFISH, LANTERN, NETTER, SHELL } from './mine.mjs';
 import { BELLOWS } from './bellows.mjs';
 import { IMP, SLAG, SMELTER, TURRET } from './foundry.mjs';
 import { LANTERNMAW } from './lanternmaw.mjs';
+import { BLOOM, BRIAR } from './gardeners.mjs';
+import { GLASSBOAR, PRISM, THORNBACK, WATCHER } from './orchard.mjs';
 
 /** The champion in the Dawn Set, and the First Dawn cape: gold over white. */
 const DAWN_COLORS = { b: 't', B: 'T', l: 'W', y: 'r', T: 'r' };
@@ -37,6 +39,12 @@ export const SHEETS = [
   { name: 'imp', width: 16, height: 16, frames: IMP },
   { name: 'smelter', width: 16, height: 16, frames: SMELTER },
   { name: 'bellows', width: 48, height: 48, frames: BELLOWS },
+  { name: 'prism', width: 16, height: 16, frames: PRISM },
+  { name: 'thornback', width: 16, height: 16, frames: THORNBACK },
+  { name: 'glassboar', width: 16, height: 16, frames: GLASSBOAR },
+  { name: 'watcher', width: 16, height: 16, frames: WATCHER },
+  { name: 'briar', width: 48, height: 48, frames: BRIAR },
+  { name: 'bloom', width: 48, height: 48, frames: BLOOM },
   { name: 'vael', width: 48, height: 48, frames: VAEL },
   { name: 'heart', width: 9, height: 8, frames: HEART },
   { name: 'bullets', width: 24, height: 24, frames: BULLETS },

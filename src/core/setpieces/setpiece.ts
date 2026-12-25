@@ -4,11 +4,11 @@ import { clamp, type Bounds, type Point } from '../geometry';
 import type { Vitals } from '../vitals';
 
 export type SetPieceResult = 'failed' | 'passed' | 'perfect';
-export type SetPieceKey = 'left' | 'right' | 'up' | 'down' | 'dash';
+export type SetPieceKey = 'left' | 'right' | 'up' | 'down' | 'dash' | 'parry';
 
 export interface SetPieceWorld {
   player: Point & { readonly dead: boolean; hurt(amount: number): boolean; noBlocks?: boolean };
-  boss: Point & { readonly vitals: Vitals };
+  boss: Point & { readonly vitals: Vitals; /** All of them, if it has more than one. */ readonly bodies?: readonly Point[] };
   focus: Focus;
   bounds: Bounds;
 }
@@ -34,6 +34,11 @@ export abstract class SetPiece<E = unknown> {
   abstract get locked(): boolean;
   /** What the camera should center on, or null to leave it alone. */
   abstract get lookAt(): Point | null;
+  /** Hits on the boss do nothing while it runs. */
+  get bossSafe(): boolean {
+    return false;
+  }
+
   protected abstract play(dt: number): void;
 
   press(_key: SetPieceKey): void {}

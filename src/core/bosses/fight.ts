@@ -26,7 +26,7 @@ export interface FightOptions {
 }
 
 /** Steps in which nothing is thrown. */
-const CALM = new Set<Step['do']>(['wait', 'open', 'move', 'setpiece']);
+const CALM = new Set<Step['do']>(['wait', 'open', 'move', 'swap', 'setpiece']);
 
 /** One boss fight: intro, phases by health, the change between them, and defeat. Its attacks play on the field. */
 export class BossFight implements Point {
@@ -46,6 +46,13 @@ export class BossFight implements Point {
   /** Those of the current phase. */
   lanterns: Lanterns | null = null;
   readonly introTime: number;
+  /** The boss, and its twin if it has one. */
+  readonly bodies: readonly Point[];
+  /** The body that heals when hit. Null while it passes on, and for bosses with one body. */
+  green: 0 | 1 | null = null;
+  /** The one that was green last, or is. */
+  private lastGreen: 0 | 1 | null = null;
+  private healed = 0;
   private readonly theft: Theft;
   private readonly field: Field;
   private readonly seed: number;
@@ -59,6 +66,7 @@ export class BossFight implements Point {
     this.phase = clamp(options.phase ?? 0, 0, def.phases.length - 1);
     this.x = def.home.x;
     this.y = def.home.y;
+    this.bodies = def.twin ? [this, { ...def.twin.home }] : [this];
     this.radius = def.radius;
     this.vitals = new Vitals(bossHealth(def));
     this.vitals.health *= def.phases[this.phase]!.from;
@@ -86,13 +94,46 @@ export class BossFight implements Point {
     return Math.max(0, (this.vitals.health / this.vitals.max - end) / (1 - end));
   }
 
-  get attacking(): boolean {
-    return this.state === 'fight' && !!this.field.runner?.parts.some(({ step }) => step && !CALM.has(step.do));
+  /** This body is attacking: 0 is the boss, 1 its twin. */
+  acting(body: number): boolean {
+    return this.state === 'fight' && !!this.field.runner?.parts
+      .some(({ step, source }) => source === this.bodies[body] && step && !CALM.has(step.do));
   }
 
   /** Damage stops at the health where the next phase starts, so no phase is skipped. */
   take(damage: number): void {
     if (this.hittable) this.vitals.take(Math.min(damage, Math.max(0, this.vitals.health - this.floor)));
+  }
+
+  /** A hit on one of two bodies. Returns the health it gave back, or null for an ordinary hit. */
+  strike(body: number, damage: number): number | null {
+    if (body !== this.green || !this.hittable) {
+      this.take(damage);
+      return null;
+    }
+    const { max, health } = this.vitals;
+    // Never back into an earlier phase.
+    const room = Math.min(max * BOSS.greenCap - this.healed, this.def.phases[this.phase]!.from * max - health);
+    const amount = this.vitals.heal(Math.max(0, Math.min(damage, room)));
+    this.healed += amount;
+    return amount;
+  }
+
+  /** Follows the pattern's `swap` steps: nobody is green during one, and the other body is after it. */
+  private passGreen(): void {
+    const swapping = this.field.runner?.step?.do === 'swap';
+    if (this.lastGreen === null || swapping === (this.green === null)) return;
+    if (swapping) {
+      this.green = null;
+      return;
+    }
+    this.green = this.lastGreen = this.lastGreen ? 0 : 1;
+    this.healed = 0;
+  }
+
+  /** The body about to turn green, while a `swap` runs. */
+  get greening(): 0 | 1 | null {
+    return this.state === 'fight' && this.lastGreen !== null && this.green === null ? (this.lastGreen ? 0 : 1) : null;
   }
 
   /** Call once per frame, after the field. */
@@ -115,6 +156,7 @@ export class BossFight implements Point {
     // A set piece has its own rules for the boss.
     if (this.field.runner?.waiting) return;
     this.vitals.tick(dt);
+    this.passGreen();
     const { steals } = this.def.phases[this.phase]!;
     if (steals) this.theft.update(dt, steals);
     if (this.vitals.health > this.floor + 1e-9) return;
@@ -123,6 +165,7 @@ export class BossFight implements Point {
     if (this.lanterns) this.field.actor = this.lanterns = null;
     this.vitals.stunLeft = 0;
     this.theft.drop();
+    this.green = this.lastGreen = null;
     if (this.phase === this.def.phases.length - 1) {
       this.enter('defeat');
       return;
@@ -143,7 +186,10 @@ export class BossFight implements Point {
   }
 
   private begin(): void {
-    const { first = [], loop, lanterns } = this.def.phases[this.phase]!;
+    const { first = [], loop, lanterns, green = null } = this.def.phases[this.phase]!;
+    this.green = this.lastGreen = green;
+    this.healed = 0;
+    const homes = [this.def.home, this.def.twin?.home ?? this.def.home];
     if (lanterns) {
       this.lanterns = new Lanterns(lanterns, this, this.def.room, subSeed(this.seed, 20 + this.phase), (seconds) => {
         this.vitals.stun(seconds);
@@ -155,6 +201,7 @@ export class BossFight implements Point {
     this.field.runner = new PatternRunner([...first, ...loop], this, {
       seed: subSeed(this.seed, this.phase), bounds: this.def.room, walkSpeed: PLAYER.moveSpeed,
       home: this.def.home, loop: true, loopFrom: first.length,
+      bodies: this.bodies.map((at, i) => ({ at, home: homes[i]! })),
     });
     this.enter('fight');
   }

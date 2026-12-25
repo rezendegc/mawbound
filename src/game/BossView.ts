@@ -1,14 +1,15 @@
 import type * as Phaser from 'phaser';
 import type { BossFight } from '../core/bosses/fight';
 import { LanternsView } from './LanternsView';
-import { clamp } from '../core/geometry';
+import { clamp, type Point } from '../core/geometry';
 import type { Vitals } from '../core/vitals';
 import { ABILITIES, type AbilityId } from '../data/abilities';
 import { BOSS } from '../data/bosses';
 import { IMPACT } from '../data/impact';
 import { PALETTE } from '../data/palette';
 import { BossBar } from '../ui/BossBar';
-import type { BossTarget, Combat } from './Combat';
+import { TwinView } from './TwinView';
+import type { BossTarget, Combat, Target } from './Combat';
 import { text } from './setpieces/view';
 
 const FRAME = { idle: 0, attack: 1, rest: 2, stagger: 3 };
@@ -27,6 +28,7 @@ export class BossView implements BossTarget {
   private readonly dim: Phaser.GameObjects.Rectangle;
   /** The lamps of the current phase. */
   readonly lanterns: LanternsView;
+  private readonly twin: TwinView | null;
   private readonly bar: BossBar;
   private readonly heart: Phaser.GameObjects.Image;
   private readonly card: Phaser.GameObjects.BitmapText[] = [];
@@ -44,6 +46,7 @@ export class BossView implements BossTarget {
     this.sprite = scene.add.sprite(def.home.x, def.home.y, def.sprite, FRAME.idle).setOrigin(0.5, 0.6);
     this.floor = scene.add.graphics().setDepth(2);
     this.lanterns = new LanternsView(scene);
+    this.twin = def.twin ? new TwinView(scene, fight, def.twin.sprite) : null;
     const { x: left, y: top, width, height } = def.room;
     this.dim = scene.add.rectangle(left, top, width, height, PALETTE.k, 0.6).setOrigin(0).setDepth(2.2).setVisible(false);
     this.heart = scene.add.image(0, 0, 'heart', 0).setDepth(9).setVisible(false);
@@ -62,9 +65,16 @@ export class BossView implements BossTarget {
   get radius(): number { return this.fight.radius; }
   get vitals(): Vitals { return this.fight.vitals; }
 
+  get bodies(): readonly Point[] { return this.fight.bodies; }
+
+  /** Everything of it that can be hit now. */
+  get targets(): Target[] {
+    return [this, ...(this.twin ? [this.twin] : []), ...this.lanterns.targets];
+  }
+
   /** Bosses are too heavy to be pushed. */
-  take(damage: number): void {
-    this.fight.take(damage);
+  take(damage: number): number | void {
+    return this.fight.strike(0, damage) ?? undefined;
   }
 
   /** The fight moves with the field, and drawing happens in `draw`. */
@@ -95,7 +105,7 @@ export class BossView implements BossTarget {
     this.end.setVisible(fight.state === 'defeat' || fight.state === 'done');
 
     const shiver = fight.state === 'change' || fight.state === 'defeat' ? Math.round(Math.sin(this.time * 50)) : 0;
-    sprite.setPosition(Math.round(fight.x) + shiver, Math.round(y)).setDepth(10 + fight.y / 1000).setFrame(this.pose());
+    sprite.setPosition(Math.round(fight.x) + shiver, Math.round(y)).setDepth(10 + fight.y / 1000).setFrame(this.pose(0));
     this.floor.clear().fillStyle(PALETTE.k, 0.45).fillEllipse(Math.round(fight.x), Math.round(fight.y) + 18, 34, 10);
     const dark = !!fight.def.phases[fight.phase]!.dark && fight.state === 'fight';
     this.dim.setVisible(dark);
@@ -107,6 +117,7 @@ export class BossView implements BossTarget {
       sprite.setVisible(false);
       this.floor.clear();
     }
+    this.twin?.draw(sprite, this.pose(1), fight.y - y, shiver, this.time);
 
     this.heart.setVisible(!!fight.heart);
     if (fight.heart) this.heart.setPosition(fight.heart.x, fight.heart.y + Math.round(Math.sin(this.time * 5) * 2));
@@ -126,11 +137,11 @@ export class BossView implements BossTarget {
     sfx.whoosh(false);
   }
 
-  private pose(): number {
+  private pose(body: number): number {
     const { fight } = this;
     if (fight.state === 'change' || fight.state === 'defeat' || fight.vitals.stunned) return FRAME.stagger;
     if (fight.open) return FRAME.rest;
-    return fight.attacking ? FRAME.attack : FRAME.idle;
+    return fight.acting(body) ? FRAME.attack : FRAME.idle;
   }
 
   /** Comes apart in a row of small blasts. */

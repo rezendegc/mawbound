@@ -34,6 +34,8 @@ export type ChargerDef = Base & {
   daze: number;
   /** Catching its breath after a rush that hit nothing: a shorter opening. */
   skid: number;
+  /** Walls and rocks turn it this many times before one stops it. It then always runs `rushMax`. */
+  bounces?: number;
 };
 export type ShooterDef = Base & {
   role: 'shooter';
@@ -136,7 +138,30 @@ export type CasterDef = Base & {
   /** After being interrupted. */
   daze: number;
 };
-export type EnemyDef = BomberDef | BlowerDef | CasterDef | ChargerDef | ShooterDef | HealerDef | DiggerDef | StomperDef | SnatcherDef | ShieldDef;
+/** With its spines up, a hit does no damage and is answered with a `ring`. */
+export type ThornbackDef = Base & {
+  role: 'thornback';
+  speed: number;
+  /** It stops walking this close, except with its spines up. */
+  keep: number;
+  /** Seconds it can be hit, then the warning, then the spines. */
+  calm: number;
+  bristle: number;
+  guard: number;
+  /** px the spines reach beyond its body; touching them hurts. */
+  spines: number;
+  answer: readonly Step[];
+};
+/** Uses `freeze`: while its eye is open, moving near it hurts. */
+export type WatcherDef = Base & {
+  role: 'watcher';
+  speed: number;
+  keep: number;
+  first: number;
+  every: number;
+  gaze: { telegraph: number; time: number; reach: number };
+};
+export type EnemyDef = ThornbackDef | WatcherDef | BomberDef | BlowerDef | CasterDef | ChargerDef | ShooterDef | HealerDef | DiggerDef | StomperDef | SnatcherDef | ShieldDef;
 /** Used by the `leeches` set piece. `id` names an existing sprite. */
 /** Crows, or townsfolk for Vael. */
 export type LeechLook = 'crow' | 'folk';
@@ -230,5 +255,36 @@ export const SMELTER: CasterDef = {
   rest: 2, cast: 2, hits: 3, count: 7, spot: 26, daze: 1.5,
 };
 
-export const ENEMIES = { slag: SLAG, turret: TURRET, imp: IMP, smelter: SMELTER, boar: BOAR, sprout: SPROUT, crow: CROW, mole: MOLE, crab: CRAB, lampfish: LAMPFISH, netter: NETTER, shell: SHELL } satisfies Record<string, EnemyDef>;
+export const PRISM: ShooterDef = {
+  id: 'prism', name: 'PRISM', role: 'shooter', radius: 8, health: 100, cost: 2, limit: 2, push: 0,
+  delay: 1.5,
+  steps: [
+    { do: 'telegraph', shape: 'cone', time: 0.6, spread: 30 },
+    { do: 'split', count: 1, spread: 0, after: 1, into: 10, intoSpeed: 80, speed: 80, radius: 10, repeat: 2, every: 1.3, color: 'orange' },
+    { do: 'wait', time: 1.4 },
+    { do: 'open', time: 1.8 },
+  ],
+};
+
+export const THORNBACK: ThornbackDef = {
+  id: 'thornback', name: 'THORNBACK', role: 'thornback', radius: 9, health: 150, cost: 3, limit: 1, push: 0.3,
+  speed: 40, keep: 26, calm: 2.6, bristle: 0.6, guard: 2.2, spines: 4,
+  answer: [
+    { do: 'telegraph', shape: 'circle', time: 0.6 },
+    { do: 'ring', count: 16, gap: 60, speed: 85 },
+    { do: 'open', time: 1 },
+  ],
+};
+
+export const GLASSBOAR: ChargerDef = {
+  id: 'glassboar', name: 'GLASS BOAR', role: 'charger', radius: 8, health: 150, cost: 3, limit: 2, push: 0.4,
+  walkSpeed: 50, rest: 1.2, aim: 0.95, lock: 0.35, rushSpeed: 220, overshoot: 0, rushMax: 520, daze: 1.8, skid: 1.2, bounces: 2,
+};
+
+export const WATCHER: WatcherDef = {
+  id: 'watcher', name: 'WATCHER', role: 'watcher', radius: 8, health: 100, cost: 3, limit: 1, push: 0.6,
+  speed: 36, keep: 80, first: 2, every: 6, gaze: { telegraph: 1, time: 1.1, reach: 140 },
+};
+
+export const ENEMIES = { prism: PRISM, thornback: THORNBACK, glassboar: GLASSBOAR, watcher: WATCHER, slag: SLAG, turret: TURRET, imp: IMP, smelter: SMELTER, boar: BOAR, sprout: SPROUT, crow: CROW, mole: MOLE, crab: CRAB, lampfish: LAMPFISH, netter: NETTER, shell: SHELL } satisfies Record<string, EnemyDef>;
 export type EnemyId = keyof typeof ENEMIES;

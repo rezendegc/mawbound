@@ -1,7 +1,7 @@
 import { areaLive, makeShape, shapeAt, shapeDistance, type Area } from '../../src/core/areas';
 import { BulletPool } from '../../src/core/bullets';
 import type { Field } from '../../src/core/field';
-import type { Bounds } from '../../src/core/geometry';
+import type { Bounds, Point } from '../../src/core/geometry';
 import type { MoveInput, Player } from '../../src/core/player';
 import { FIELD } from '../../src/data/combat';
 import { PLAYER } from '../../src/data/player';
@@ -33,6 +33,8 @@ export class DodgeBot {
   private readonly shape = makeShape('circle', 0, 0);
 
   private readonly hug: number;
+  /** Who it hugs, or keeps away from: the pattern's thrower if absent. */
+  foe: Point | null = null;
 
   /** With `hug`, it tries to stay within that many px of the attacker, as a player with a dagger must. */
   constructor(bounds: Bounds, hug = 0) {
@@ -45,6 +47,8 @@ export class DodgeBot {
     this.danger.fill(0);
     this.seeBullets(field.bullets, p);
     this.seeAreas(field, p);
+    // Under an open eye, standing still is the only answer.
+    if (field.areas.some((a) => a.gaze && (areaLive(a) || areaLive(a, a.age + PLAN_STEP)))) return { moveX: 0, moveY: 0, aim: 0 };
     const [dx, dy] = this.plan(p, field);
     return { moveX: dx, moveY: dy, aim: 0 };
   }
@@ -90,7 +94,7 @@ export class DodgeBot {
 
   private seeAreas(field: Field, p: Player): void {
     for (const a of field.areas) {
-      if (a.striped || a.push) continue;
+      if (a.striped || a.push || a.pane || a.gaze) continue;
       if (!a.vx && !a.vy && !a.spin && !a.grow && !a.close) {
         this.seeStillArea(a, p);
         continue;
@@ -202,14 +206,14 @@ export class DodgeBot {
 
   /** Hugging: every moment away from the attacker counts, so the bot does not put off walking there. */
   private awayCost(field: Field, x: number, y: number): number {
-    const { source } = field.runner ?? {};
+    const source = this.foe ?? field.runner?.source;
     return source ? Math.max(0, Math.hypot(x - source.x, y - source.y) - this.hug) * 0.002 : 0;
   }
 
   /** Where the bot likes to end up: away from walls and from the attacker. */
   private endCost(field: Field, x: number, y: number): number {
     const b = this.bounds;
-    const attacker = field.runner?.source ?? { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+    const attacker = this.foe ?? field.runner?.source ?? { x: b.x + b.width / 2, y: b.y + b.height / 2 };
     // A turning laser is outrun near its middle, so there the bot comes closer.
     const laser = field.areas.some((a) => a.spin);
     const far = Math.hypot(x - attacker.x, y - attacker.y);

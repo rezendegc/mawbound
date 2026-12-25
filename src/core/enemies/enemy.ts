@@ -23,6 +23,8 @@ export interface Warning {
   length: number;
   /** 0 to 1. */
   progress: number;
+  /** The whole path, if it bounces off walls. */
+  legs?: readonly (Point & { angle: number; length: number })[];
 }
 
 /** One enemy. Each role is a subclass; the numbers come from its definition. */

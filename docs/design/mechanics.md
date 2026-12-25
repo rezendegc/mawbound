@@ -28,6 +28,7 @@ Red outline fills up, then it hits.
 | `safezone` | Everything explodes *except* one marked area | Get in, in time |
 | `checker` | Alternating tiles, then the opposite tiles | Step across on the switch |
 | `crack` | Lines split the floor and stay for 5 s | Do not cut off your own exit |
+| `mirrors` | Plants panes of glass for some seconds; `bounce` shots turn on them. They never hurt | Read the panes before the shots |
 | `shockwave` | Ring expanding along the floor | Dash through it |
 
 ## 3. Big attacks
@@ -77,16 +78,16 @@ A thrown cage (dodgeable) or a scripted grab locks you in place. Alternate **A a
 4-7 tiles light up in order, then the floor erupts everywhere except that path, in the same order.
 
 ### `rally`: tennis (needs Parry, map 4 onward)
-The boss fires one orb. Parry it back; it returns faster, 3-6 times. The loser is stunned.
+The player is carried to the bottom of the room and stands still; the boss fires one orb. Press parry as the ring around the player closes (0.22 s, then 0.6 s of rest, so mashing fails). It returns faster, 5 times: the flights take 1.5 s down to 1 s. With two bodies they return it in turn. Winning stuns the boss for 3 s; missing costs 1 heart. It needs no Focus and ignores Parry's normal cooldown.
 
 ### `chase`
 The floor runs like a belt towards a crusher for 15 s, with rows of crates on it. Walk through the gaps; a crate carries you back, the crusher costs 1 heart. Untouched is perfect and stuns the boss for 3 s.
 
 ### `mirror`
-A reflection copies your movement on the other half of the arena. Neither of you may be hit.
+Glass splits the arena; a reflection copies your movement on the other half. Neither of you may be hit. 8 volleys of tiles (4 by 4 per half): most tiles burst on one half only, and the one place clean on both is always one tile away. Untouched is perfect and stuns the boss for 3 s; 3 hits fail it.
 
 ### `freeze`: red light
-An eye opens and moving hurts for 1-1.5 s. Bullets already in flight are aimed to miss you **only** if you stopped in a good place.
+Built as a step like the big attacks, so a pattern or an enemy can use it. An eye opens and moving hurts for 1-1.5 s; the first 0.12 s are forgiven, and being pushed does not count. Bullets already in flight are aimed to miss you **only** if you stopped in a good place.
 
 ## 5. Regular enemies by the answer they demand
 Each arena mixes 2-3 roles, so the player must choose what to deal with first.
@@ -99,11 +100,11 @@ Each arena mixes 2-3 roles, so the player must choose what to deal with first.
 | Shield | Blocks the front | Get behind it |
 | Healer | Green beam to another enemy | Kill first |
 | Snatcher | Throws a `cage` | Dodge it, or mash |
-| Thornback | Raises spines that answer hits with a `ring` | Stop attacking, wait |
+| Thornback | Walks at you; raises spines that hurt on touch, stop hits and answer them with a `ring` | Stop attacking, step back, wait |
 | Bomber | Runs at you and explodes, hurting enemies too | Lead it into them |
 | Caster | Charges a large attack for 2 s | Interrupt it with any 3 hits |
 | Blower | Keeps its distance and throws a `gust` | Walk into the wind, or wait it out |
-| Watcher | Uses `freeze` | Stop moving |
+| Watcher | Uses `freeze` within 140 px. The other enemies stand still for it too, and it never starts while one is about to charge | Stop moving, or leave its circle |
 
 ## 6. Rules for combining
 1. Never two set pieces at once. At most one pattern, one ground attack and one big attack together.

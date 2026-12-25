@@ -20,6 +20,8 @@ export interface BossPhase {
   loop: readonly Step[];
   /** Drops a heart when the phase starts. */
   heart?: boolean;
+  /** With a twin: the body that starts out green. Hitting it heals; a `swap` step passes it on. */
+  green?: 0 | 1;
   /** Locks one of the player's abilities at a time, each for this many seconds. */
   steals?: number;
   /** The boss puts out its light and the room goes dim. Bullets stay bright. */
@@ -41,6 +43,8 @@ export interface BossDef {
   home: Point;
   playerStart: Point;
   phases: readonly BossPhase[];
+  /** A second body on the same health. Tracks of `together` choose who throws with `by`. */
+  twin?: { sprite: string; home: Point };
   /** Health share at which the fight is over; 0 if absent. */
   end?: number;
 }

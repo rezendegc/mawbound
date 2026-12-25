@@ -2,6 +2,8 @@ import { Chase } from '../../core/setpieces/chase';
 import { Cage } from '../../core/setpieces/cage';
 import { Lanes } from '../../core/setpieces/lanes';
 import { Leeches } from '../../core/setpieces/leeches';
+import { Mirror } from '../../core/setpieces/mirror';
+import { Rally } from '../../core/setpieces/rally';
 import type { SetPieceWorld } from '../../core/setpieces/setpiece';
 import { CHARTS } from '../../data/charts';
 import { LOOPS } from '../../data/loops';
@@ -11,6 +13,8 @@ import { CageView } from './CageView';
 import { ChaseView } from './ChaseView';
 import { LanesView } from './LanesView';
 import { LeechesView } from './LeechesView';
+import { MirrorView } from './MirrorView';
+import { RallyView } from './RallyView';
 import type { ActiveSetPiece, Stage } from './view';
 
 /** Builds a set piece from its boss step. A new one adds a case here, its logic in core and its view next to this file. */
@@ -39,6 +43,20 @@ export function createSetPiece(step: SetPieceStep, world: SetPieceWorld, stage: 
       return {
         piece, view: new ChaseView(piece, stage, world.bounds), keys: ['W', 'A', 'S', 'D'],
         hint: 'STAY AHEAD OF THE CRUSHER - GO THROUGH THE GAPS',
+      };
+    }
+    case 'mirror': {
+      const piece = new Mirror(world, seed);
+      return {
+        piece, view: new MirrorView(piece, stage, world.bounds), keys: ['W', 'A', 'S', 'D'],
+        hint: 'YOUR REFLECTION MOVES WITH YOU - KEEP BOTH OFF THE RED',
+      };
+    }
+    case 'rally': {
+      const piece = new Rally(world);
+      return {
+        piece, view: new RallyView(piece, stage), keys: ['PARRY'],
+        hint: 'RIGHT CLICK AS THE RING CLOSES - SEND IT BACK',
       };
     }
     case 'leeches': {

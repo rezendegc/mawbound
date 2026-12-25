@@ -1,6 +1,7 @@
+import { GAZE } from '../data/combat';
 import type { BurstDef, FieldDef, FocusDef } from '../data/types';
 import { areaLive, makeShape, shapeAt, shapeDistance, type Area } from './areas';
-import { BulletPool } from './bullets';
+import { BulletPool, type PaneBox } from './bullets';
 import type { Focus } from './focus';
 import type { Bounds, Point } from './geometry';
 import type { PatternRunner } from './runner';
@@ -48,6 +49,9 @@ export class Field {
   /** px between a bullet's edge and the hitbox. Items can change it during a fight. */
   grazeRange: number;
   private readonly hitbox: number;
+  /** Where the player was after the last update, and px/s walked since. */
+  private readonly seen = { x: 0, y: 0 };
+  private moved = 0;
   private readonly events: FieldEvent[] = [];
   private readonly shape = makeShape('circle', 0, 0);
   private readonly onClear = (x: number, y: number) => { this.events.push({ type: 'clear', x, y }); };
@@ -77,12 +81,16 @@ export class Field {
   /** Move the player first. The returned list is reused by the next call. */
   update(dt: number, player: FieldPlayer, focus: Focus): readonly FieldEvent[] {
     this.events.length = 0;
+    this.moved = dt > 0 ? Math.hypot(player.x - this.seen.x, player.y - this.seen.y) / dt : 0;
     this.lag += dt;
     while (this.lag >= FIELD_STEP - 1e-9) {
       this.lag = Math.max(0, this.lag - FIELD_STEP);
       focus.tick(FIELD_STEP);
       this.step(player, focus);
     }
+    // Taken here, so being blown about does not count as moving.
+    this.seen.x = player.x;
+    this.seen.y = player.y;
     return this.events;
   }
 
@@ -102,6 +110,7 @@ export class Field {
     }
     this.runner?.tick(FIELD_STEP, player, this.bullets, this.areas);
     this.actor?.step(FIELD_STEP, player, this.bullets, this.areas);
+    this.bullets.panes = this.panes();
     this.bullets.step(FIELD_STEP, player.x, player.y);
     if (this.frost) this.bullets.slow(FIELD_STEP, this.frost.x, this.frost.y, this.frost.radius, this.frost.part);
     this.blow(player);
@@ -110,6 +119,10 @@ export class Field {
     this.touchActor(player);
     this.touchAreas(player);
     this.touchBullets(player, focus);
+  }
+
+  private panes(): PaneBox[] {
+    return this.areas.flatMap((a) => (a.pane && areaLive(a) ? [a.start] : []));
   }
 
   private blow(player: FieldPlayer): void {
@@ -135,7 +148,8 @@ export class Field {
 
   private touchAreas(player: FieldPlayer): void {
     for (const a of this.areas) {
-      if (a.push) continue;
+      if (a.push || a.pane) continue;
+      if (a.gaze && (this.moved < GAZE.speed || a.age < a.telegraph + GAZE.grace)) continue;
       const gap = shapeDistance(shapeAt(a, a.age, this.shape), player.x, player.y) - this.hitbox;
       this.nearest = Math.min(this.nearest, gap);
       if (gap < 0 && areaLive(a) && player.hurt(a.damage)) this.hurt(player);

@@ -29,7 +29,11 @@ export function combatHandlers(c: Combat): Handlers {
       c.sfx.swap();
     }),
     burst: free(() => c.burst()),
-    parry: free(() => {
+    parry: awake(() => {
+      if (c.pieces?.locked) {
+        c.pieces.press('parry');
+        return;
+      }
       if (!c.abilities.parry()) return;
       c.used.add('parry');
       c.sfx.swap();

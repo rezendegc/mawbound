@@ -45,11 +45,11 @@ Three phases unless noted, starting at 100%, 65% and 30% health. Changing phase 
 - P3: `shrink` to 60% of the arena, `checker` floor, `star` volleys.
 
 **4. The Twin Gardeners**, two bodies, one health bar. *Choose who to hit.*
-- P1: one plants mirrors, one fires `bounce` shots. The one glowing green heals if hit, and they swap.
+- P1: one plants `mirrors`, one fires `bounce` shots. The one glowing green heals if hit (up to 3% of the health per glow), and they swap.
 - Set piece: `mirror`.
-- P2: `boomerang` shears from both sides, `crack` lines.
+- P2: `boomerang` shears from both sides, `crack` lines. One is still green.
 - Set piece: `rally`, with both twins returning the orb.
-- P3: joined by a beam that turns as a `sweep`, with `flower` patterns.
+- P3: joined by a beam that turns as a `sweep`, with `flower` patterns, then shears. Nobody is green.
 
 **5. The Metronome**, a clock face. *The main rhythm boss.* Everything lands on the beat, and must be readable with the sound off.
 - P1, 110 bpm: `star` on each beat, `stopgo` on the off-beats.

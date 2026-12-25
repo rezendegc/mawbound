@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BossFight } from '../../src/core/bosses/fight';
 import { Field } from '../../src/core/field';
 import { Focus } from '../../src/core/focus';
+import type { Point } from '../../src/core/geometry';
 import { patternProblems } from '../../src/core/pattern-rules';
 import { Player } from '../../src/core/player';
 import { Leeches } from '../../src/core/setpieces/leeches';
@@ -43,6 +44,10 @@ function playBoss(def: BossDef, seed: number, options: { phase?: number; harmles
   const result: FightResult = { hits: [], time: 0, open: 0, near: 0, dashes: 0, peak: 0, won: false };
   let piece: Leeches | null = null;
   while (result.time < (options.limit ?? 200) && fight.state !== 'defeat') {
+    // Of two bodies, the one worth hitting: not the green one, and the closer if neither is.
+    const foes = fight.bodies.filter((_, i) => i !== fight.green);
+    const gap = (b: Point) => Math.hypot(player.x - b.x, player.y - b.y);
+    if (foes.length > 1 || def.twin) bot.foe = foes.reduce((a, b) => (gap(b) < gap(a) ? b : a));
     const move = bot.decide(field, player);
     for (let left = PLAN_STEP; left > 1e-9; left -= FRAME) {
       const dash = player.dash.charges > 0 && !player.dash.active ? bot.dash(field, player) : null;
@@ -78,7 +83,7 @@ function playBoss(def: BossDef, seed: number, options: { phase?: number; harmles
       } else if (fight.state !== 'intro') {
         result.time += FRAME;
         if (fight.open) result.open += FRAME;
-        if (Math.hypot(player.x - fight.x, player.y - fight.y) <= DAGGER.range + def.radius) result.near += FRAME;
+        if (Math.min(...foes.map(gap)) <= DAGGER.range + def.radius) result.near += FRAME;
         if (!options.harmless) fight.take(dps * FRAME);
       }
       fight.update(FRAME, player);

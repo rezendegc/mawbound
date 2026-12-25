@@ -38,6 +38,8 @@ export class AreaView {
     for (const a of field.areas) {
       const s = shapeAt(a, a.age + field.lag, this.shape);
       if (a.push) this.drawWind(a);
+      else if (a.pane) this.drawPane(a);
+      else if (a.gaze) this.drawGaze(a);
       else if (areaLive(a)) this.drawLive(a, s);
       else this.drawWarning(a, s, Math.min(1, a.age / a.telegraph));
     }
@@ -59,6 +61,33 @@ export class AreaView {
           x + Math.cos(angle) * (d + 8), y + Math.sin(angle) * (d + 8));
       }
     }
+  }
+
+  /** Glass growing out of the floor. No red: it cannot hurt. */
+  private drawPane(a: Area): void {
+    const { x, y, w, h } = a.start;
+    if (!areaLive(a)) {
+      const part = Math.min(1, a.age / a.telegraph);
+      this.floor.fillStyle(PALETTE.l, 0.5).fillRect(x + (w * (1 - part)) / 2, y + (h * (1 - part)) / 2, w * part, h * part);
+      this.floor.lineStyle(1, PALETTE.l, 0.6).strokeRect(x, y, w, h);
+      return;
+    }
+    // Blinks before it goes.
+    const left = a.telegraph + a.active - a.age;
+    this.body.fillStyle(PALETTE.l, left < 0.6 && Math.floor(left * 10) % 2 ? 0.3 : 0.9).fillRect(x, y, w, h);
+    this.body.lineStyle(1, PALETTE.b).strokeRect(x, y, w, h);
+  }
+
+  /** The eye over its owner, opening through the warning, and the floor it sees. */
+  private drawGaze(a: Area): void {
+    const { x, y, r } = a.start;
+    const live = areaLive(a);
+    const open = Math.min(1, a.age / a.telegraph);
+    this.floor.fillStyle(PALETTE.r, live ? 0.3 : 0.15 * open).fillCircle(x, y, r);
+    this.floor.lineStyle(live ? 2 : 1, PALETTE.r).strokeCircle(x, y, r).strokeCircle(x, y, r * open);
+    this.body.fillStyle(PALETTE.k).fillEllipse(x, y - 24, 26, 4 + 12 * open);
+    this.body.fillStyle(live ? PALETTE.W : PALETTE.d).fillEllipse(x, y - 24, 22, 1 + 11 * open);
+    if (live) this.body.fillStyle(PALETTE.r).fillCircle(x, y - 24, 4);
   }
 
   /** A red outline that fills up, plus the lane if the attack will move. */

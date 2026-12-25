@@ -15,6 +15,8 @@
 - `end: 0.4` on the boss: the fight stops at that share of its health.
 - `dark: true` dims the room and the boss; `lanterns` adds lamps that shoot on their own and stun it when broken (`lanternmaw.ts`).
 - `heart: true` on the last phase. Health comes from `seconds`; do not set it by hand.
+- `twin` on the boss: a second body on the same health (`twin-gardeners.ts`). `by` on a `together` step says which body
+  plays each track; `green` on a phase and `swap` steps say who heals when hit. Put `swap` before an attack, not after an opening.
 - A phase change clears the field and gives the player a free moment. The engine does this.
 
 ## Steps

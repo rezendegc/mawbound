@@ -45,6 +45,12 @@ export const SCENES = {
     king('The forge went into the Maw last night. The smith is in a tent, cursing us both.'),
     king('I have been told something about those guardians. Not yet. Let me be sure.'),
   ],
+  /** The twist: see beat 3 in docs/design/story.md. */
+  fourthBoss: [
+    king('They were not guarding the Maw. They were plugging it. Each one you kill widens it.'),
+    king('I knew. Nobody beats Vael without your strength, so I let the town pay for it.'),
+    king('The Quarry is fraying now. Two plugs are left, and then him. Hate me on the way.'),
+  ],
 } as const satisfies Record<string, readonly Line[]>;
 
 export type SceneId = keyof typeof SCENES;
@@ -54,4 +60,5 @@ export const AFTER_BOSS: readonly { map: number; scene: SceneId }[] = [
   { map: 1, scene: 'firstBoss' },
   { map: 2, scene: 'secondBoss' },
   { map: 3, scene: 'thirdBoss' },
+  { map: 4, scene: 'fourthBoss' },
 ];

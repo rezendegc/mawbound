@@ -85,6 +85,39 @@ export const CHASE = {
   stun: 3,
 };
 
+export const MIRROR = {
+  /** Tiles per half. */
+  cols: 4,
+  rows: 4,
+  /** Share of the tiles that burst on both halves; the rest burst on one of them. */
+  both: 0.2,
+  volleys: 8,
+  telegraph: 1.25,
+  flash: 0.2,
+  /** Between two volleys. The next clean place is one tile away: 56 px at most, 0.62 s of walking. */
+  every: 1.7,
+  damage: 1,
+  /** This many hits fail it. None is perfect. */
+  fail: 3,
+  stun: 3,
+};
+
+export const RALLY = {
+  /** Before the first throw. */
+  windup: 0.6,
+  /** Seconds each flight takes: one entry per return needed. */
+  flights: [1.5, 1.35, 1.2, 1.1, 1],
+  /** A press parries for this long, then not again for `rest`, so mashing does not work. */
+  window: 0.22,
+  rest: 0.6,
+  /** A press this long after the touch still counts. */
+  late: 0.05,
+  damage: 1,
+  stun: 3,
+  /** Where the player stands, from the bottom wall. */
+  stand: 28,
+};
+
 export interface SetPiecePractice {
   id: string;
   row: string;
@@ -101,6 +134,8 @@ export const SETPIECE_PRACTICE: readonly SetPiecePractice[] = [
   { id: 'lanes-intro', row: 'MINE', label: 'INTRO', step: { do: 'setpiece', id: 'lanes', chart: 'mineIntro' } },
   { id: 'lanes-lantern', row: 'MINE', label: 'BOSS', step: { do: 'setpiece', id: 'lanes', chart: 'lantern' } },
   { id: 'chase', row: 'CHASE', label: 'RUN', step: { do: 'setpiece', id: 'chase' } },
+  { id: 'mirror', row: 'MIRROR', label: 'PLAY', step: { do: 'setpiece', id: 'mirror' } },
+  { id: 'rally', row: 'RALLY', label: 'PLAY', step: { do: 'setpiece', id: 'rally' } },
   { id: 'leeches-2', row: 'LEECHES', label: 'TWO', step: { do: 'setpiece', id: 'leeches', count: 2 } },
   { id: 'leeches-4', row: 'LEECHES', label: 'FOUR', step: { do: 'setpiece', id: 'leeches', count: 4 } },
 ];

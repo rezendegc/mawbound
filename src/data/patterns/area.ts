@@ -44,4 +44,7 @@ export const BIG_PATTERNS: readonly PatternDef[] = [
   big('shrink',
     [{ do: 'shrink', width: 240, height: 140, time: 3, hold: 3, telegraph: 0.9 }, open(1.8)],
     [{ do: 'shrink', width: 120, height: 80, time: 2, hold: 5, telegraph: 0.6 }, open(1.4)]),
+  big('freeze',
+    [{ do: 'freeze', time: 1, telegraph: 1, repeat: 2, every: 2.6 }, open(1.8)],
+    [{ do: 'freeze', time: 1.5, telegraph: 0.6, repeat: 3, every: 2.6 }, open(1.4)]),
 ];

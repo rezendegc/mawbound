@@ -11,8 +11,8 @@ import type { Asker } from './setpieces/SetPieces';
 /** Something the player can hit. */
 export interface Target extends Circle {
   readonly sprite: Phaser.GameObjects.Sprite;
-  /** False if the hit was stopped. */
-  take(damage: number, angle: number, knockback: number): boolean | void;
+  /** False if the hit was stopped, a number if it healed that much instead. */
+  take(damage: number, angle: number, knockback: number): boolean | number | void;
   update(dt: number): void;
 }
 
@@ -21,6 +21,8 @@ export interface BossTarget extends Target {
   x: number;
   y: number;
   readonly vitals: Vitals;
+  /** All of them, if it has more than one. */
+  readonly bodies?: readonly Point[];
 }
 
 export interface CombatOptions {

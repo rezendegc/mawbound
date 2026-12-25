@@ -14,7 +14,6 @@ import { PALETTE } from '../data/palette';
 import { PLAYER } from '../data/player';
 import { WEAPONS } from '../data/weapons';
 import { SPELL_IDS, SPELLS } from '../data/abilities';
-import type { BurstDef } from '../data/types';
 import { AbilityView } from './AbilityView';
 import { Hud } from '../ui/Hud';
 import { AreaView } from './AreaView';
@@ -50,7 +49,7 @@ export class Combat {
   readonly pieces: SetPieces | null;
   private readonly options: CombatOptions;
   private readonly stats: Stats;
-  private readonly burstDef: BurstDef;
+  private readonly burstDef: typeof BURST;
   private readonly pauseText: Phaser.GameObjects.BitmapText;
   readonly controls: Controls;
   readonly hud: Hud;
@@ -227,7 +226,9 @@ export class Combat {
 
   private strike(target: Target, damage: number, angle: number, knockback: number): void {
     if (this.pieces?.takesHit(target, damage)) return;
-    if (target.take(damage, angle, knockback) === false) this.fx.float(target.x, target.y - 18, 'BLOCK', PALETTE.d, 0.5);
+    const landed = target.take(damage, angle, knockback);
+    if (landed === false) this.fx.float(target.x, target.y - 18, 'BLOCK', PALETTE.d, 0.5);
+    else if (typeof landed === 'number') this.fx.number(target.x, target.y - 18, landed, PALETTE.e);
     else this.fx.hit(target.sprite, target.x, target.y - 18, damage);
   }
 

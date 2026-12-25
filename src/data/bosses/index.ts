@@ -4,8 +4,9 @@ import { SCALING } from '../progression';
 import { LANTERNMAW } from './lanternmaw';
 import { OLD_THRESHER } from './old-thresher';
 import { THE_BELLOWS } from './the-bellows';
+import { TWIN_GARDENERS } from './twin-gardeners';
 
-export const BOSSES: readonly BossDef[] = [OLD_THRESHER, LANTERNMAW, THE_BELLOWS];
+export const BOSSES: readonly BossDef[] = [OLD_THRESHER, LANTERNMAW, THE_BELLOWS, TWIN_GARDENERS];
 
 export const findBoss = (id: number): BossDef | undefined => BOSSES.find((b) => b.id === id);
 
@@ -22,6 +23,8 @@ export const BOSS = {
   /** From death to the defeat screen. */
   deathDelay: 0.6,
   heart: { drop: 40, reach: 12 },
+  /** Share of the health a green twin can regain each time it turns green. */
+  greenCap: 0.03,
 };
 
 export const bossHealth = (def: BossDef): number =>

@@ -33,6 +33,11 @@ export class Chase extends SetPiece<ChaseEvent> {
     return null;
   }
 
+  /** Running from the crusher, the boss is out of reach. */
+  override get bossSafe(): boolean {
+    return true;
+  }
+
   /** Seconds still to run. */
   get left(): number {
     return this.phase === 'play' ? Math.max(0, CHASE.time - this.time) : CHASE.time;
