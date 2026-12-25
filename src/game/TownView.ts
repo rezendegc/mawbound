@@ -14,7 +14,10 @@ export class TownView {
   private radius = 0;
   private time = 0;
 
-  constructor(scene: Phaser.Scene, town: TownLook) {
+  private readonly banner: number | undefined;
+
+  constructor(scene: Phaser.Scene, town: TownLook, banner?: number) {
+    this.banner = banner;
     this.scene = scene;
     this.ground = scene.add.graphics();
     this.maw = scene.add.graphics().setDepth(1);
@@ -44,6 +47,12 @@ export class TownView {
       if (frayed) this.label(d.x + d.width / 2, d.y + d.height / 2 + 5, 'FRAYED', PALETTE.m);
     }
     for (const b of buildings) this.building(g, b);
+    const keep = buildings.find((b) => b.id === 'keep');
+    if (keep && this.banner !== undefined) {
+      const x = keep.x + keep.width + 4;
+      g.lineStyle(1, PALETTE.w).lineBetween(x, keep.y - 6, x, keep.y + keep.height);
+      g.fillStyle(this.banner).fillTriangle(x, keep.y - 6, x + 14, keep.y - 1, x, keep.y + 6);
+    }
     this.update(0);
   }
 

@@ -16,6 +16,12 @@ import { openBox } from '../../core/loot';
 import { kingScene, nextTownScene } from '../../core/story';
 import type { SceneId } from '../../data/story';
 import { Dialogue } from '../../ui/Dialogue';
+import { fillBounties, award } from '../../core/rewards';
+import { newRush } from '../../core/rush';
+import { bossStats } from '../../core/stats';
+import { worn } from '../../core/wardrobe';
+import { lookOf } from '../../data/cosmetics';
+import { Outfit } from '../Outfit';
 import { FONT, POSES, walkKey, type PlayerLook } from '../assets';
 import { BoxOpening } from '../BoxOpening';
 import { session } from '../session';
@@ -35,6 +41,7 @@ export class TownScene extends Phaser.Scene {
   private stage = 1;
   private at: Point = TOWN.spawn;
   private view!: TownView;
+  private outfit!: Outfit;
   private panel!: Panel;
   private menu!: MenuInput;
   private context!: MenuContext;
@@ -60,7 +67,12 @@ export class TownScene extends Phaser.Scene {
     this.opening = null;
     this.dialogue = null;
     this.look = session.save.firstDawn ? 'dawn' : 'player';
-    this.view = new TownView(this, townAt(this.stage));
+    award(session.save);
+    fillBounties(session.save);
+    session.store();
+    const banner = worn(session.save, 'banner');
+    this.view = new TownView(this, townAt(this.stage), banner && lookOf(banner).tint);
+    this.outfit = new Outfit(this, session.save.wearing);
     this.player = this.add.sprite(this.at.x, this.at.y, this.look, 0).setOrigin(0.5, 0.75).setDepth(10);
     this.add.sprite(TOWN.king.x, TOWN.king.y, 'king', 0).setOrigin(0.5, 0.75).setDepth(9);
     this.add.bitmapText(8, 8, FONT, this.stage > MAX_STAGE ? 'THE MAW IS CLOSED' : `MAW STAGE ${this.stage}/${MAX_STAGE}`).setTint(PALETTE.d);
@@ -76,6 +88,11 @@ export class TownScene extends Phaser.Scene {
       startRun: (map) => this.scene.start('run', { map } satisfies RunParams),
       startAtCheckpoint: (map) => this.scene.start('run', { map, checkpoint: true } satisfies RunParams),
       startAtBoss: (id) => this.scene.start('boss', { id } satisfies BossParams),
+      startDepth: (map, depth, atBoss) => (atBoss
+        ? this.scene.start('boss', { id: map, depth } satisfies BossParams)
+        : this.scene.start('run', { map, depth } satisfies RunParams)),
+      startRush: () => this.scene.start('boss', { rush: newRush(bossStats(session.save).player.hearts) } satisfies BossParams),
+      startRematch: () => this.scene.start('boss', { rematch: true } satisfies BossParams),
       openBox: () => this.openBox(),
       exportSave: () => this.dialog('Your save. Copy this text and keep it somewhere safe.', session.export()),
       importSave: () => this.dialog('Paste a save. It replaces the one you have now.'),
@@ -160,6 +177,7 @@ export class TownScene extends Phaser.Scene {
     const y = still ? 0 : down! - up! + this.menu.pad.y;
     this.at = walk(this.at, x, y, dt, this.stage);
     this.pose(x, y);
+    this.outfit.draw(this.player.setDepth(10), y < 0 && Math.abs(y) > Math.abs(x));
     this.view.update(dt);
     const { save } = session;
     this.purse.setText(`GOLD ${save.gold}  ${resourceLine(save)}  LEVEL ${levelFor(save.xp)}`);

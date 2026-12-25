@@ -5,6 +5,7 @@ import { WEAPON_PRICES } from '../data/weapons';
 import { freeHelper, passShift } from './helpers';
 import { earnBoxes } from './loot';
 import { flaskUses } from './flask';
+import { award, creditRun } from './rewards';
 import { isCheckpoint, type RunState } from './run';
 import type { SaveData } from './save';
 import { grant, holdWeapon } from './unlocks';
@@ -79,9 +80,12 @@ export function applyRun(save: SaveData, run: RunState): string[] {
   for (let i = 0; i < run.freed; i++) freeHelper(save);
   // The shift is worked in the town as it was, before this win moves the Maw.
   passShift(save);
+  creditRun(save, run);
   if (!run.won) return [];
   if (!save.beaten.includes(run.map)) save.beaten.push(run.map);
-  return grant(save, run.map);
+  const gifts = grant(save, run.map);
+  award(save);
+  return gifts;
 }
 
 /** Call on a new run: the flask and whoever is waiting come along. */

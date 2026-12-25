@@ -12,14 +12,12 @@ import { WEAPON_PRICES, WEAPONS } from '../data/weapons';
 import { session } from '../game/session';
 import { spellView, weaponView } from './loadout-menus';
 import { resourceLine, type MenuContext } from './menus';
+import { paged } from './paged';
 import type { PanelRow, PanelView } from './Panel';
 
 export const RARITY_COLOR: Readonly<Record<Rarity, number>> = {
   common: PALETTE.W, uncommon: PALETTE.e, rare: PALETTE.c, epic: PALETTE.m, legendary: PALETTE.y,
 };
-
-/** Rows of a list shown at once. */
-const PAGE = 11;
 
 export const oddsLine = (): string =>
   RARITIES.map((r) => `${r} ${Math.round(RARITY[r].chance * 100)}%`).join('  ');
@@ -36,14 +34,6 @@ export const itemLines = (item: Item): string[] => [defOf(item).text, ...(item.a
 function compare(item: Item): string[] {
   const now = wornIn(item.slot);
   return [...itemLines(item), ...(now ? [`WORN NOW: ${defOf(now).name} - ${defOf(now).text}`, ...itemLines(now).slice(1)] : ['NOTHING WORN HERE NOW'])];
-}
-
-/** A long list, a page at a time. */
-export function paged(rows: PanelRow[], page: number, go: (page: number) => void): PanelRow[] {
-  if (rows.length <= PAGE) return rows;
-  const pages = Math.ceil(rows.length / PAGE);
-  return [...rows.slice(page * PAGE, (page + 1) * PAGE),
-    { label: `MORE (${page + 1}/${pages})`, act: () => go((page + 1) % pages) }];
 }
 
 export const kitView = (context: MenuContext) => (): PanelView => {

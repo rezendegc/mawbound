@@ -3,8 +3,9 @@ import { canPay, forge, forgeCost, forgeScale, levelOf, transfer, transferCost, 
 import { FORGE } from '../data/forge';
 import type { Item } from '../data/equipment';
 import { session } from '../game/session';
-import { defOf, itemLines, nameOf, paged, RARITY_COLOR } from './gear-menus';
+import { defOf, itemLines, nameOf, RARITY_COLOR } from './gear-menus';
 import { resourceLine, type MenuContext } from './menus';
+import { paged } from './paged';
 import type { PanelRow, PanelView } from './Panel';
 
 const costText = (cost: Cost): string => Object.entries(cost).map(([r, n]) => `${n} ${r}`).join(', ');

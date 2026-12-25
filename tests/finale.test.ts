@@ -194,6 +194,5 @@ describe('helpers who stand with you', () => {
   it('save version 8: a version 7 save keeps everything', () => {
     const old = { ...atLastGate(), version: 7, helpers: [{ ...helper(0, 'miner'), name: 'ADA', at: 'quarry' as const }] };
     expect(migrate(old)).toEqual({ ...old, version: SAVE_VERSION });
-    expect(SAVE_VERSION).toBe(8);
   });
 });

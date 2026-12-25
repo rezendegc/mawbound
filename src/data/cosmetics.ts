@@ -1,4 +1,6 @@
-/** Looks only, from style boxes. No stats. Nothing shows them yet. See "Boxes" in progression.md. */
+import { PALETTE } from './palette';
+
+/** Looks only, from style boxes. No stats. See "Boxes" in progression.md. */
 export const COSMETIC_KINDS = ['cape', 'hat', 'trail', 'hit', 'bell', 'banner'] as const;
 export type CosmeticKind = (typeof COSMETIC_KINDS)[number];
 
@@ -51,3 +53,11 @@ export const COSMETICS: readonly CosmeticDef[] = [
   { id: 'banner-clock', name: 'CLOCK BANNER', kind: 'banner', text: 'RIGHT TWICE A DAY' },
   { id: 'banner-maw', name: 'MAW BANNER', kind: 'banner', text: 'KNOW YOUR NEIGHBOR' },
 ];
+
+const TINTS = [PALETTE.t, PALETTE.e, PALETTE.c, PALETTE.y, PALETTE.W, PALETTE.m, PALETTE.b, PALETTE.r];
+
+/** Each of a kind has its own color, and a bell its own pitch, by its place among them. */
+export const lookOf = (def: CosmeticDef): { tint: number; pitch: number; index: number } => {
+  const index = COSMETICS.filter((c) => c.kind === def.kind).indexOf(def);
+  return { tint: TINTS[index % TINTS.length]!, pitch: 330 * 2 ** (index / 5), index };
+};

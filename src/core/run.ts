@@ -1,6 +1,7 @@
 import { FLASK_EFFECT, type FlaskKind } from '../data/forge';
 import { XP } from '../data/progression';
 import { ARENA_COUNT, CHECKPOINT_EVERY, RUN, type DoorType } from '../data/run';
+import { clampDepth, goldFactor, modifiersAt } from './depth';
 import { Rng } from './rng';
 
 export type Door = DoorType | 'boss';
@@ -21,7 +22,11 @@ export interface RunState {
   materials: number;
   xp: number;
   /** Gold factor from upgrades and equipment. */
-  readonly goldGain: number;
+  goldGain: number;
+  /** Depth tier, 0 for the story. */
+  depth: number;
+  /** Boss phases passed without being hit. */
+  flawless: number;
   /** Offered while the stage is `door`. */
   doors: Door[];
   won: boolean;
@@ -41,8 +46,15 @@ export const subSeed = (seed: number, part: number): number =>
 export const newRun = (seed: number, maxHearts: number, map = 1, firstRun = false, goldGain = 1): RunState => ({
   seed, map, maxHearts, firstRun, goldGain, gate: false, xp: 0,
   stage: 'arena', arena: 0, cleared: 0, hearts: maxHearts, gold: 0, materials: 0, doors: [], won: false,
-  caged: 0, freed: 0, flask: null, sips: 0, drank: false,
+  caged: 0, freed: 0, flask: null, sips: 0, drank: false, depth: 0, flawless: 0,
 });
+
+/** Makes a new run a Depth run: more gold, and at the last tier no heart doors. */
+export function descend(run: RunState, depth: number): RunState {
+  run.depth = clampDepth(depth);
+  run.goldGain *= goldFactor(run.depth);
+  return run;
+}
 
 /** Whether clearing this many arenas of a map opens a checkpoint. */
 export const isCheckpoint = (cleared: number, arenas = ARENA_COUNT): boolean =>
@@ -62,9 +74,9 @@ const share = (run: RunState, part: number): number =>
 const xpFor = (run: RunState, amount: number): number => Math.round(amount * XP.mapGrowth ** (run.map - 1));
 
 /** Two different rewards out of the enabled ones. A caged helper takes the second door until freed. */
-export function doorsFor(seed: number, cleared: number, caged = 0): Door[] {
+export function doorsFor(seed: number, cleared: number, caged = 0, hearts = true): Door[] {
   const rng = new Rng(subSeed(seed, 100 + cleared));
-  const open = (Object.keys(RUN.doors) as DoorType[]).filter((d) => RUN.doors[d].enabled);
+  const open = (Object.keys(RUN.doors) as DoorType[]).filter((d) => RUN.doors[d].enabled && (hearts || d !== 'heart'));
   const first = rng.pick(open);
   const second = rng.pick(open.filter((d) => d !== first));
   return [first, caged > 0 ? 'helper' : second];
@@ -89,7 +101,7 @@ export function clearArena(run: RunState, hearts: number): void {
   run.gold += share(run, RUN.arenaShare);
   run.xp += xpFor(run, XP.arena);
   run.stage = 'door';
-  run.doors = run.arena + 1 < ARENA_COUNT ? doorsFor(run.seed, run.arena + 1, run.caged) : ['boss'];
+  run.doors = run.arena + 1 < ARENA_COUNT ? doorsFor(run.seed, run.arena + 1, run.caged, !modifiersAt(run.depth).has('hearts')) : ['boss'];
 }
 
 /** The reward is paid on taking the door. */

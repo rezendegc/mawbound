@@ -29,6 +29,8 @@ export interface EncounterOptions {
   spawns: readonly Point[];
   /** Played before the first wave. */
   opening?: SetPieceStep;
+  /** Factor on enemy health; 1 if absent. */
+  health?: number;
 }
 
 /** The waves of one arena. */
@@ -155,7 +157,8 @@ export class Encounter implements FieldActor {
     const far = this.options.spawns.filter((s) => Math.hypot(s.x - player.x, s.y - player.y) >= WAVES.spawnDistance);
     for (const id of wave) {
       const at = far.splice(this.rng.int(0, far.length - 1), 1)[0]!;
-      this.enemies.push(this.create(ENEMIES[id], at));
+      const def = ENEMIES[id];
+      this.enemies.push(this.create({ ...def, health: def.health * (this.options.health ?? 1) }, at));
     }
   }
 

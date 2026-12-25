@@ -2,7 +2,11 @@ import * as Phaser from 'phaser';
 import type { RunState } from '../core/run';
 import { PALETTE } from '../data/palette';
 import { RUN } from '../data/run';
+import { worn } from '../core/wardrobe';
+import { lookOf } from '../data/cosmetics';
 import { FONT } from './assets';
+import { session } from './session';
+import { Sfx } from './sfx';
 import { HEIGHT, WIDTH } from './config';
 
 /** Seconds before a screen takes input, so a swing does not pick a door. */
@@ -19,8 +23,11 @@ export class RunOverlay {
   private selected = 0;
   private wait = 0;
 
+  private readonly sfx: Sfx;
+
   constructor(scene: Phaser.Scene, onPick: (index: number) => void) {
     this.scene = scene;
+    this.sfx = new Sfx(scene);
     this.onPick = onPick;
     const keyboard = scene.input.keyboard!;
     for (const key of ['A', 'LEFT']) keyboard.on(`keydown-${key}`, () => this.select(this.selected - 1));
@@ -73,8 +80,11 @@ export class RunOverlay {
     this.onPick(index);
   }
 
-  private show(title: string, lines: string[], options: string[]): void {
+  /** A title, some lines and a row of buttons. */
+  show(title: string, lines: string[], options: string[]): void {
     this.close();
+    const bell = worn(session.save, 'bell');
+    if (bell) this.sfx.chime(lookOf(bell).pitch / 4);
     this.count = options.length;
     this.selected = 0;
     this.wait = ARM;

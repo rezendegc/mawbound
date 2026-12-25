@@ -64,7 +64,15 @@ A full clear pays `100 x 1.4^(map-1)`. Each arena is worth 15% and the boss 25%,
 Door rewards come on top, paid when the door is taken: gold adds 10% of a full clear, heart restores 1, material gives 2 (one wood, one ore).
 
 ## Depth tiers
-After beating a boss, its map gets Depth 1-10. Each level: +5% enemy health, +15% gold, better box odds, and one modifier (an extra arm on spirals, faster songs, shorter openings, no hearts, and so on). Difficulty comes from the modifiers. It is optional and never required for the story.
+After beating a boss, its map gets Depth 1-10, one tier opening at a time. Each level: +5% enemy health, +15% gold, better box odds (per level 1% of common moves up: 0.6 rare, 0.3 epic, 0.1 legendary), and one more modifier; Depth n has the first n. Difficulty comes from the modifiers. It is optional and never required for the story. Numbers: `src/data/depth.ts`.
+
+1 tight rings, 2 extra arm on spirals (not counterspirals, 5 arms at most), 3 swift shots (not chasing ones), 4 shorter openings (a whole beat in timed phases), 5 faster songs, 6 shorter warnings, 7 wider floor circles, 8 thin Focus, 9 half the blink after a hit, 10 no heart doors or drops.
+
+Attacks that must be dashed keep their warning. What comes with wind, a boulder or chasing shots keeps its size and timing. Phases with turning lanterns keep their openings and warnings. Every boss passes the fairness test at Depth 10. Arenas get the health, gold, Focus, mercy and heart rules, not the attack ones.
+
+## Postgame and style
+- **Boss rush** (after Vael): all seven bosses in a row, hearts carry, one comes back between two. **Prologue rematch:** VAEL's prologue fight with your own kit. Neither pays gold, records a run or touches the story.
+- **Style tokens** are the only currency of style boxes (3 tokens, any cosmetic not yet owned, equal odds). Sources: each no-hit boss phase (1), three bounties on the board (2-3 each, replaced when done), achievements, finishing a rush. Numbers: `src/data/rewards.ts`.
 
 ## Targets for the simulator
 Model learning, not only stats. Players take fewer hits with each attempt, and a kit only makes the fight shorter. The first attempt wins about 5% of the time against boss 1 and about 1% against Vael.

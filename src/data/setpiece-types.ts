@@ -3,7 +3,7 @@ import type { ChartId } from './charts';
 /** One boss step that starts a set piece. The boss carries on when it ends. */
 export type SetPieceStep =
   /** The chart carries its layout and speed, because it is written to one loop. */
-  | { do: 'setpiece'; id: 'lanes'; chart: ChartId }
+  | { do: 'setpiece'; id: 'lanes'; chart: ChartId; tempo?: number }
   /** `grab` always catches. `thrown` can be dodged: leave the circle before it lands. */
   | { do: 'setpiece'; id: 'cage'; how: 'grab' | 'thrown' }
   /** The floor runs like a belt towards a crusher, with crates on it. */
@@ -33,7 +33,7 @@ export type LoopId = 100 | 120 | 130 | 150;
 
 /** Drums and bass, one character per 16th note, one string per bar. */
 export interface LoopDef {
-  bpm: LoopId;
+  bpm: number;
   /** x = hit, o = quiet hit. */
   kick: readonly string[];
   snare: readonly string[];

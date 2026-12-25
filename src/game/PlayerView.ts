@@ -7,6 +7,7 @@ import { RULES } from '../data/items';
 import { PLAYER } from '../data/player';
 import { POSES, walkKey, type PlayerLook } from './assets';
 import type { Effects } from './effects';
+import { Outfit } from './Outfit';
 
 const DEG = Math.PI / 180;
 
@@ -17,10 +18,12 @@ export class PlayerView {
   /** Show the dash charges. */
   pips = true;
   private readonly over: Phaser.GameObjects.Graphics;
+  private readonly outfit: Outfit;
   private ghostIn = 0;
   private blink = 0;
 
-  constructor(scene: Phaser.Scene, look: PlayerLook = 'player') {
+  constructor(scene: Phaser.Scene, look: PlayerLook = 'player', outfit = new Outfit(scene, {})) {
+    this.outfit = outfit;
     this.look = look;
     // The origin puts the hitbox on the chest.
     this.sprite = scene.add.sprite(0, 0, look, 0).setOrigin(0.5, 0.6);
@@ -32,6 +35,7 @@ export class PlayerView {
     const y = Math.round(p.y);
     this.sprite.setPosition(x, y).setDepth(10 + y / 1000);
     this.pose(input);
+    this.outfit.draw(this.sprite, Math.sin(input.aim) < -0.7);
     this.blink = p.recovering ? this.blink + dt : 0;
     this.sprite.setAlpha(p.dead || this.blink % 0.16 > 0.08 ? 0.35 : 1);
 
@@ -39,6 +43,7 @@ export class PlayerView {
       this.ghostIn -= dt;
       if (this.ghostIn <= 0) {
         fx.ghost(this.sprite);
+        this.outfit.trail(x, y);
         this.ghostIn = PLAYER.dash.time / IMPACT.dashGhosts;
       }
     } else {
@@ -52,6 +57,10 @@ export class PlayerView {
       this.over.fillStyle(PALETTE.c).fillCircle(x, y, PLAYER.hitboxRadius);
       this.over.fillStyle(PALETTE.W).fillCircle(x, y, PLAYER.hitboxRadius - 1);
     }
+  }
+
+  hitAt(x: number, y: number): void {
+    this.outfit.hit(x, y);
   }
 
   /** The bullet-cutting trail of Reaper's Stride. Call after `update`. */

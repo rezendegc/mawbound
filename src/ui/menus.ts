@@ -8,13 +8,19 @@ import { mawStage } from '../core/town';
 import { KING_LINES, MAPS } from '../data/town';
 import type { UpgradeId } from '../data/upgrades';
 import { session } from '../game/session';
+import { paged } from './paged';
 import type { Panel, PanelRow, PanelView } from './Panel';
+import { replayView } from './replay-menus';
+import { featsView, wardrobeView } from './trophy-menus';
 
 export interface MenuContext {
   panel: Panel;
   startRun(map: number): void;
   startAtCheckpoint(map: number): void;
   startAtBoss(map: number): void;
+  startDepth(map: number, depth: number, atBoss: boolean): void;
+  startRush(): void;
+  startRematch(): void;
   /** Plays the opening of the oldest box, if there is one. */
   openBox(): void;
   exportSave(): void;
@@ -52,7 +58,7 @@ function buyUpgrade(id: UpgradeId): void {
   if (buy(session.save, id)) session.store();
 }
 
-export const mapView = (context: MenuContext) => (): PanelView => {
+export const mapView = (context: MenuContext, page = 0) => (): PanelView => {
   const { panel } = context;
   const rows: PanelRow[] = MAPS.flatMap((map): PanelRow[] => {
     const { beaten, checkpoints, reached } = session.save;
@@ -75,8 +81,16 @@ export const mapView = (context: MenuContext) => (): PanelView => {
         ? [{ label: `${map.id}. ${map.name}`, right: 'START AT BOSS', act: () => context.startAtBoss(map.id) }] : []),
     ];
   });
-  return { title: 'THE MAW', rows: [...rows, closeRow(panel)], back: () => panel.close() };
+  const replay: PanelRow[] = session.save.beaten.length
+    ? [{ label: 'DEPTH AND CHALLENGES', note: 'OPTIONAL, HARDER FIGHTS', act: () => panel.open(replayView(context)) }] : [];
+  return {
+    title: 'THE MAW', back: () => panel.close(),
+    rows: [...replay, ...paged(rows, page, (p) => panel.open(mapView(context, p))), closeRow(panel)],
+  };
 };
+
+const feats = (c: MenuContext) => featsView(c, () => c.panel.open(keepView(c)));
+const wardrobe = (c: MenuContext) => wardrobeView(c, () => c.panel.open(keepView(c)));
 
 export const keepView = (context: MenuContext) => (): PanelView => {
   const { panel } = context;
@@ -91,6 +105,8 @@ export const keepView = (context: MenuContext) => (): PanelView => {
     rows: [
       closeRow(panel),
       { label: 'ASK THE KING WHAT HAPPENED', act: () => { panel.close(); context.tellStory(); } },
+      { label: 'BOUNTIES AND FEATS', act: () => panel.open(feats(context)) },
+      { label: 'WARDROBE', right: `${save.style} STYLE`, act: () => panel.open(wardrobe(context)) },
       { label: 'EXPORT SAVE AS TEXT', act: () => context.exportSave() },
       { label: 'IMPORT SAVE FROM TEXT', act: () => context.importSave() },
       { label: 'NEW SAVE', act: () => panel.open(newSave) },

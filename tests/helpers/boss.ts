@@ -96,10 +96,11 @@ function playBoss(def: BossDef, seed: number, options: { phase?: number; harmles
 }
 
 /** What is wrong with a boss's data, before anything is played. */
-function bossProblems(def: BossDef): string[] {
-  const map = def.id <= 3 ? 'easy' : 'hard';
+function bossProblems(def: BossDef, deep: boolean): string[] {
+  // Depth may go to the hardest floors on any map, and takes the hearts away.
+  const map = !deep && def.id <= 3 ? 'easy' : 'hard';
   const limits = {
-    telegraph: FAIR.telegraph[map], bulletSpeed: FAIR.bulletSpeed[map], opening: FAIR.opening, dash: PLAYER.dash,
+    telegraph: FAIR.telegraph[map], bulletSpeed: FAIR.bulletSpeed[deep ? 'hard' : map], opening: FAIR.opening, dash: PLAYER.dash,
   };
   const problems = def.phases.flatMap(({ first, loop, lanterns }, i) => [
     ...(first ? patternProblems(first, limits) : []), ...patternProblems(loop, limits),
@@ -109,7 +110,7 @@ function bossProblems(def: BossDef): string[] {
   def.phases.forEach((p, i) => {
     if (i > 0 && p.from >= def.phases[i - 1]!.from) problems.push(`phase ${i + 1} starts too early`);
   });
-  if (!def.phases.at(-1)?.heart) problems.push('the last phase must drop a heart');
+  if (!deep && !def.phases.at(-1)?.heart) problems.push('the last phase must drop a heart');
   return problems;
 }
 
@@ -123,9 +124,9 @@ function expectFair(result: FightResult, def: BossDef, label: string): void {
 }
 
 /** The whole check for one boss: data, full fights, and each phase for longer than a fight lasts. */
-export function testBoss(def: BossDef, over = 0.2, under = 0.13): void {
+export function testBoss(def: BossDef, over = 0.2, under = 0.13, deep = false): void {
   describe(def.name, () => {
-    it('has fair data', () => expect(bossProblems(def)).toEqual([]));
+    it('has fair data', () => expect(bossProblems(def, deep)).toEqual([]));
 
     it('takes the planned time at 50% uptime, without set pieces', () => {
       // A boss that feeds is only tested whole while it is being hit.

@@ -1,6 +1,7 @@
 import type * as Phaser from 'phaser';
 import { Encounter } from '../../core/enemies/encounter';
-import { checkpointRun, clearArena, die, drinkFocus, newRun, takeDoor, type RunState } from '../../core/run';
+import { deepStats, healthFactor, clampDepth } from '../../core/depth';
+import { checkpointRun, clearArena, descend, die, drinkFocus, newRun, takeDoor, type RunState } from '../../core/run';
 import { applyRun, outfit, reachCheckpoint } from '../../core/economy';
 import { finalStats } from '../../core/stats';
 import { loadoutOf } from '../../core/unlocks';
@@ -29,6 +30,8 @@ export interface RunParams {
   map?: number;
   /** Start at the map's checkpoint, if it has one. */
   checkpoint?: boolean;
+  /** Depth tier of a beaten map; 0 or absent is the story. */
+  depth?: number;
 }
 
 /** A run through a map: five arenas, a door after each, then the boss, which has its own scene. */
@@ -53,15 +56,17 @@ export class RunScene extends StepScene {
     this.manual = false;
     this.targets.length = 0;
     const seed = params.seed ?? Date.now() >>> 0;
-    const stats = finalStats(session.save);
+    const depth = clampDepth(params.depth ?? 0);
+    const stats = deepStats(finalStats(session.save), depth);
     const map = this.map = runMap(params.map ?? 1);
-    const from = params.checkpoint ? session.save.checkpoints[map.id] : undefined;
+    const from = params.checkpoint && !depth ? session.save.checkpoints[map.id] : undefined;
     this.run = from
       ? checkpointRun(seed, stats.player.hearts, from, map.id, stats.goldGain)
       : newRun(seed, stats.player.hearts, map.id, session.save.runs === 0, stats.goldGain);
+    descend(this.run, depth);
     outfit(session.save, this.run);
     const loadout = loadoutOf(session.save);
-    const hint = HINT + (loadout.weapons.length > 1 ? ' - E SWAP WEAPON' : '') + (import.meta.env.DEV ? TEST_HINT : '');
+    const hint = (depth ? `DEPTH ${depth} - ` : '') + HINT + (loadout.weapons.length > 1 ? ' - E SWAP WEAPON' : '') + (import.meta.env.DEV ? TEST_HINT : '');
     this.combat = new Combat(this, {
       room: map.room, start: map.layouts[0]!.start, targets: this.targets, seed, hint, stats, loadout, colors: map.colors,
       boss: () => (this.host = new ArenaHost(this, map)), asker: () => this.encounter,
@@ -94,7 +99,7 @@ export class RunScene extends StepScene {
     const setpiece = this.map.arenas[this.run.arena]!.setpiece;
     this.combat.enterArena(layout.start, layout.rocks, this.run.hearts);
     this.encounter = new Encounter(plan.waves, {
-      seed: plan.seed, bounds: this.map.room, blocks: layout.rocks, spawns: this.map.spawns, opening: setpiece?.step,
+      seed: plan.seed, bounds: this.map.room, blocks: layout.rocks, spawns: this.map.spawns, opening: setpiece?.step, health: healthFactor(this.run.depth),
     });
     this.combat.field.actor = this.encounter;
     this.combat.focus.value = Math.min(FOCUS.max, this.combat.focus.value + drinkFocus(this.run));
@@ -125,14 +130,14 @@ export class RunScene extends StepScene {
   private finish(): void {
     applyRun(session.save, this.run);
     session.store();
-    const { map } = this.run;
-    const from = session.save.checkpoints[map];
+    const { map, depth } = this.run;
+    const from = depth ? undefined : session.save.checkpoints[map];
     this.options = [
       ...(from ? [{ label: `RETRY FROM ARENA ${from + 1}`, act: () => { this.scene.restart({ map, checkpoint: true } satisfies RunParams); } }] : []),
       { label: 'BACK TO TOWN', act: () => { this.scene.start('town', {}); } },
-      { label: 'NEW RUN', act: () => { this.scene.restart({ map } satisfies RunParams); } },
+      { label: 'NEW RUN', act: () => { this.scene.restart({ map, depth } satisfies RunParams); } },
       ...(session.save.reached.includes(map)
-        ? [{ label: 'START AT BOSS', act: () => { this.scene.start('boss', { id: map } satisfies BossParams); } }] : []),
+        ? [{ label: 'START AT BOSS', act: () => { this.scene.start('boss', { id: map, depth } satisfies BossParams); } }] : []),
     ];
     this.overlay.results(this.run, this.options.map((o) => o.label));
   }

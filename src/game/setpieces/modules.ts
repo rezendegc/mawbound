@@ -24,8 +24,9 @@ export function createSetPiece(step: SetPieceStep, world: SetPieceWorld, stage: 
   switch (step.id) {
     case 'lanes': {
       const chart: ChartDef = CHARTS[step.chart];
-      const music = new LoopPlayer(stage.scene, LOOPS[chart.bpm]);
-      const piece = new Lanes(world, chart, music);
+      const tempo = step.tempo ?? 1;
+      const music = new LoopPlayer(stage.scene, { ...LOOPS[chart.bpm], bpm: chart.bpm * tempo });
+      const piece = new Lanes(world, chart, music, tempo);
       return {
         piece, view: new LanesView(piece, stage),
         keys: chart.layout === 'row' && !chart.turns ? ['A', 'D', 'SPACE'] : ['W', 'A', 'S', 'D', 'SPACE'],

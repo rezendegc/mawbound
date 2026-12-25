@@ -45,6 +45,10 @@ export class BossFight implements Point {
   time = 0;
   /** From 0. */
   phase: number;
+  /** Phases passed without a hit taken, and whether this one still can be. */
+  flawless = 0;
+  private clean = true;
+  private seenHearts = 0;
   /** A heart on the floor, waiting to be picked up. */
   heart: Point | null = null;
   /** Those of the current phase. */
@@ -152,6 +156,8 @@ export class BossFight implements Point {
   update(dt: number, player: FightPlayer): void {
     if (player.dead || this.state === 'done') return;
     this.time += dt;
+    if (player.hearts < this.seenHearts) this.clean = false;
+    this.seenHearts = player.hearts;
     if (this.state === 'intro') {
       if (this.time >= this.introTime) this.begin();
       return;
@@ -182,6 +188,8 @@ export class BossFight implements Point {
     this.assists.drop(this.field);
     this.hunger.drop();
     this.green = this.lastGreen = null;
+    if (this.clean) this.flawless++;
+    this.clean = true;
     if (this.phase === this.def.phases.length - 1) {
       this.enter('defeat');
       return;

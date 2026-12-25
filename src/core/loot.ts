@@ -1,6 +1,8 @@
 /** Boxes, items, dust and crafting. Nothing here draws. */
 import { AFFIX_MAX, type AffixStat, type Item } from '../data/equipment';
 import { BOXES, ITEMS, itemDef, RARITIES, RARITY, SAFETY, type ItemDef, type Rarity } from '../data/items';
+import { DEPTH } from '../data/depth';
+import { clampDepth } from './depth';
 import { slotResource, staffed } from './helpers';
 import { Rng } from './rng';
 import type { RunState } from './run';
@@ -14,19 +16,32 @@ export interface SafetyCount {
   legendary: number;
 }
 
-/** The published odds, before the safety net. */
-export function rollRarity(rng: Rng): Rarity {
+/** The published odds, before the safety net. Depth moves some of common upwards. */
+export function oddsAt(depth = 0): Record<Rarity, number> {
+  const d = clampDepth(depth);
+  const up = DEPTH.odds;
+  return {
+    common: RARITY.common.chance - d * (up.rare + up.epic + up.legendary),
+    uncommon: RARITY.uncommon.chance,
+    rare: RARITY.rare.chance + d * up.rare,
+    epic: RARITY.epic.chance + d * up.epic,
+    legendary: RARITY.legendary.chance + d * up.legendary,
+  };
+}
+
+export function rollRarity(rng: Rng, depth = 0): Rarity {
   let left = rng.next();
+  const odds = oddsAt(depth);
   for (const r of RARITIES) {
-    left -= RARITY[r].chance;
+    left -= odds[r];
     if (left < 0) return r;
   }
   return 'common';
 }
 
 /** The odds, raised when the safety net is due. Updates the count. */
-export function boxRarity(rng: Rng, count: SafetyCount): Rarity {
-  let rarity = rollRarity(rng);
+export function boxRarity(rng: Rng, count: SafetyCount, depth = 0): Rarity {
+  let rarity = rollRarity(rng, depth);
   if (count.epic + 1 >= SAFETY.epic && rarity !== 'legendary') rarity = 'epic';
   if (count.legendary + 1 >= SAFETY.legendary) rarity = 'legendary';
   count.legendary = rarity === 'legendary' ? 0 : count.legendary + 1;
@@ -74,7 +89,7 @@ export function openBox(save: SaveData): Opened | null {
   const box = save.boxes.shift();
   if (!box) return null;
   const rng = saveRng(save);
-  const rarity = boxRarity(rng, save.safety[box.kind]);
+  const rarity = boxRarity(rng, save.safety[box.kind], box.depth);
   const item = makeItem(rng, rng.pick(ITEMS.filter((i) => i.map === box.map && i.rarity === rarity)));
   if (!save.pools.includes(box.map)) save.pools.push(box.map);
   return { item, rarity, dust: keep(save, item) };
@@ -88,7 +103,7 @@ export function earnBoxes(save: SaveData, run: RunState): number {
   if (save.runs % BOXES.refresh === 0) save.stock = BOXES.stock + (staffed(save, 'merchant') ? 1 : 0);
   if (!run.won || !hasItems(run.map)) return 0;
   const count = save.beaten.includes(run.map) ? BOXES.perWin : BOXES.firstWin;
-  for (let i = 0; i < count; i++) save.boxes.push({ kind: 'boss', map: run.map });
+  for (let i = 0; i < count; i++) save.boxes.push({ kind: 'boss', map: run.map, ...(run.depth ? { depth: run.depth } : {}) });
   return count;
 }
 

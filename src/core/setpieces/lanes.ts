@@ -57,11 +57,11 @@ export class Lanes extends SetPiece<LanesEvent> {
   /** The furthest the song has got, so a count-in does not repeat anything. */
   private reached = -Infinity;
 
-  constructor(world: SetPieceWorld, chart: ChartDef, music: Music | null = null) {
+  constructor(world: SetPieceWorld, chart: ChartDef, music: Music | null = null, tempo = 1) {
     super(world);
     this.chart = chart;
     this.music = music;
-    this.clock = new BeatClock(chart.bpm, -LANES.countIn);
+    this.clock = new BeatClock(chart.bpm * tempo, -LANES.countIn);
     this.layout = chart.layout;
     const { squares, boss } = this.spots(chart.layout);
     this.squares = squares;

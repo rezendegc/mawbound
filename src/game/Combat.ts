@@ -22,6 +22,7 @@ import type { CombatOptions, Target } from './combat-types';
 import { combatHandlers } from './combat-input';
 import { Controls } from './controls';
 import { Effects } from './effects';
+import { Outfit } from './Outfit';
 import { PlayerView } from './PlayerView';
 import { drawRoom } from './room';
 import { session } from './session';
@@ -77,7 +78,8 @@ export class Combat {
     this.gear = new Gear(this.stats.rules, this.field, this.focus, this.stats.ruleScale);
     this.abilities = new Abilities(this.loadout.abilities, this.loadout.spell, this.field, this.focus);
     this.areaView = new AreaView(scene, options.room, () => this.sfx.stomp());
-    this.view = new PlayerView(scene, options.look ?? (session.save.firstDawn ? 'dawn' : 'player'));
+    const outfit = new Outfit(scene, session.save.wearing);
+    this.view = new PlayerView(scene, options.look ?? (session.save.firstDawn ? 'dawn' : 'player'), outfit);
     this.abilityView = new AbilityView(scene);
     this.bulletView = new BulletView(scene, FIELD.maxBullets);
     this.fx = new Effects(scene, new Rng(options.seed));
@@ -229,7 +231,10 @@ export class Combat {
     const landed = target.take(damage, angle, knockback);
     if (landed === false) this.fx.float(target.x, target.y - 18, 'BLOCK', PALETTE.d, 0.5);
     else if (typeof landed === 'number') this.fx.number(target.x, target.y - 18, landed, PALETTE.e);
-    else this.fx.hit(target.sprite, target.x, target.y - 18, damage);
+    else {
+      this.fx.hit(target.sprite, target.x, target.y - 18, damage);
+      this.view.hitAt(target.x, target.y);
+    }
   }
 
   private get allTargets(): readonly Target[] {

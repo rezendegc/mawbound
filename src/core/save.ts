@@ -7,13 +7,17 @@ import { RESOURCES, type Resources } from '../data/helpers';
 import { TALENTS } from '../data/talents';
 import { UPGRADES, type UpgradeId } from '../data/upgrades';
 import { DAGGER, WEAPONS } from '../data/weapons';
+import { parseAchievements, parseBounties, parseFeats, noFeats, type Bounty, type Feats } from './rewards';
+import { parseWardrobe } from './wardrobe';
+import type { CosmeticKind } from '../data/cosmetics';
+import { clampDepth } from './depth';
 import { levelFor } from './economy';
 import { noResources, parseHelpers, type Helper } from './helpers';
 import type { SafetyCount } from './loot';
 import { isCheckpoint } from './run';
 import { fitLoadout, giftsOf, weaponSlots } from './unlocks';
 
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 
 export interface SaveData {
   version: number;
@@ -48,7 +52,7 @@ export interface SaveData {
   /** Items owned and not worn. */
   bag: Item[];
   /** Unopened, oldest first. */
-  boxes: { kind: BoxKind; map: number }[];
+  boxes: { kind: BoxKind; map: number; depth?: number }[];
   /** Boxes since the last good one, per kind. */
   safety: Record<BoxKind, SafetyCount>;
   /** Decides what the next box holds. */
@@ -64,6 +68,16 @@ export interface SaveData {
   firstDawn: boolean;
   /** Town scenes already played. */
   seen: string[];
+  /** Deepest Depth tier cleared, per map id. */
+  depth: Record<string, number>;
+  /** Style tokens, the cosmetics they bought, and what is worn. */
+  style: number;
+  cosmetics: string[];
+  wearing: Partial<Record<CosmeticKind, string>>;
+  bounties: Bounty[];
+  bountySeed: number;
+  achievements: string[];
+  feats: Feats;
 }
 
 export const newSave = (): SaveData => ({
@@ -71,6 +85,7 @@ export const newSave = (): SaveData => ({
   abilities: [], spell: 'nova', equipment: [], runs: 0, reached: [], beaten: [], checkpoints: {}, bag: [], boxes: [], safety: { boss: { epic: 0, legendary: 0 }, merchant: { epic: 0, legendary: 0 } },
   boxSeed: 1, dust: 0, stock: BOXES.stock, pools: [],
   prologue: false, firstDawn: false, seen: [],
+  depth: {}, style: 0, cosmetics: [], wearing: {}, bounties: [], bountySeed: 1, achievements: [], feats: noFeats(),
 });
 
 type Json = Record<string, unknown>;
@@ -99,6 +114,8 @@ const MIGRATIONS: readonly ((old: Json) => Json)[] = [
     resources: { wood: Math.ceil(count(old.materials) / 2), ore: Math.floor(count(old.materials) / 2) } }),
   // Helpers can wait at the last gate, and scenes of the ending count as seen. Nothing old changes.
   (old) => ({ ...old, version: 8 }),
+  // Replay content arrived: Depth, bounties, achievements and the wardrobe start empty.
+  (old) => ({ ...old, version: 9 }),
 ];
 
 const isObject = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -143,6 +160,11 @@ const resources = (v: unknown): Resources => {
   return Object.fromEntries(RESOURCES.map((r) => [r, count(at[r])])) as Resources;
 };
 
+const depths = (v: unknown): Record<string, number> => Object.fromEntries(
+  Object.entries(isObject(v) ? v : {}).filter(([map, d]) => count(Number(map)) > 0 && count(d) > 0)
+    .map(([map, d]) => [map, clampDepth(count(d))]),
+);
+
 /** Brings any older save up to date and drops what the game does not know. Throws on a newer or broken one. */
 export function migrate(input: unknown): SaveData {
   if (!isObject(input)) throw new Error('Not a save.');
@@ -173,11 +195,17 @@ export function migrate(input: unknown): SaveData {
     equipment, runs: count(data.runs), reached: maps(data.reached), beaten: maps(data.beaten),
     checkpoints: checkpoints(data.checkpoints),
     bag: [...items(data.bag), ...spare], dust: count(data.dust), stock: Math.min(BOXES.stock + 1, count(data.stock)), pools: maps(data.pools),
-    boxes: list(data.boxes).flatMap((b) => (isObject(b) && count(b.map) ? [{ kind: b.kind === 'merchant' ? 'merchant' as const : 'boss' as const, map: count(b.map) }] : [])),
+    boxes: list(data.boxes).flatMap((b) => (isObject(b) && count(b.map) ? [{
+      kind: b.kind === 'merchant' ? 'merchant' as const : 'boss' as const, map: count(b.map),
+      ...(count(b.depth) ? { depth: clampDepth(count(b.depth)) } : {}),
+    }] : [])),
     safety: { boss: safety(isObject(data.safety) && data.safety.boss), merchant: safety(isObject(data.safety) && data.safety.merchant) },
     boxSeed: count(data.boxSeed) || 1,
     prologue: data.prologue === true, firstDawn: data.firstDawn === true,
     seen: [...new Set(list(data.seen))].filter((id): id is string => typeof id === 'string' && id in SCENES),
+    depth: depths(data.depth), style: count(data.style), ...parseWardrobe(data.cosmetics, data.wearing),
+    bounties: parseBounties(data.bounties), bountySeed: count(data.bountySeed) || 1,
+    achievements: parseAchievements(data.achievements), feats: parseFeats(data.feats),
   };
 }
 
