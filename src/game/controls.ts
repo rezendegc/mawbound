@@ -4,7 +4,9 @@ import type { LaneKey } from '../core/setpieces/chart';
 
 const { KeyCodes } = Phaser.Input.Keyboard;
 /** Standard gamepad button numbers. */
-const PAD = { dash: [0, 4, 6], attack: [2, 5, 7], swap: [3], burst: [1], pause: [9] } as const;
+const PAD = {
+  dash: [0, 4], attack: [5, 7], swap: [3], burst: [1], parry: [6], spell: [2], dawn: [11], pause: [9],
+} as const;
 const PAD_STEPS: Record<LaneKey, number> = { up: 12, down: 13, left: 14, right: 15 };
 type Action = keyof typeof PAD;
 type Handlers = Record<Action, () => void> & {
@@ -22,7 +24,9 @@ export class Controls {
   private readonly on: Handlers;
   private readonly keys: Record<'left' | 'right' | 'up' | 'down', Phaser.Input.Keyboard.Key>;
   private readonly tipped: Record<LaneKey, boolean> = { up: false, down: false, left: false, right: false };
-  private readonly held: Record<Action, boolean> = { dash: false, attack: false, swap: false, burst: false, pause: false };
+  private readonly held: Record<Action, boolean> = {
+    dash: false, attack: false, swap: false, burst: false, parry: false, spell: false, dawn: false, pause: false,
+  };
   private usingPad = false;
 
   /** The callbacks fire once per press, even for presses shorter than a frame. */
@@ -41,14 +45,21 @@ export class Controls {
     keyboard.addKey(KeyCodes.SPACE).on('down', on.dash);
     keyboard.addKey(KeyCodes.E).on('down', on.swap);
     keyboard.addKey(KeyCodes.Q).on('down', on.burst);
+    keyboard.addKey(KeyCodes.F).on('down', on.spell);
+    keyboard.addKey(KeyCodes.R).on('down', on.dawn);
     scene.input.mouse?.disableContextMenu();
     scene.input.on('pointermove', () => { this.usingPad = false; });
     scene.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       this.usingPad = false;
-      if (p.button !== 0) return;
       this.aimAtPointer();
-      on.attack();
+      if (p.button === 0) on.attack();
+      if (p.button === 2) on.parry();
     });
+  }
+
+  /** The attack button is down. */
+  get attacking(): boolean {
+    return this.held.attack || this.scene.input.activePointer.leftButtonDown();
   }
 
   /** Call once per frame. (x, y) is the player, which the mouse aims from. */

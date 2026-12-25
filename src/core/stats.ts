@@ -1,3 +1,4 @@
+import { BLINK } from '../data/abilities';
 import { AFFIX_MAX, AFFIX_TOTAL, MAX_BOSS_HEARTS, MAX_HEARTS, type AffixStat, type Item } from '../data/equipment';
 import { itemDef, RULES, type RuleId, type Traits } from '../data/items';
 import { PLAYER } from '../data/player';
@@ -12,6 +13,8 @@ export interface Kit {
   /** What is worn: at most one per slot. */
   equipment: readonly Item[];
   talents: readonly string[];
+  /** Ids of the abilities owned. */
+  abilities?: readonly string[];
 }
 
 export interface Stats {
@@ -61,6 +64,7 @@ export function finalStats(kit: Kit): Stats {
         distance: dash.distance + traits.dashDistance,
         charges: up('dash') ? dash.charges + up('extraDash') : 0,
         cooldown: dash.cooldown - up('recovery'),
+        ...(kit.abilities?.includes('blink') ? { blink: true, invuln: BLINK.invuln } : {}),
       },
     },
     focusGain: (1 + up('focus')) * (1 + affix('focusGain')),

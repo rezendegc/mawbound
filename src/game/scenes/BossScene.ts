@@ -1,7 +1,8 @@
 import { BossFight } from '../../core/bosses/fight';
-import { applyRun, ownedWeapons } from '../../core/economy';
+import { applyRun } from '../../core/economy';
 import { beatBoss, die, gateRun, type RunState } from '../../core/run';
 import { bossStats } from '../../core/stats';
+import { loadoutOf } from '../../core/unlocks';
 import { BOSS, BOSSES, findBoss } from '../../data/bosses';
 import { PLAYER } from '../../data/player';
 import { WEAPONS } from '../../data/weapons';
@@ -54,7 +55,8 @@ export class BossScene extends StepScene {
     }
 
     this.combat = new Combat(this, {
-      room: def.room, start: def.playerStart, targets: this.targets, seed, hint: '', stats, weapons: params.practice ? undefined : ownedWeapons(session.save),
+      room: def.room, start: def.playerStart, targets: this.targets, seed, hint: '', stats, 
+      loadout: params.practice ? undefined : loadoutOf(session.save),
       boss: (field) => {
         this.fight = new BossFight(def, field, {
           seed, phase: params.phase, intro: params.retry ? BOSS.retryIntro : BOSS.intro,
@@ -65,7 +67,7 @@ export class BossScene extends StepScene {
       retryDelay: BOSS.deathDelay, onDeath: () => this.lose(),
     });
     this.combat.player.hearts = Math.min(this.run.hearts, hearts);
-    this.combat.player.equip(WEAPONS[params.weapon ?? 0]!);
+    if (params.weapon !== undefined) this.combat.player.equip(WEAPONS[params.weapon]!);
     this.overlay = new RunOverlay(this, (i) => this.choose(i));
     if (import.meta.env.DEV && this.registry.get('practice')) this.input.keyboard!.on('keydown-ESC', () => this.scene.start('practice'));
     this.tick(0);
@@ -88,8 +90,11 @@ export class BossScene extends StepScene {
 
   private win(): void {
     beatBoss(this.run, this.combat.player.hearts);
-    this.record();
-    this.overlay.results(this.run, [this.leaveLabel, 'FIGHT AGAIN'], this.params.practice ? [] : [`BOXES TO OPEN IN TOWN: ${session.save.boxes.length}`]);
+    const gifts = this.record();
+    this.overlay.results(this.run, [this.leaveLabel, 'FIGHT AGAIN'], this.params.practice ? [] : [
+      `BOXES TO OPEN IN TOWN: ${session.save.boxes.length}`,
+      ...(gifts.length ? [`IT GIVES BACK: ${gifts.join(', ')}`] : []),
+    ]);
   }
 
   private lose(): void {
@@ -104,10 +109,12 @@ export class BossScene extends StepScene {
     return this.params.practice ? 'PRACTICE MENU' : 'BACK TO TOWN';
   }
 
-  private record(): void {
-    if (this.params.practice) return;
-    applyRun(session.save, this.run);
+  /** Returns what the boss gave. */
+  private record(): string[] {
+    if (this.params.practice) return [];
+    const gifts = applyRun(session.save, this.run);
     session.store();
+    return gifts;
   }
 
   private choose(index: number): void {

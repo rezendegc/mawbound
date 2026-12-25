@@ -1,3 +1,4 @@
+import { ABILITIES, SPELL_IDS, type SpellId } from '../data/abilities';
 import { AFFIX_MAX, MAX_AFFIXES, type Item } from '../data/equipment';
 import { BOXES, itemDef, SAFETY, type BoxKind } from '../data/items';
 import { TALENTS } from '../data/talents';
@@ -6,8 +7,9 @@ import { DAGGER, WEAPONS } from '../data/weapons';
 import { levelFor } from './economy';
 import type { SafetyCount } from './loot';
 import { isCheckpoint } from './run';
+import { fitLoadout, giftsOf, weaponSlots } from './unlocks';
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 export interface SaveData {
   version: number;
@@ -18,6 +20,11 @@ export interface SaveData {
   talents: string[];
   /** Ids of the weapons owned. */
   weapons: string[];
+  /** Ids of the weapons taken into fights: one, or two with the second slot. */
+  loadout: string[];
+  /** Ids of the abilities won back. */
+  abilities: string[];
+  spell: SpellId;
   /** What is worn. */
   equipment: Item[];
   /** Runs ended. */
@@ -43,8 +50,8 @@ export interface SaveData {
 }
 
 export const newSave = (): SaveData => ({
-  version: SAVE_VERSION, gold: 0, materials: 0, xp: 0, upgrades: {}, talents: [], weapons: [DAGGER.id], equipment: [],
-  runs: 0, reached: [], beaten: [], checkpoints: {}, bag: [], boxes: [], safety: { boss: { epic: 0, legendary: 0 }, merchant: { epic: 0, legendary: 0 } },
+  version: SAVE_VERSION, gold: 0, materials: 0, xp: 0, upgrades: {}, talents: [], weapons: [DAGGER.id], loadout: [DAGGER.id],
+  abilities: [], spell: 'nova', equipment: [], runs: 0, reached: [], beaten: [], checkpoints: {}, bag: [], boxes: [], safety: { boss: { epic: 0, legendary: 0 }, merchant: { epic: 0, legendary: 0 } },
   boxSeed: 1, dust: 0, stock: BOXES.stock, pools: [],
 });
 
@@ -60,6 +67,13 @@ const MIGRATIONS: readonly ((old: Json) => Json)[] = [
   // Boxes arrived. Bosses already beaten pay theirs now.
   (old) => ({ ...old, version: 4, equipment: [], stock: BOXES.stock,
     boxes: maps(old.beaten).flatMap((map) => Array.from({ length: BOXES.firstWin }, () => ({ kind: 'boss', map }))) }),
+  // Bosses give weapons and abilities. Those already beaten give theirs now; the sword stays in hand.
+  (old) => {
+    const gifts = maps(old.beaten).map(giftsOf);
+    return { ...old, version: 5, loadout: list(old.weapons).includes('sword') ? ['sword'] : [DAGGER.id],
+      weapons: [...list(old.weapons), ...gifts.flatMap((g) => g.weapons.map((w) => w.id))],
+      abilities: gifts.flatMap((g) => g.abilities) };
+  },
 ];
 
 const isObject = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -113,9 +127,12 @@ export function migrate(input: unknown): SaveData {
   const talents = [...new Set(list(data.talents))]
     .filter((id): id is string => TALENTS.some((t) => t.id === id))
     .slice(0, levelFor(xp));
+  const weapons = WEAPONS.map((w) => w.id).filter((id) => id === DAGGER.id || list(data.weapons).includes(id));
+  const abilities = ABILITIES.map((a) => a.id).filter((id) => list(data.abilities).includes(id));
   return {
     version: SAVE_VERSION, gold: count(data.gold), materials: count(data.materials), xp, upgrades, talents,
-    weapons: WEAPONS.map((w) => w.id).filter((id) => id === DAGGER.id || list(data.weapons).includes(id)),
+    weapons, abilities, loadout: fitLoadout(list(data.loadout), weapons, weaponSlots({ abilities })),
+    spell: SPELL_IDS.find((s) => s === data.spell) ?? 'nova',
     equipment: worn(data.equipment), runs: count(data.runs), reached: maps(data.reached), beaten: maps(data.beaten),
     checkpoints: checkpoints(data.checkpoints),
     bag: items(data.bag), dust: count(data.dust), stock: Math.min(BOXES.stock, count(data.stock)), pools: maps(data.pools),

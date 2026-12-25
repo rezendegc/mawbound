@@ -72,7 +72,7 @@ export class PlayerView {
   /** The drawn shape is the real hit area. */
   private drawSwing(p: Player, x: number, y: number): void {
     const swing = p.swing;
-    if (!swing || swing.phase === 'windup' || swing.phase === 'done') return;
+    if (!swing || swing.weapon.shot || swing.phase === 'windup' || swing.phase === 'done') return;
     const half = (swing.def.arc / 2) * DEG;
     const steps = 12;
     const point = (i: number, r: number) => {
@@ -82,7 +82,7 @@ export class PlayerView {
     const live = swing.phase === 'active';
     const outer = Array.from({ length: steps + 1 }, (_, i) => point(i, swing.range));
     const inner = Array.from({ length: steps + 1 }, (_, i) => point(steps - i, swing.range * (live ? 0.45 : 0.8)));
-    this.over.fillStyle(PALETTE.c, live ? 0.75 : 0.2).fillPoints([...outer, ...inner], true);
+    this.over.fillStyle(swing.heavy ? PALETTE.y : PALETTE.c, live ? 0.75 : 0.2).fillPoints([...outer, ...inner], true);
     if (live) this.over.lineStyle(1, PALETTE.W, 1).strokePoints(outer);
   }
 

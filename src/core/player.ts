@@ -1,8 +1,10 @@
-import type { MeleeWeaponDef, PlayerDef } from '../data/types';
+import { HEAVY, SWAP } from '../data/abilities';
+import type { PlayerDef, WeaponDef } from '../data/types';
 import { InputBuffer } from './buffer';
 import { Dash } from './dash';
 import { pushOut, type Bounds } from './geometry';
-import { Swing, swingDamage, type Circle } from './melee';
+import { damageFor, Swing, swingDamage, swingTime, type Circle } from './melee';
+import { Shots } from './shots';
 
 export interface MoveInput {
   /** Movement direction; longer than 1 is shortened to 1. */
@@ -16,6 +18,7 @@ export type PlayerEvent<T extends Circle = Circle> =
   | { type: 'dash' }
   | { type: 'dashReady' }
   | { type: 'strike'; swing: Swing }
+  | { type: 'heavy' }
   | { type: 'hit'; target: T; damage: number; angle: number; knockback: number };
 
 /** Time is cut into slices this long, so results do not depend on frame rate. */
@@ -28,8 +31,11 @@ export class Player<T extends Circle = Circle> {
   hearts: number;
   /** Debug only: hits do nothing. */
   god = false;
-  weapon: MeleeWeaponDef;
+  weapon: WeaponDef;
   readonly dash: Dash;
+  readonly shots: Shots<T>;
+  /** Multiplies all damage. */
+  power = 1;
   swing: Swing | null = null;
   private readonly def: PlayerDef;
   private readonly bounds: Bounds;
@@ -37,12 +43,20 @@ export class Player<T extends Circle = Circle> {
   private readonly dashBuffer: InputBuffer;
   private readonly attackBuffer: InputBuffer;
   private hurtLeft = 0;
+  /** Pays for the queued Heavy Strike when it starts. */
+  private heavy: (() => boolean) | null = null;
+  private sinceHit = Infinity;
+  private swapLeft = 0;
+  /** The next swing was swapped into right after a hit. */
+  private linked = false;
+  /** Time until an automatic weapon strikes again. */
+  private autoLeft = 0;
   /** The next swing is the first since a dash. */
   private lunging = false;
   private nextStep = 0;
   private sinceSwing = 0;
 
-  constructor(def: PlayerDef, weapon: MeleeWeaponDef, bounds: Bounds, x: number, y: number, blocks: readonly Bounds[] = []) {
+  constructor(def: PlayerDef, weapon: WeaponDef, bounds: Bounds, x: number, y: number, blocks: readonly Bounds[] = []) {
     this.blocks = blocks;
     this.def = def;
     this.weapon = weapon;
@@ -51,6 +65,7 @@ export class Player<T extends Circle = Circle> {
     this.y = y;
     this.hearts = def.hearts;
     this.dash = new Dash(def.dash);
+    this.shots = new Shots(bounds);
     this.dashBuffer = new InputBuffer(def.inputBuffer);
     this.attackBuffer = new InputBuffer(def.inputBuffer);
   }
@@ -81,13 +96,35 @@ export class Player<T extends Circle = Circle> {
   }
 
   pressAttack(): void {
-    this.attackBuffer.press();
+    if (!this.weapon.auto) this.attackBuffer.press();
   }
 
-  equip(weapon: MeleeWeaponDef): void {
+  /** Strikes as soon as the current swing or dash is over, if `pay` then returns true. */
+  pressHeavy(pay: () => boolean): void {
+    this.heavy = pay;
+  }
+
+  /** Damage of this many seconds of normal attacks with the held weapon. */
+  worth(seconds: number): number {
+    return damageFor(this.weapon, this.def.baseDps, seconds) * this.power;
+  }
+
+  /** Changes weapon in a fight. Returns false if it is too soon after the last change. */
+  swap(weapon: WeaponDef): boolean {
+    if (this.swapLeft > 1e-9 || weapon === this.weapon) return false;
+    this.equip(weapon);
+    this.swapLeft = SWAP.cooldown;
+    this.linked = this.sinceHit <= SWAP.window;
+    return true;
+  }
+
+  equip(weapon: WeaponDef): void {
     this.weapon = weapon;
     this.swing = null;
     this.nextStep = 0;
+    this.heavy = null;
+    this.linked = false;
+    this.autoLeft = swingTime(weapon.combo[0]!);
   }
 
   /** Returns true if the hit cost hearts. */
@@ -109,6 +146,8 @@ export class Player<T extends Circle = Circle> {
   /** Drops what the player was doing, before something else takes over. */
   halt(): void {
     this.swing = null;
+    this.heavy = null;
+    this.shots.clear();
     this.dashBuffer.clear();
     this.attackBuffer.clear();
   }
@@ -134,23 +173,75 @@ export class Player<T extends Circle = Circle> {
         events.push({ type: 'dash' });
       }
     }
-    if (this.attackBuffer.pending && !this.swing && !this.dash.active) {
-      this.attackBuffer.clear();
-      this.swing = new Swing(this.weapon, this.nextStep, input.aim, this.lunging ? this.def.lungeReach ?? 1 : 1);
-      this.lunging = false;
-    }
+    this.startSwing(input.aim, events);
 
     const dashing = this.dash.active;
     const charges = this.dash.charges;
     const slide = this.dash.tick(dt);
     if (this.dash.charges > charges) events.push({ type: 'dashReady' });
     const speed = dashing ? 0 : this.def.moveSpeed * scale * (this.swing ? this.swing.weapon.moveFactor : 1);
-    this.moveBy(slide.x + input.moveX * speed * dt, slide.y + input.moveY * speed * dt);
+    this.moveBy(slide.x + input.moveX * speed * dt, slide.y + input.moveY * speed * dt, dashing && !!this.def.dash.blink);
 
+    this.sinceHit += dt;
+    this.swapLeft = Math.max(0, this.swapLeft - dt);
     this.tickSwing(dt, input.aim, targets, events);
+    this.tickAuto(dt, targets, events);
+    for (const { target, shot } of this.shots.update(dt, this, targets)) {
+      this.land(target, shot.damage, shot.angle, shot.knockback, events);
+    }
     this.dashBuffer.tick(dt);
     this.attackBuffer.tick(dt);
     this.hurtLeft = Math.max(0, this.hurtLeft - dt);
+  }
+
+  private startSwing(aim: number, events: PlayerEvent<T>[]): void {
+    const wanted = this.heavy ?? (this.attackBuffer.pending ? () => true : null);
+    if (!wanted || this.swing || this.dash.active || (this.weapon.shot?.returns && this.shots.out)) return;
+    const heavy = this.heavy !== null;
+    this.heavy = null;
+    this.attackBuffer.clear();
+    if (!wanted()) return;
+    this.swing = new Swing(this.weapon, this.nextStep, aim, {
+      heavy, reach: this.lunging ? this.def.lungeReach : 1, bonus: this.link(),
+    });
+    this.lunging = false;
+    if (heavy) events.push({ type: 'heavy' });
+  }
+
+  /** Uses up the bonus for a well-timed swap. */
+  private link(): number {
+    const bonus = this.linked ? SWAP.bonus : 1;
+    this.linked = false;
+    return bonus;
+  }
+
+  private land(target: T, damage: number, angle: number, knockback: number, events: PlayerEvent<T>[]): void {
+    this.sinceHit = 0;
+    events.push({ type: 'hit', target, damage, angle, knockback });
+  }
+
+  private throwShot(swing: Swing): void {
+    const { shot, pierce, knockback } = swing.weapon;
+    // A glaive hits twice, so each way deals half.
+    const damage = swing.damage(this.def.baseDps, Infinity) * this.power * (shot!.returns ? 0.5 : 1);
+    this.shots.add({
+      ...shot!, x: this.x, y: this.y, angle: swing.angle, left: swing.range, returns: !!shot!.returns, damage, knockback,
+      radius: shot!.radius * (swing.heavy ? 1.6 : 1), pierce: swing.heavy ? Infinity : pierce,
+    });
+  }
+
+  private tickAuto(dt: number, targets: readonly T[], events: PlayerEvent<T>[]): void {
+    const { weapon } = this;
+    if (!weapon.auto) return;
+    this.autoLeft -= dt * (this.def.attackSpeed ?? 1);
+    if (this.autoLeft > 1e-9) return;
+    const gap = (t: T) => Math.hypot(t.x - this.x, t.y - this.y) - t.radius;
+    const near = targets.filter((t) => gap(t) <= weapon.range).sort((a, b) => gap(a) - gap(b))[0];
+    // Ready and waiting while nothing is near.
+    this.autoLeft = near ? this.autoLeft + swingTime(weapon.combo[0]!) : 0;
+    if (!near) return;
+    const damage = swingDamage(weapon, 0, this.def.baseDps) * this.link() * this.power;
+    this.land(near, damage, Math.atan2(near.y - this.y, near.x - this.x), weapon.knockback, events);
   }
 
   private tickSwing(dt: number, aim: number, targets: readonly T[], events: PlayerEvent<T>[]): void {
@@ -162,15 +253,16 @@ export class Player<T extends Circle = Circle> {
     }
     const before = swing.phase;
     swing.tick(dt * (this.def.attackSpeed ?? 1), aim);
-    if (before === 'windup' && swing.phase !== 'windup') events.push({ type: 'strike', swing });
-    for (const target of swing.strike(this.x, this.y, targets)) {
-      events.push({
-        type: 'hit',
-        target,
-        damage: swingDamage(swing.weapon, swing.step, this.def.baseDps),
-        angle: Math.atan2(target.y - this.y, target.x - this.x),
-        knockback: swing.weapon.knockback,
-      });
+    const { shot, knockback } = swing.weapon;
+    if (before === 'windup' && swing.phase !== 'windup') {
+      events.push({ type: 'strike', swing });
+      if (shot) this.throwShot(swing);
+    }
+    for (const target of shot ? [] : swing.strike(this.x, this.y, targets)) {
+      const dx = target.x - this.x;
+      const dy = target.y - this.y;
+      this.land(target, swing.damage(this.def.baseDps, Math.hypot(dx, dy)) * this.power, Math.atan2(dy, dx),
+        knockback * (swing.heavy ? HEAVY.knockback : 1), events);
     }
     if (swing.phase === 'done') this.endSwing();
   }
@@ -184,11 +276,11 @@ export class Player<T extends Circle = Circle> {
     this.sinceSwing = 0;
   }
 
-  private moveBy(dx: number, dy: number): void {
+  private moveBy(dx: number, dy: number, through: boolean): void {
     const b = this.bounds;
     const r = this.def.hitboxRadius;
     this.x = Math.min(b.x + b.width - r, Math.max(b.x + r, this.x + dx));
     this.y = Math.min(b.y + b.height - r, Math.max(b.y + r, this.y + dy));
-    pushOut(this, r, this.blocks);
+    if (!through) pushOut(this, r, this.blocks);
   }
 }

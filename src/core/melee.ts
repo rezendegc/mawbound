@@ -1,4 +1,5 @@
-import type { MeleeWeaponDef, SwingDef } from '../data/types';
+import { HEAVY } from '../data/abilities';
+import type { SwingDef, WeaponDef } from '../data/types';
 import { angleDiff, DEG } from './geometry';
 
 export interface Circle {
@@ -28,7 +29,7 @@ export function arcHits(
 export const swingTime = (s: SwingDef): number => s.windup + s.active + s.recover;
 
 /** Splits the weapon's DPS over its combo by weight, so retiming a weapon keeps its DPS. */
-export function swingDamage(weapon: MeleeWeaponDef, step: number, baseDps: number): number {
+export function swingDamage(weapon: WeaponDef, step: number, baseDps: number): number {
   let time = 0;
   let weight = 0;
   for (const s of weapon.combo) {
@@ -38,28 +39,44 @@ export function swingDamage(weapon: MeleeWeaponDef, step: number, baseDps: numbe
   return (baseDps * weapon.dpsFactor * time * weapon.combo[step]!.weight) / weight;
 }
 
-/** Damage of the weapon's average swing, which Burst multiplies. */
-export function weaponDamage(weapon: MeleeWeaponDef, baseDps: number): number {
-  const time = weapon.combo.reduce((sum, s) => sum + swingTime(s), 0);
-  return (baseDps * weapon.dpsFactor * time) / weapon.combo.length;
+/** Damage of this many seconds of a weapon's normal attacks. */
+export const damageFor = (weapon: WeaponDef, baseDps: number, seconds: number): number =>
+  baseDps * weapon.dpsFactor * seconds;
+
+/** The weapon's swing, longer and wider. */
+const heavySwing = (combo: SwingDef): SwingDef => ({
+  windup: HEAVY.windup, active: HEAVY.active, recover: HEAVY.recover,
+  arc: Math.min(360, combo.arc * HEAVY.arc), reach: HEAVY.reach, weight: 1,
+});
+
+export interface SwingExtra {
+  /** Multiplies the reach. */
+  reach?: number;
+  /** Multiplies the damage. */
+  bonus?: number;
+  heavy?: boolean;
 }
 
 /** One swing in progress. Tracks who it has already hit. */
 export class Swing {
-  readonly weapon: MeleeWeaponDef;
+  readonly weapon: WeaponDef;
   readonly step: number;
   readonly def: SwingDef;
   /** Follows the aim during windup, then locks. */
   angle: number;
+  readonly heavy: boolean;
+  readonly bonus: number;
   private readonly reach: number;
   private time = 0;
   private readonly hit = new Set<Circle>();
 
-  constructor(weapon: MeleeWeaponDef, step: number, angle: number, reach = 1) {
+  constructor(weapon: WeaponDef, step: number, angle: number, { reach = 1, bonus = 1, heavy = false }: SwingExtra = {}) {
     this.reach = reach;
+    this.bonus = bonus;
+    this.heavy = heavy;
     this.weapon = weapon;
     this.step = step;
-    this.def = weapon.combo[step]!;
+    this.def = heavy ? heavySwing(weapon.combo[step]!) : weapon.combo[step]!;
     this.angle = angle;
   }
 
@@ -74,6 +91,14 @@ export class Swing {
     return t < swingTime(this.def) ? 'recover' : 'done';
   }
 
+  /** Damage to a target whose center is this far away. */
+  damage(baseDps: number, distance: number): number {
+    const { tip } = this.weapon;
+    const near = tip && distance < this.range - tip.length ? tip.near : 1;
+    const base = this.heavy ? damageFor(this.weapon, baseDps, HEAVY.damage) : swingDamage(this.weapon, this.step, baseDps);
+    return base * near * this.bonus;
+  }
+
   tick(dt: number, aim: number): void {
     if (this.phase === 'windup') this.angle = aim;
     this.time += dt;
@@ -86,7 +111,7 @@ export class Swing {
     const fresh = targets
       .filter((t) => !this.hit.has(t) && arcHits(x, y, this.angle, this.range, this.def.arc, t))
       .sort((a, b) => dist(a) - dist(b))
-      .slice(0, Math.max(0, this.weapon.pierce - this.hit.size));
+      .slice(0, Math.max(0, (this.heavy ? Infinity : this.weapon.pierce) - this.hit.size));
     for (const t of fresh) this.hit.add(t);
     return fresh;
   }

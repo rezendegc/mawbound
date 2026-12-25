@@ -7,7 +7,7 @@ All numbers are starting values. They live in `src/data/`, never in logic.
 - Player sprite 16x24, **hitbox a 3 px radius circle**, drawn as a bright dot while bullets are near.
 - Move 90 px/s, up to about 115. Instant start and stop, no slide.
 - Health is **hearts**: 4 at the start, at most 5 in a boss fight and 7 in the arenas. A normal bullet costs 1, a heavy hit 2. 1.0 s of invulnerability after a hit.
-- Keyboard and mouse: WASD, aim with mouse, LMB attack, RMB skill, Space dash, Q burst, E swap/interact. Gamepad: twin-stick.
+- Keyboard and mouse: WASD, aim with mouse, LMB attack (hold: Heavy Strike), RMB parry, F spell, Space dash, Q burst, R Dawn, E swap/interact. Gamepad: twin-stick.
 
 ## Dash
 64 px in 0.13 s, invulnerable for 0.18 s, cooldown 1.5 s down to 1.0 s, charges 1 up to 2. Not owned at the start of map 1: it is the **first thing the player buys**, for 30 gold, which even a failed first run pays for.
@@ -16,31 +16,33 @@ All numbers are starting values. They live in `src/data/`, never in logic.
 - **Graze:** a bullet passing within 14 px of the hitbox gives 5 Focus, once per bullet, at most 40 per second. Tiny spark and tick sound.
 - Hitting an enemy from under 40 px away gives 3 Focus.
 - Focus is 0-100 and does not drain during a fight.
-- **Burst** (100 Focus, owned from the start): clears bullets within 48 px and deals 3x weapon damage.
+- **Burst** (100 Focus, owned from the start): clears bullets within 48 px and deals 0.9 s of weapon damage.
 - Heavy Strike, spells and staffs spend Focus too, so aggressive dodging fuels damage.
 
 ## Weapon families
+Seconds of weapon damage: abilities are measured in how long normal attacks would need for the same damage, so slow weapons do not get stronger ones. One weapon is taken into a fight, two after boss 2; they are chosen in the kit.
+
 Range increases with each unlock, but damage falls with range, so short weapons stay worth using. Item tier never changes damage.
 
 | Family | Unlocked by | Range | DPS factor | Feel |
 |---|---|---|---|---|
 | Dagger | Start | 22 px | 1.60 | Fast stabs, can attack while moving at full speed |
 | Sword | Merchant, 120 gold | 34 px | 1.35 | 120 degree arc, third hit is wider |
-| Spear | Boss 1 | 52 px | 1.15 | Thrust, pierces, bonus at the tip |
+| Spear | Boss 1 | 52 px | 1.15 | Thrust, pierces; 70% damage closer than the last 20 px |
 | Chain | Boss 2 | 76 px | 1.00 | Slow sweep, erases small bullets it touches |
-| Glaive | Boss 3 | 110 px | 0.90 | Thrown, returns, hits both ways |
-| Staff | Boss 4 | 240 px | 0.75 | Bolts; charged shot costs 20 Focus |
-| Grimoire | Boss 5 | Orbit, 60 px | 0.65 | Automatic orbiting pages; frees you to only dodge |
+| Glaive | Boss 3 | 110 px | 0.90 | Thrown, returns, half damage each way; one at a time |
+| Staff | Boss 4 | 240 px | 0.75 | Bolts; Heavy Strike costs 20 Focus |
+| Grimoire | Boss 5 | Orbit, 60 px | 0.65 | Strikes the nearest enemy every 0.3 s by itself; frees you to only dodge |
 
 ## Abilities stolen in the prologue
 | Returned by | Ability | Effect |
 |---|---|---|
-| Boss 1 | Heavy Strike | Hold attack 0.6 s, costs 25 Focus, 2.5x damage |
-| Boss 2 | Second weapon slot | Swap instantly; a swap within 0.5 s of a hit deals +30% |
-| Boss 3 | Parry | 0.15 s window, reflects small bullets, 4 s cooldown |
-| Boss 4 | Spells | One spell slot: Nova, Frost Field or Chain Spark |
-| Boss 5 | Blink | Dash crosses walls and lasers |
-| Boss 6 | Dawn (ultimate) | Once per fight: 4 s of double damage and no Focus costs |
+| Boss 1 | Heavy Strike | Hold attack 0.6 s, costs 25 Focus, 1.2 s of weapon damage, longer and wider |
+| Boss 2 | Second weapon slot | Swap instantly, once per second; a swap within 0.5 s of a hit gives the next swing +30% |
+| Boss 3 | Parry | 0.15 s window, sends bullets up to 4 px back at your aim, 4 s cooldown |
+| Boss 4 | Spells | One spell slot, 1 s cooldown: Nova (40 Focus, 80 px blast), Frost Field (35, bullets at half speed for 4 s) or Chain Spark (30, jumps to 3 more) |
+| Boss 5 | Blink | Dash crosses rocks and lasers: 0.26 s invulnerable |
+| Boss 6 | Dawn (ultimate) | Once per fight: 4 s of double damage and no Focus costs (Burst at most once per second) |
 
 ## Hard but fair
 Difficulty comes from reading, positioning and rhythm. The player should always know what hit them and what to do next time. Retry takes under 2 s.

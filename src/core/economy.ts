@@ -1,11 +1,11 @@
 import { XP } from '../data/progression';
 import { TALENTS } from '../data/talents';
 import { UPGRADES, type UpgradeId } from '../data/upgrades';
-import type { MeleeWeaponDef } from '../data/types';
-import { WEAPON_PRICES, WEAPONS } from '../data/weapons';
+import { WEAPON_PRICES } from '../data/weapons';
 import { earnBoxes } from './loot';
 import { isCheckpoint, type RunState } from './run';
 import type { SaveData } from './save';
+import { grant, holdWeapon } from './unlocks';
 
 const def = (id: UpgradeId) => UPGRADES.find((u) => u.id === id)!;
 
@@ -25,14 +25,13 @@ export function buy(save: SaveData, id: UpgradeId): boolean {
   return true;
 }
 
-export const ownedWeapons = (save: SaveData): MeleeWeaponDef[] => WEAPONS.filter((w) => save.weapons.includes(w.id));
-
-/** Returns false, changing nothing, if it is owned, not for sale or too dear. */
+/** The new weapon goes in hand. Returns false, changing nothing, if it is owned, not for sale or too dear. */
 export function buyWeapon(save: SaveData, id: string): boolean {
   const price = WEAPON_PRICES[id];
   if (price === undefined || save.weapons.includes(id) || save.gold < price) return false;
   save.gold -= price;
   save.weapons.push(id);
+  holdWeapon(save, id);
   return true;
 }
 
@@ -64,13 +63,15 @@ export function reachCheckpoint(save: SaveData, run: RunState): boolean {
   return true;
 }
 
-/** Call once, when a run is over. */
-export function applyRun(save: SaveData, run: RunState): void {
-  if (run.stage !== 'over') return;
+/** Call once, when a run is over. Returns the names of the weapons and abilities it gave. */
+export function applyRun(save: SaveData, run: RunState): string[] {
+  if (run.stage !== 'over') return [];
   save.runs++;
   save.gold += run.gold;
   save.materials += run.materials;
   save.xp += run.xp;
   earnBoxes(save, run);
-  if (run.won && !save.beaten.includes(run.map)) save.beaten.push(run.map);
+  if (!run.won) return [];
+  if (!save.beaten.includes(run.map)) save.beaten.push(run.map);
+  return grant(save, run.map);
 }

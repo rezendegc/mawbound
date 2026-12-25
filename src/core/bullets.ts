@@ -103,6 +103,26 @@ export class BulletPool {
     return before - this.count;
   }
 
+  /** Removes the bullets `test` picks. `onClear` gets where each was. */
+  clearWhere(test: (x: number, y: number, radius: number) => boolean, onClear: (x: number, y: number) => void): void {
+    for (let i = this.count - 1; i >= 0; i--) {
+      const x = this.x[i]!;
+      const y = this.y[i]!;
+      if (!test(x, y, this.radius[i]!)) continue;
+      onClear(x, y);
+      this.remove(i);
+    }
+  }
+
+  /** Takes back part of the last step for bullets in a circle. */
+  slow(dt: number, x: number, y: number, radius: number, part: number): void {
+    for (let i = 0; i < this.count; i++) {
+      if (Math.hypot(this.x[i]! - x, this.y[i]! - y) > radius) continue;
+      this.x[i]! -= this.vx[i]! * dt * part;
+      this.y[i]! -= this.vy[i]! * dt * part;
+    }
+  }
+
   copyFrom(other: BulletPool): void {
     this.count = other.count;
     for (let c = 0; c < this.columns.length; c++) this.columns[c]!.set(other.columns[c]!.subarray(0, other.count));

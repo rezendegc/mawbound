@@ -1,0 +1,40 @@
+import type * as Phaser from 'phaser';
+import type { Field } from '../core/field';
+import type { Bounds, Point } from '../core/geometry';
+import type { Circle } from '../core/melee';
+import type { Stats } from '../core/stats';
+import type { Loadout } from '../core/unlocks';
+import type { Vitals } from '../core/vitals';
+
+/** Something the player can hit. */
+export interface Target extends Circle {
+  readonly sprite: Phaser.GameObjects.Sprite;
+  take(damage: number, angle: number, knockback: number): void;
+  update(dt: number): void;
+}
+
+/** A target that can start set pieces. */
+export interface BossTarget extends Target {
+  x: number;
+  y: number;
+  readonly vitals: Vitals;
+}
+
+export interface CombatOptions {
+  room: Bounds;
+  start: Point;
+  targets: readonly Target[];
+  /** One of the targets, or what builds it from the field. Needed for attacks with set pieces. */
+  boss?: BossTarget | ((field: Field) => BossTarget);
+  seed: number;
+  /** The player's kit. Without it: the base player, with Dash. */
+  stats?: Stats;
+  /** Weapons and abilities. Without it: all of them, and C changes the spell. */
+  loadout?: Loadout;
+  hint: string;
+  /** Seconds between dying and the next try. */
+  retryDelay: number;
+  onRetry?: () => void;
+  /** If set, death is final and this is called instead of a retry. */
+  onDeath?: () => void;
+}

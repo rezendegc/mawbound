@@ -26,6 +26,8 @@ export interface DashDef {
   /** Seconds to refill one charge, counted from the start of the dash. */
   cooldown: number;
   charges: number;
+  /** Dashes pass through rocks. */
+  blink?: boolean;
 }
 
 /** One swing in a weapon's combo. Times in seconds. */
@@ -42,7 +44,7 @@ export interface SwingDef {
   weight: number;
 }
 
-export interface MeleeWeaponDef {
+export interface WeaponDef {
   id: string;
   name: string;
   /** px from the player's center to the far edge of the hit area. */
@@ -57,6 +59,29 @@ export interface MeleeWeaponDef {
   /** Seconds without attacking before the combo starts over. */
   comboReset: number;
   combo: readonly SwingDef[];
+  /** For the kit screen. */
+  text: string;
+  /** The map whose boss gives it. */
+  boss?: number;
+  /** Hits closer than the last `length` px of the range deal only `near` of their damage. */
+  tip?: { length: number; near: number };
+  /** Swings erase small bullets they touch. */
+  sweeps?: boolean;
+  /** Swings throw this instead of hitting an area. */
+  shot?: ShotDef;
+  /** Hits the nearest enemy in range by itself, once per combo step. Clicks do nothing. */
+  auto?: boolean;
+  /** Focus for a Heavy Strike, if not the usual. */
+  heavyCost?: number;
+}
+
+export interface ShotDef {
+  kind: 'glaive' | 'bolt';
+  /** px/s */
+  speed: number;
+  radius: number;
+  /** Comes back to the player, hits again on the way, and must be back before the next throw. */
+  returns?: boolean;
 }
 
 export interface HazardDef {
@@ -87,8 +112,8 @@ export interface BurstDef {
   cost: number;
   /** Bullets and enemies within this many px are hit. */
   radius: number;
-  /** Times the weapon's average swing. */
-  damageFactor: number;
+  /** In seconds of the weapon's normal attacks. */
+  damage: number;
 }
 
 export interface FieldDef {

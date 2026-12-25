@@ -19,6 +19,7 @@ export const IMPACT = {
   burstStop: 0.08,
   burstTime: 0.3,
   burstPush: 10,
+  boltTime: 0.15,
   dashGhosts: 5,
   dashGhostTime: 0.2,
 };

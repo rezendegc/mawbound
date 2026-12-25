@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyRun, buy, buyWeapon, freePoints, learn, levelFor, ownedWeapons, respec, upgradeCost } from '../src/core/economy';
+import { applyRun, buy, buyWeapon, freePoints, learn, levelFor, respec, upgradeCost } from '../src/core/economy';
 import { die, gateRun, newRun, clearArena } from '../src/core/run';
 import { exportSave, importSave, migrate, newSave, SAVE_VERSION } from '../src/core/save';
 import { expectedKit, kitGain, summary } from '../src/core/sim';
@@ -10,7 +10,7 @@ import { PLAYER } from '../src/data/player';
 import { BOSS_TARGETS, XP } from '../src/data/progression';
 import { TALENTS } from '../src/data/talents';
 import { UPGRADES } from '../src/data/upgrades';
-import { DAGGER, SWORD, WEAPON_PRICES } from '../src/data/weapons';
+import { DAGGER, WEAPON_PRICES } from '../src/data/weapons';
 
 const allUpgrades = Object.fromEntries(UPGRADES.map((u) => [u.id, u.max]));
 
@@ -109,12 +109,12 @@ describe('save', () => {
 
   it('starts with the dagger alone, and sells the sword once', () => {
     const save = newSave();
-    expect(ownedWeapons(save)).toEqual([DAGGER]);
+    expect(save.weapons).toEqual(['dagger']);
     expect(buyWeapon(save, 'sword')).toBe(false);
     save.gold = 500;
     expect(buyWeapon(save, 'sword')).toBe(true);
     expect(save.gold).toBe(500 - WEAPON_PRICES.sword!);
-    expect(ownedWeapons(save)).toEqual([DAGGER, SWORD]);
+    expect(save).toMatchObject({ weapons: ['dagger', 'sword'], loadout: ['sword'] });
     expect(buyWeapon(save, 'sword')).toBe(false);
     expect(importSave(exportSave(save))).toEqual(save);
     expect(migrate({ ...save, version: 1, weapons: undefined }).weapons).toEqual(['dagger']);

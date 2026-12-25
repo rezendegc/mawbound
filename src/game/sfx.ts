@@ -13,6 +13,26 @@ export class Sfx {
     this.tone('square', 1400 + 900 * strength, 1400 + 900 * strength, 0.025, 0.03);
   }
 
+  swap(): void {
+    this.tone('triangle', 700, 1100, 0.06, 0.06);
+  }
+
+  heavy(): void {
+    this.tone('sawtooth', 260, 70, 0.2, 0.12);
+  }
+
+  parry(): void {
+    this.tone('triangle', 1900, 2600, 0.12, 0.1);
+  }
+
+  cast(): void {
+    this.tone('sine', 420, 1300, 0.25, 0.1);
+  }
+
+  dawn(): void {
+    for (const f of [440, 660, 880]) this.tone('triangle', f, f * 1.5, 0.6, 0.06);
+  }
+
   burst(): void {
     this.tone('sawtooth', 500, 60, 0.35, 0.12);
   }

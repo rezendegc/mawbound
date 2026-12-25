@@ -1,11 +1,14 @@
 /** The kit (what is worn and carried), boxes, the merchant and crafting. */
 import { buyWeapon } from '../core/economy';
 import { affixText, boxPrice, buyBox, craft, craftable, dustFor, grind, merchantMap, takeOff, wear } from '../core/loot';
+import { weaponSlots } from '../core/unlocks';
+import { SPELLS } from '../data/abilities';
 import { SLOTS, type Item, type Slot } from '../data/equipment';
 import { BOXES, itemDef, RARITIES, RARITY, SAFETY, type ItemDef, type Rarity } from '../data/items';
 import { PALETTE } from '../data/palette';
 import { WEAPON_PRICES, WEAPONS } from '../data/weapons';
 import { session } from '../game/session';
+import { spellView, weaponView } from './loadout-menus';
 import type { MenuContext } from './menus';
 import type { PanelRow, PanelView } from './Panel';
 
@@ -46,18 +49,25 @@ export const kitView = (context: MenuContext) => (): PanelView => {
     const item = wornIn(slot);
     const spare = save.bag.filter((i) => i.slot === slot).length;
     return {
-      label: slot, middle: item ? defOf(item).name : '-', tint: item && RARITY_COLOR[defOf(item).rarity],
+      label: slot === 'weapon' ? 'WEAPON CHARM' : slot, middle: item ? defOf(item).name : '-', tint: item && RARITY_COLOR[defOf(item).rarity],
       right: spare ? `${spare} IN BAG` : '', dim: !item && !spare,
       note: item ? itemLines(item) : spare ? 'PRESS E TO CHOOSE ONE' : 'BOXES FROM BOSSES HOLD ITEMS',
       act: () => panel.open(slotView(context, slot)),
     };
   });
+  const held = Array.from({ length: weaponSlots(save) }, (_, i): PanelRow => ({
+    label: i ? 'SECOND WEAPON' : 'WEAPON IN HAND', middle: WEAPONS.find((w) => w.id === save.loadout[i])?.name ?? '-',
+    right: `${save.weapons.length} OWNED`, note: 'PRESS E TO CHOOSE', act: () => panel.open(weaponView(context, i)),
+  }));
+  if (save.abilities.includes('spells')) {
+    held.push({ label: 'SPELL', middle: SPELLS[save.spell].name, note: SPELLS[save.spell].text, act: () => panel.open(spellView(context)) });
+  }
   const spare = save.bag.filter((i) => ['common', 'uncommon'].includes(defOf(i).rarity));
   return {
     title: 'YOUR KIT', noteLines: 2,
     lines: [`GOLD: ${save.gold}  MATERIALS: ${save.materials}  DUST: ${save.dust}  BAG: ${save.bag.length}/${BOXES.bag}`],
     rows: [
-      ...rows,
+      ...held, ...rows,
       { label: 'OPEN A BOX', right: String(save.boxes.length), dim: !save.boxes.length, act: () => context.openBox() },
       ...(spare.length ? [{
         label: 'TURN ALL COMMON AND UNCOMMON SPARES INTO DUST', right: `+${spare.reduce((s, i) => s + dustFor(i), 0)}`,
@@ -113,7 +123,7 @@ export const merchantView = (context: MenuContext) => (): PanelView => {
     const price = WEAPON_PRICES[w.id]!;
     return {
       label: w.name, right: owned ? 'OWNED' : `${price} G`, dim: owned || save.gold < price,
-      note: owned ? 'SWAP WITH E DURING A RUN' : 'LONGER REACH, HITS SEVERAL ENEMIES',
+      note: owned ? 'CHOOSE WHAT TO HOLD IN YOUR KIT (I)' : w.text,
       act: () => { if (buyWeapon(save, w.id)) session.store(); },
     };
   });

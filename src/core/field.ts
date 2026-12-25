@@ -38,6 +38,8 @@ export class Field {
   actor: FieldActor | null = null;
   /** px from the hitbox to the closest danger. */
   nearest = Infinity;
+  /** Bullets in this circle lose `part` of their speed. */
+  frost: (Point & { radius: number; part: number }) | null = null;
   /** Time passed since the last step, for smooth drawing. */
   lag = 0;
   private readonly def: FieldDef;
@@ -66,6 +68,7 @@ export class Field {
     this.clear();
     this.runner = null;
     this.actor = null;
+    this.frost = null;
     this.lag = 0;
   }
 
@@ -98,6 +101,7 @@ export class Field {
     this.runner?.tick(FIELD_STEP, player, this.bullets, this.areas);
     this.actor?.step(FIELD_STEP, player, this.bullets, this.areas);
     this.bullets.step(FIELD_STEP, player.x, player.y);
+    if (this.frost) this.bullets.slow(FIELD_STEP, this.frost.x, this.frost.y, this.frost.radius, this.frost.part);
     this.nearest = Infinity;
     if (player.dead) return;
     this.touchActor(player);

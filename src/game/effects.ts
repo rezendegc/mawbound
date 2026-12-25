@@ -112,6 +112,18 @@ export class Effects {
     }, () => ring.destroy());
   }
 
+  /** A jagged line through these points. */
+  bolt(points: readonly { x: number; y: number }[]): void {
+    const line = this.scene.add.graphics().setDepth(55);
+    points.slice(1).forEach((to, i) => {
+      const from = points[i]!;
+      const x = (from.x + to.x) / 2 + this.rng.int(-6, 6);
+      const y = (from.y + to.y) / 2 + this.rng.int(-6, 6);
+      line.lineStyle(2, PALETTE.c).lineBetween(from.x, from.y, x, y).lineBetween(x, y, to.x, to.y);
+    });
+    this.play(IMPACT.boltTime, (t) => line.setAlpha(1 - t), () => line.destroy());
+  }
+
   ghost(sprite: Phaser.GameObjects.Sprite): void {
     const g = this.scene.add.image(sprite.x, sprite.y, sprite.texture.key, sprite.frame.name)
       .setOrigin(sprite.originX, sprite.originY).setFlipX(sprite.flipX).setDepth(sprite.depth - 1)

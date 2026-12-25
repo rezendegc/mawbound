@@ -1,8 +1,9 @@
 import type * as Phaser from 'phaser';
 import { Encounter } from '../../core/enemies/encounter';
 import { checkpointRun, clearArena, die, newRun, takeDoor, type RunState } from '../../core/run';
-import { applyRun, ownedWeapons, reachCheckpoint } from '../../core/economy';
+import { applyRun, reachCheckpoint } from '../../core/economy';
 import { finalStats } from '../../core/stats';
+import { loadoutOf } from '../../core/unlocks';
 import { planArena } from '../../core/waves';
 import { LAYOUTS, MEADOW_ROOM, SPAWNS } from '../../data/meadow';
 import { PALETTE } from '../../data/palette';
@@ -51,10 +52,10 @@ export class RunScene extends StepScene {
     this.run = from
       ? checkpointRun(seed, stats.player.hearts, from, 1, stats.goldGain)
       : newRun(seed, stats.player.hearts, 1, session.save.runs === 0, stats.goldGain);
-    const weapons = ownedWeapons(session.save);
-    const hint = HINT + (weapons.length > 1 ? ' - E SWAP WEAPON' : '') + (import.meta.env.DEV ? TEST_HINT : '');
+    const loadout = loadoutOf(session.save);
+    const hint = HINT + (loadout.weapons.length > 1 ? ' - E SWAP WEAPON' : '') + (import.meta.env.DEV ? TEST_HINT : '');
     this.combat = new Combat(this, {
-      room: MEADOW_ROOM, start: LAYOUTS[0]!.start, targets: this.targets, seed, hint, stats, weapons,
+      room: MEADOW_ROOM, start: LAYOUTS[0]!.start, targets: this.targets, seed, hint, stats, loadout,
       retryDelay: RETRY_DELAY, onDeath: () => this.lose(),
     });
     this.enemies = new EnemyView(this);

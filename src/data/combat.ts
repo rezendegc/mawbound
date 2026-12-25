@@ -9,7 +9,7 @@ export const FOCUS: FocusDef = {
   closeRange: 40,
 };
 
-export const BURST: BurstDef = { cost: 100, radius: 48, damageFactor: 3 };
+export const BURST: BurstDef = { cost: 100, radius: 48, damage: 0.9 };
 
 export const FIELD: FieldDef = { maxBullets: 2000, spawnGap: 40, hurtClear: 32, dotRange: 40 };
 
