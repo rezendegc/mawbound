@@ -39,6 +39,7 @@ Red outline fills up, then it hits.
 | `boulder` | Large rolling ball that bounces once | Step aside; it can hit other enemies |
 | `sweep` | Rotating laser or arm | Run with it, or dash across |
 | `shrink` | The safe floor gets smaller | Fight closer than you like |
+| `gust` | Wind pushes you and bullets away from the thrower, or towards it. It never hurts | Lean against it |
 
 **White stripes always mean "you must dash".** They first appear in map 2, and the map 2 gate asks for Dash (30 gold, paid by the first run).
 
@@ -79,7 +80,7 @@ A thrown cage (dodgeable) or a scripted grab locks you in place. Alternate **A a
 The boss fires one orb. Parry it back; it returns faster, 3-6 times. The loser is stunned.
 
 ### `chase`
-The arena scrolls and something follows. Dodge obstacles while running for 15 s.
+The floor runs like a belt towards a crusher for 15 s, with rows of crates on it. Walk through the gaps; a crate carries you back, the crusher costs 1 heart. Untouched is perfect and stuns the boss for 3 s.
 
 ### `mirror`
 A reflection copies your movement on the other half of the arena. Neither of you may be hit.
@@ -101,6 +102,7 @@ Each arena mixes 2-3 roles, so the player must choose what to deal with first.
 | Thornback | Raises spines that answer hits with a `ring` | Stop attacking, wait |
 | Bomber | Runs at you and explodes, hurting enemies too | Lead it into them |
 | Caster | Charges a large attack for 2 s | Interrupt it with any 3 hits |
+| Blower | Keeps its distance and throws a `gust` | Walk into the wind, or wait it out |
 | Watcher | Uses `freeze` | Stop moving |
 
 ## 6. Rules for combining

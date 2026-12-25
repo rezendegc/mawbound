@@ -1,3 +1,4 @@
+import { Chase } from '../../core/setpieces/chase';
 import { Cage } from '../../core/setpieces/cage';
 import { Lanes } from '../../core/setpieces/lanes';
 import { Leeches } from '../../core/setpieces/leeches';
@@ -7,6 +8,7 @@ import { LOOPS } from '../../data/loops';
 import type { ChartDef, SetPieceStep } from '../../data/setpiece-types';
 import { LoopPlayer } from '../LoopPlayer';
 import { CageView } from './CageView';
+import { ChaseView } from './ChaseView';
 import { LanesView } from './LanesView';
 import { LeechesView } from './LeechesView';
 import type { ActiveSetPiece, Stage } from './view';
@@ -30,6 +32,13 @@ export function createSetPiece(step: SetPieceStep, world: SetPieceWorld, stage: 
       return {
         piece, view: new CageView(piece, stage), keys: ['A', 'D'],
         hint: step.how === 'thrown' ? 'LEAVE THE CIRCLE - IF CAUGHT PRESS A AND D IN TURN' : 'PRESS A AND D IN TURN',
+      };
+    }
+    case 'chase': {
+      const piece = new Chase(world, seed);
+      return {
+        piece, view: new ChaseView(piece, stage, world.bounds), keys: ['W', 'A', 'S', 'D'],
+        hint: 'STAY AHEAD OF THE CRUSHER - GO THROUGH THE GAPS',
       };
     }
     case 'leeches': {

@@ -6,7 +6,7 @@ export type ProjectileName =
   | 'fan' | 'ring' | 'spiral' | 'counterspiral' | 'star' | 'flower' | 'rain'
   | 'snake' | 'stopgo' | 'split' | 'homing' | 'boomerang' | 'bounce';
 export type GroundName = 'footfall' | 'eruption' | 'safezone' | 'checker' | 'crack' | 'shockwave';
-export type BigName = 'wave' | 'tide' | 'surge' | 'boulder' | 'sweep' | 'shrink';
+export type BigName = 'wave' | 'tide' | 'surge' | 'boulder' | 'sweep' | 'shrink' | 'gust';
 export type AttackName = ProjectileName | GroundName | BigName;
 
 export type Side = 'top' | 'bottom' | 'left' | 'right';
@@ -87,7 +87,9 @@ export type BigStep =
   | ({ do: 'boulder'; radius: number; speed: number } & Warned)
   /** Turns `turn` degrees in `time`, starting behind the player. */
   | ({ do: 'sweep'; turn: number; time: number; width: number } & Warned)
-  | ({ do: 'shrink'; width: number; height: number; time: number; hold: number } & Warned);
+  | ({ do: 'shrink'; width: number; height: number; time: number; hold: number } & Warned)
+  /** Wind for `time`: pushes the player and bullets away from the thrower, or towards it. It never hurts by itself. */
+  | ({ do: 'gust'; way: 'in' | 'out'; speed: number; time: number; reach?: number } & Warned);
 
 export type AreaStep = GroundStep | BigStep;
 export type TelegraphShape = 'cone' | 'circle' | 'edge';

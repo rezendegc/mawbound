@@ -123,6 +123,18 @@ export class BulletPool {
     }
   }
 
+  /** Wind: carries bullets within `radius` of (x, y) away from it at `speed` px/s, or towards it below zero. */
+  push(dt: number, x: number, y: number, radius: number, speed: number): void {
+    for (let i = 0; i < this.count; i++) {
+      const dx = this.x[i]! - x;
+      const dy = this.y[i]! - y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > radius || dist < 1) continue;
+      this.x[i]! += (dx / dist) * speed * dt;
+      this.y[i]! += (dy / dist) * speed * dt;
+    }
+  }
+
   copyFrom(other: BulletPool): void {
     this.count = other.count;
     for (let c = 0; c < this.columns.length; c++) this.columns[c]!.set(other.columns[c]!.subarray(0, other.count));

@@ -75,6 +75,9 @@ function build(step: AreaStep, shot: number, ctx: AttackContext): Area[] {
         angle: start, w: b.width + b.height, h: step.width,
       }), telegraph, step.time, { spin: (way * step.turn * DEG) / step.time })];
     }
+    case 'gust':
+      return [makeArea(step.do, makeShape('circle', source.x, source.y, { r: step.reach ?? b.width + b.height }),
+        telegraph, step.time, { push: step.way === 'out' ? step.speed : -step.speed, damage: 0 })];
     case 'shrink': {
       const to = {
         x: b.x + (b.width - step.width) / 2, y: b.y + (b.height - step.height) / 2,

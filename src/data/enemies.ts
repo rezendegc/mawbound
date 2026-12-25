@@ -102,7 +102,41 @@ export type ShieldDef = Base & {
   /** Stuck after a slam: it cannot turn. */
   recover: number;
 };
-export type EnemyDef = ChargerDef | ShooterDef | HealerDef | DiggerDef | StomperDef | SnatcherDef | ShieldDef;
+/** Walks at the player, stops close by and blows up. The blast hurts its own side too. */
+export type BomberDef = Base & {
+  role: 'bomber';
+  speed: number;
+  /** It lights its fuse this close. */
+  trigger: number;
+  fuse: number;
+  blast: number;
+  /** Damage to other enemies. */
+  harm: number;
+};
+/** Keeps its distance and blows the player away. */
+export type BlowerDef = Base & {
+  role: 'blower';
+  speed: number;
+  keep: number;
+  first: number;
+  every: number;
+  gust: { telegraph: number; speed: number; time: number; reach: number };
+};
+/** Charges a large attack, which any `hits` hits break off. */
+export type CasterDef = Base & {
+  role: 'caster';
+  /** Seconds between two casts. */
+  rest: number;
+  /** Charging time, shown by the circles on the floor. */
+  cast: number;
+  hits: number;
+  count: number;
+  /** Radius of each circle. */
+  spot: number;
+  /** After being interrupted. */
+  daze: number;
+};
+export type EnemyDef = BomberDef | BlowerDef | CasterDef | ChargerDef | ShooterDef | HealerDef | DiggerDef | StomperDef | SnatcherDef | ShieldDef;
 /** Used by the `leeches` set piece. `id` names an existing sprite. */
 /** Crows, or townsfolk for Vael. */
 export type LeechLook = 'crow' | 'folk';
@@ -172,5 +206,29 @@ export const SHELL: ShieldDef = {
   speed: 30, turn: 80, cover: 75, reach: 30, telegraph: 0.7, strikeRadius: 18, recover: 1.6,
 };
 
-export const ENEMIES = { boar: BOAR, sprout: SPROUT, crow: CROW, mole: MOLE, crab: CRAB, lampfish: LAMPFISH, netter: NETTER, shell: SHELL } satisfies Record<string, EnemyDef>;
+export const SLAG: BomberDef = {
+  id: 'slag', name: 'SLAG', role: 'bomber', radius: 8, health: 70, cost: 2, limit: 2, push: 0.6,
+  speed: 52, trigger: 32, fuse: 0.8, blast: 40, harm: 100,
+};
+
+export const TURRET: ShooterDef = {
+  id: 'turret', name: 'TURRET', role: 'shooter', radius: 8, health: 120, cost: 3, limit: 1, push: 0,
+  delay: 1.5,
+  steps: [
+    { do: 'sweep', turn: 180, time: 3.6, width: 8, telegraph: 1 },
+    { do: 'open', time: 2.4 },
+  ],
+};
+
+export const IMP: BlowerDef = {
+  id: 'imp', name: 'BELLOWS IMP', role: 'blower', radius: 7, health: 80, cost: 3, limit: 1, push: 1,
+  speed: 38, keep: 80, first: 1.5, every: 5, gust: { telegraph: 0.7, speed: 45, time: 1.6, reach: 130 },
+};
+
+export const SMELTER: CasterDef = {
+  id: 'smelter', name: 'SMELTER', role: 'caster', radius: 9, health: 150, cost: 3, limit: 1, push: 0.2,
+  rest: 2, cast: 2, hits: 3, count: 7, spot: 26, daze: 1.5,
+};
+
+export const ENEMIES = { slag: SLAG, turret: TURRET, imp: IMP, smelter: SMELTER, boar: BOAR, sprout: SPROUT, crow: CROW, mole: MOLE, crab: CRAB, lampfish: LAMPFISH, netter: NETTER, shell: SHELL } satisfies Record<string, EnemyDef>;
 export type EnemyId = keyof typeof ENEMIES;

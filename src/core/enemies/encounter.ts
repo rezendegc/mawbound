@@ -7,6 +7,9 @@ import type { FieldActor } from '../field';
 import type { Bounds, Point } from '../geometry';
 import { Rng } from '../rng';
 import type { PatternRunner } from '../runner';
+import { Blower } from './blower';
+import { Bomber } from './bomber';
+import { Caster } from './caster';
 import { Charger } from './charger';
 import { Digger } from './digger';
 import type { Enemy, World } from './enemy';
@@ -127,6 +130,12 @@ export class Encounter implements FieldActor {
 
   private create(def: EnemyDef, at: Point): Enemy {
     switch (def.role) {
+      case 'bomber':
+        return new Bomber(def, at, WAVES.appear);
+      case 'blower':
+        return new Blower(def, at, WAVES.appear);
+      case 'caster':
+        return new Caster(def, at, WAVES.appear);
       case 'charger':
         return new Charger(def, at, WAVES.appear);
       case 'shooter':

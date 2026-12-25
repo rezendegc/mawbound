@@ -42,6 +42,8 @@ export interface Area {
   bounce: { at: number; vx: number; vy: number } | null;
   /** An outBox closes from `start` to this over `time`. */
   close: { to: Bounds; time: number } | null;
+  /** Wind from `start`, out to `r`: px/s, below zero towards the middle. Such an area never hurts. */
+  push: number;
 }
 
 export const makeShape = (kind: Shape['kind'], x: number, y: number, rest: Partial<Shape> = {}): Shape =>
@@ -50,7 +52,7 @@ export const makeShape = (kind: Shape['kind'], x: number, y: number, rest: Parti
 export function makeArea(name: string, start: Shape, telegraph: number, active: number, rest: Partial<Area> = {}): Area {
   return {
     name, start, telegraph, active, damage: 1, striped: false, age: 0,
-    vx: 0, vy: 0, spin: 0, grow: 0, bounce: null, close: null, ...rest,
+    vx: 0, vy: 0, spin: 0, grow: 0, bounce: null, close: null, push: 0, ...rest,
   };
 }
 

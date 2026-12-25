@@ -37,11 +37,27 @@ export class AreaView {
     this.body.clear();
     for (const a of field.areas) {
       const s = shapeAt(a, a.age + field.lag, this.shape);
-      if (areaLive(a)) this.drawLive(a, s);
+      if (a.push) this.drawWind(a);
+      else if (areaLive(a)) this.drawLive(a, s);
       else this.drawWarning(a, s, Math.min(1, a.age / a.telegraph));
     }
     for (const runner of [...(field.runner ? [field.runner] : []), ...(field.actor?.runners ?? [])]) {
       for (const part of runner.parts) this.drawTelegraph(part);
+    }
+  }
+
+  /** Streaks running with the wind, faint while it is still building. No red: it cannot hurt. */
+  private drawWind(a: Area): void {
+    const { x, y, r } = a.start;
+    const live = areaLive(a);
+    this.floor.lineStyle(1, PALETTE.l, live ? 0.8 : 0.35);
+    const travel = (a.age * a.push) % 40;
+    for (let i = 0; i < 24; i++) {
+      const angle = (i / 24) * Math.PI * 2;
+      for (let d = 24 + ((travel + i * 13) % 40 + 40) % 40; d < Math.min(r, FAR); d += 40) {
+        this.floor.lineBetween(x + Math.cos(angle) * d, y + Math.sin(angle) * d,
+          x + Math.cos(angle) * (d + 8), y + Math.sin(angle) * (d + 8));
+      }
     }
   }
 

@@ -40,6 +40,11 @@ export const SCENES = {
     king('The Old Woods are fraying. Do not send anyone there who cannot run.'),
     king('It grew again. My scholars have a theory. I have told them to keep it.'),
   ],
+  thirdBoss: [
+    king('The foundry is cold for the first time in years. Your hands remember how to parry.'),
+    king('The forge went into the Maw last night. The smith is in a tent, cursing us both.'),
+    king('I have been told something about those guardians. Not yet. Let me be sure.'),
+  ],
 } as const satisfies Record<string, readonly Line[]>;
 
 export type SceneId = keyof typeof SCENES;
@@ -48,4 +53,5 @@ export type SceneId = keyof typeof SCENES;
 export const AFTER_BOSS: readonly { map: number; scene: SceneId }[] = [
   { map: 1, scene: 'firstBoss' },
   { map: 2, scene: 'secondBoss' },
+  { map: 3, scene: 'thirdBoss' },
 ];

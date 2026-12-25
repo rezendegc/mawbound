@@ -6,6 +6,8 @@ export type SetPieceStep =
   | { do: 'setpiece'; id: 'lanes'; chart: ChartId }
   /** `grab` always catches. `thrown` can be dodged: leave the circle before it lands. */
   | { do: 'setpiece'; id: 'cage'; how: 'grab' | 'thrown' }
+  /** The floor runs like a belt towards a crusher, with crates on it. */
+  | { do: 'setpiece'; id: 'chase' }
   | { do: 'setpiece'; id: 'leeches'; count: 2 | 3 | 4; /** Crows if absent. */ look?: 'folk' };
 export type SetPieceId = SetPieceStep['id'];
 

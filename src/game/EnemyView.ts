@@ -1,4 +1,6 @@
 import type * as Phaser from 'phaser';
+import { Bomber } from '../core/enemies/bomber';
+import { Caster } from '../core/enemies/caster';
 import { Digger } from '../core/enemies/digger';
 import type { Enemy } from '../core/enemies/enemy';
 import { Healer } from '../core/enemies/healer';
@@ -54,6 +56,11 @@ export class EnemyView {
         this.floor.lineStyle(1, PALETTE.r).strokeCircle(e.spot.x, e.spot.y, e.radius);
       }
       if (e instanceof Shield) this.drawShield(e);
+      // A lit slag blinks; a casting smelter shows how many hits are still needed.
+      s.sprite.setAlpha(e instanceof Bomber && e.lit !== null && Math.floor(e.lit * 8) % 2 ? 0.4 : 1);
+      if (e instanceof Caster && e.state === 'cast') {
+        for (let i = 0; i < 3; i++) this.over.fillStyle(i < e.struck ? PALETTE.d : PALETTE.y).fillRect(e.x - 6 + i * 5, e.y - 18, 3, 3);
+      }
       if (e instanceof Healer && e.healing) {
         this.over.lineStyle(2, PALETTE.e, 0.8).lineBetween(e.x, e.y, e.healing.x, e.healing.y);
       }

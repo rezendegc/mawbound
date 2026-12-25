@@ -50,7 +50,7 @@ export class PracticeScene extends Phaser.Scene {
     this.label(336, 156, 'SET PIECES', PALETTE.c);
     const rows = [...new Set(SETPIECE_PRACTICE.map((p) => p.row))];
     rows.forEach((row, i) => {
-      const y = 172 + i * ROW;
+      const y = 170 + i * 12;
       this.label(336, y, row, PALETTE.W);
       SETPIECE_PRACTICE.filter((p) => p.row === row)
         .forEach((p, k) => this.item(380 + k * 28, y, p.label, 'setpiece', { id: p.id }));

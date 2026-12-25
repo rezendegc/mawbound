@@ -7,7 +7,7 @@ export type SetPieceResult = 'failed' | 'passed' | 'perfect';
 export type SetPieceKey = 'left' | 'right' | 'up' | 'down' | 'dash';
 
 export interface SetPieceWorld {
-  player: Point & { readonly dead: boolean; hurt(amount: number): boolean };
+  player: Point & { readonly dead: boolean; hurt(amount: number): boolean; noBlocks?: boolean };
   boss: Point & { readonly vitals: Vitals };
   focus: Focus;
   bounds: Bounds;

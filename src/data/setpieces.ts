@@ -66,6 +66,25 @@ export const LEECHES = {
   } satisfies LeechDef,
 };
 
+export const CHASE = {
+  time: 15,
+  /** px/s the belt carries the player towards the crusher. Walking is 90. */
+  belt: 26,
+  /** px/s of the crates, which ride the belt. */
+  crate: 60,
+  /** Seconds between two rows of crates, their width, the opening in each, and how far it moves at most. */
+  every: 1.5,
+  width: 16,
+  gap: 72,
+  shift: 64,
+  /** Width of the crusher, from the left wall. */
+  crusher: 36,
+  damage: 1,
+  /** Where the player is put at the start and after being crushed, from the left wall. */
+  start: 200,
+  stun: 3,
+};
+
 export interface SetPiecePractice {
   id: string;
   row: string;
@@ -81,6 +100,7 @@ export const SETPIECE_PRACTICE: readonly SetPiecePractice[] = [
   { id: 'cage-thrown', row: 'CAGE', label: 'THROWN', step: { do: 'setpiece', id: 'cage', how: 'thrown' } },
   { id: 'lanes-intro', row: 'MINE', label: 'INTRO', step: { do: 'setpiece', id: 'lanes', chart: 'mineIntro' } },
   { id: 'lanes-lantern', row: 'MINE', label: 'BOSS', step: { do: 'setpiece', id: 'lanes', chart: 'lantern' } },
+  { id: 'chase', row: 'CHASE', label: 'RUN', step: { do: 'setpiece', id: 'chase' } },
   { id: 'leeches-2', row: 'LEECHES', label: 'TWO', step: { do: 'setpiece', id: 'leeches', count: 2 } },
   { id: 'leeches-4', row: 'LEECHES', label: 'FOUR', step: { do: 'setpiece', id: 'leeches', count: 4 } },
 ];

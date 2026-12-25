@@ -90,7 +90,7 @@ export class DodgeBot {
 
   private seeAreas(field: Field, p: Player): void {
     for (const a of field.areas) {
-      if (a.striped) continue;
+      if (a.striped || a.push) continue;
       if (!a.vx && !a.vy && !a.spin && !a.grow && !a.close) {
         this.seeStillArea(a, p);
         continue;

@@ -3,8 +3,9 @@ import type { BossDef } from '../boss-types';
 import { SCALING } from '../progression';
 import { LANTERNMAW } from './lanternmaw';
 import { OLD_THRESHER } from './old-thresher';
+import { THE_BELLOWS } from './the-bellows';
 
-export const BOSSES: readonly BossDef[] = [OLD_THRESHER, LANTERNMAW];
+export const BOSSES: readonly BossDef[] = [OLD_THRESHER, LANTERNMAW, THE_BELLOWS];
 
 export const findBoss = (id: number): BossDef | undefined => BOSSES.find((b) => b.id === id);
 

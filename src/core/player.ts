@@ -31,6 +31,8 @@ export class Player<T extends Circle = Circle> {
   hearts: number;
   /** Debug only: hits do nothing. */
   god = false;
+  /** Rocks are out of the way, while a set piece covers the floor. */
+  noBlocks = false;
   weapon: WeaponDef;
   readonly dash: Dash;
   readonly shots: Shots<T>;
@@ -97,6 +99,11 @@ export class Player<T extends Circle = Circle> {
 
   pressAttack(): void {
     if (!this.weapon.auto) this.attackBuffer.press();
+  }
+
+  /** Carried by something else, such as wind: walls still hold, and rocks unless `noBlocks`. */
+  shove(dx: number, dy: number): void {
+    this.moveBy(dx, dy, false);
   }
 
   /** Strikes as soon as the current swing or dash is over, if `pay` then returns true. */
@@ -281,6 +288,6 @@ export class Player<T extends Circle = Circle> {
     const r = this.def.hitboxRadius;
     this.x = Math.min(b.x + b.width - r, Math.max(b.x + r, this.x + dx));
     this.y = Math.min(b.y + b.height - r, Math.max(b.y + r, this.y + dy));
-    if (!through) pushOut(this, r, this.blocks);
+    if (!through && !this.noBlocks) pushOut(this, r, this.blocks);
   }
 }

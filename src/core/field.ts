@@ -10,6 +10,8 @@ export interface FieldPlayer extends Point {
   readonly dead: boolean;
   readonly recovering: boolean;
   hurt(amount: number): boolean;
+  /** Moved by wind, within walls and rocks. */
+  shove?(dx: number, dy: number): void;
 }
 
 export type FieldEvent =
@@ -102,11 +104,26 @@ export class Field {
     this.actor?.step(FIELD_STEP, player, this.bullets, this.areas);
     this.bullets.step(FIELD_STEP, player.x, player.y);
     if (this.frost) this.bullets.slow(FIELD_STEP, this.frost.x, this.frost.y, this.frost.radius, this.frost.part);
+    this.blow(player);
     this.nearest = Infinity;
     if (player.dead) return;
     this.touchActor(player);
     this.touchAreas(player);
     this.touchBullets(player, focus);
+  }
+
+  private blow(player: FieldPlayer): void {
+    for (const a of this.areas) {
+      if (!a.push || !areaLive(a)) continue;
+      const { x, y, r } = a.start;
+      this.bullets.push(FIELD_STEP, x, y, r, a.push);
+      const dx = player.x - x;
+      const dy = player.y - y;
+      const dist = Math.hypot(dx, dy);
+      if (player.dead || dist > r || dist < 1) continue;
+      const step = (a.push * FIELD_STEP) / dist;
+      player.shove?.(dx * step, dy * step);
+    }
   }
 
   private touchActor(player: FieldPlayer): void {
@@ -118,6 +135,7 @@ export class Field {
 
   private touchAreas(player: FieldPlayer): void {
     for (const a of this.areas) {
+      if (a.push) continue;
       const gap = shapeDistance(shapeAt(a, a.age, this.shape), player.x, player.y) - this.hitbox;
       this.nearest = Math.min(this.nearest, gap);
       if (gap < 0 && areaLive(a) && player.hurt(a.damage)) this.hurt(player);
