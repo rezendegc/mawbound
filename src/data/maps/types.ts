@@ -17,6 +17,9 @@ export interface ArenaDef {
   setpiece?: { step: SetPieceStep; sprite: string };
 }
 
+/** Floor textures, from scripts/art-map.mjs. Drawn in the `tile` color over the `floor` color. */
+export type FloorPattern = 'dirt' | 'grass' | 'flowers' | 'rubble' | 'plates' | 'flags' | 'planks';
+
 export interface RunMapDef {
   id: number;
   room: Bounds;
@@ -25,7 +28,7 @@ export interface RunMapDef {
   layouts: readonly ArenaLayout[];
   arenas: readonly ArenaDef[];
   /** Palette colors. Red, white, magenta and orange are kept for danger. */
-  colors: { floor: number; tile: number; rock: number };
+  colors: { floor: number; tile: number; rock: number; pattern?: FloorPattern };
   /** The gate asks for Dash, because this map has attacks that need it. */
   needsDash?: boolean;
 }

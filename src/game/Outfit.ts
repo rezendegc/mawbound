@@ -26,8 +26,8 @@ export class Outfit {
     ] as Phaser.Math.Vector2[], true);
     // The top of the hat differs from one to the next.
     if (hat) {
-      this.hat.fillStyle(hat.tint).fillRect(x - 5, y - 13, 10, 2)
-        .fillRect(x - 3 + (hat.index % 3) - 1, y - 16 - (hat.index % 2) * 2, 6 - (hat.index % 2) * 2, 3 + (hat.index % 2) * 2);
+      this.hat.fillStyle(hat.tint).fillRect(x - 5, y - 9, 10, 2)
+        .fillRect(x - 3 + (hat.index % 3) - 1, y - 12 - (hat.index % 2) * 2, 6 - (hat.index % 2) * 2, 3 + (hat.index % 2) * 2);
     }
   }
 

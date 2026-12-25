@@ -4,6 +4,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { crc32, deflateSync } from 'node:zlib';
 import { PALETTE } from '../src/data/palette.ts';
 import { SHEETS } from './sprites/index.mjs';
+import { ART_NAMES } from './art-map.mjs';
 
 const OUT = new URL('../public/sprites/', import.meta.url);
 
@@ -30,7 +31,7 @@ function png(width, height, rgba) {
 }
 
 mkdirSync(OUT, { recursive: true });
-for (const { name, width, height, frames } of SHEETS) {
+for (const { name, width, height, frames } of SHEETS.filter((sheet) => !ART_NAMES.has(sheet.name))) {
   const w = width * frames.length;
   const rgba = Buffer.alloc(w * height * 4);
   frames.forEach((grid, f) => {
@@ -47,3 +48,9 @@ for (const { name, width, height, frames } of SHEETS) {
   writeFileSync(new URL(`${name}.png`, OUT), png(w, height, rgba));
   console.log(`${name}.png ${w}x${height}, ${frames.length} frames`);
 }
+
+// Sheets made from the free packs.
+await import('./convert-art.mjs');
+
+// Sheets made from the free packs.
+await import('./convert-art.mjs');

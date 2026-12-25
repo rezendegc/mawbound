@@ -14,7 +14,7 @@ export const LIBRARY: RunMapDef = {
   id: 6,
   room: LIBRARY_ROOM,
   needsDash: true,
-  colors: { floor: PALETTE.k, tile: PALETTE.f, rock: PALETTE.n },
+  colors: { floor: PALETTE.k, tile: PALETTE.f, rock: PALETTE.n, pattern: 'planks' },
   spawns: [
     { x: 64, y: 62 }, { x: 240, y: 56 }, { x: 416, y: 62 }, { x: 64, y: 142 },
     { x: 416, y: 142 }, { x: 64, y: 222 }, { x: 240, y: 228 }, { x: 416, y: 222 },
