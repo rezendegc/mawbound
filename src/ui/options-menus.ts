@@ -2,6 +2,7 @@
 import { keyName, padName, rebindKey, rebindPad } from '../core/bindings';
 import { stepOption, type NumberOption, type ToggleOption } from '../core/options';
 import { ACTIONS, COLOR_SETS, OUTLINES, type ActionId } from '../data/options';
+import { fullscreen } from '../game/fullscreen';
 import { settings } from '../game/settings';
 import { touchMode } from '../game/touch/mode';
 import { openCalibration } from './calibrate-menu';
@@ -14,6 +15,8 @@ export interface OptionsContext {
   audio: AudioContext | null;
   /** Where BACK leads from the first page. */
   leave(): void;
+  /** Opened from a paused fight, where full screen is not offered. */
+  fight?: boolean;
 }
 
 function number(name: NumberOption, label: string, show: (v: number) => string, note?: string): PanelRow {
@@ -28,9 +31,17 @@ function toggle(name: ToggleOption, label: string, note?: string): PanelRow {
 
 const percent = (v: number) => `${v}%`;
 
+function fullscreenRow(c: OptionsContext): PanelRow {
+  if (!fullscreen.allowed) return { label: 'FULL SCREEN', right: 'NOT AVAILABLE', note: 'THIS BROWSER OR PAGE DOES NOT ALLOW IT', dim: true };
+  fullscreen.watch(() => c.panel.refresh());
+  const flip = () => fullscreen.toggleOnRelease();
+  return { label: 'FULL SCREEN', right: fullscreen.on ? 'ON' : 'OFF', act: flip, adjust: flip };
+}
+
 export const optionsView = (c: OptionsContext) => (): PanelView => ({
   title: 'OPTIONS', back: c.leave,
   rows: [
+    ...(touchMode && !c.fight ? [fullscreenRow(c)] : []),
     { label: 'SOUND', act: () => c.panel.open(soundView(c)) },
     { label: 'GAME AND ACCESSIBILITY', act: () => c.panel.open(accessView(c)) },
     // Keys and pad buttons mean nothing on a touch screen.

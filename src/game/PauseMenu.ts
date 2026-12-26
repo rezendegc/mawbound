@@ -58,7 +58,7 @@ export class PauseMenu {
       title: 'PAUSED', back: resume,
       rows: [
         { label: 'RESUME', act: resume },
-        { label: 'OPTIONS', act: () => this.panel.open(optionsView({ panel: this.panel, audio: this.audio, leave: () => this.panel.open(this.view) })) },
+        { label: 'OPTIONS', act: () => this.panel.open(optionsView({ panel: this.panel, audio: this.audio, fight: true, leave: () => this.panel.open(this.view) })) },
       ],
     };
   };

@@ -60,7 +60,7 @@ export class Panel {
 
   /** Reads the view again, after something outside the panel changed. */
   refresh(): void {
-    this.draw();
+    if (this.view && this.scene.sys.isActive()) this.draw();
   }
 
   close(): void {

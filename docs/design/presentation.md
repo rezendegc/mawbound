@@ -25,6 +25,7 @@ Sound effects are generated in code at first. Priority order: dash, graze tick, 
 - The player attacks all the time, the way they last moved. No attack button, no aiming. Heavy strike is held on its own button.
 - `lanes` and `cage` replace the joystick with arrows; `rally` shows only Parry. Town: joystick, ENTER, KIT, MENU. Menus are tapped, with BACK and -/+ buttons; dialogue and credits have SKIP.
 - The HUD ability list is replaced by the buttons, and the boss bar moves to the top. Options that only concern keys (CONTROLS) are hidden.
+- OPTIONS has FULL SCREEN on the title and in town, not in a paused fight. Once on, it stays on during fights. Browsers turn it off when the page closes, so it is not a saved option.
 
 ## Accessibility (part of version 1)
 Game speed 70-100%, extra hearts, screen shake slider, flash reduction, bullet outline strength, three bullet color sets, always-visible hitbox, remappable controls, hold instead of mashing in `cage`, audio delay calibration for `lanes`, wider timing in `lanes`. None of these disable rewards.
