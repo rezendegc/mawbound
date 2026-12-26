@@ -20,7 +20,7 @@ export const TALENTS: readonly TalentDef[] = [
     ['cutter', 'CUTTER', 'Now and then a swing pops small bullets ahead'],
     ['shove', 'SHOVE', 'Combo finishers push enemies further'],
     ['opener', 'OPENER', 'The first hit on a resting boss hits harder', 0.004],
-    ['footwork', 'FOOTWORK', 'Swinging slows you less'],
+    ['footwork', 'FOOTWORK', 'Move faster while swinging'],
     ['hungry', 'HUNGRY BLADE', 'Close hits give more Focus'],
     ['riposte', 'RIPOSTE', 'A swing right after a graze is faster', 0.002],
     ['reach', 'LONG HANDLE', 'Slightly longer reach, slightly narrower arc'],
@@ -59,8 +59,7 @@ export const TALENT = {
   cutter: { reach: 26, max: 2, every: 1.5 },
   shove: { knockback: 2 },
   opener: { damage: 1.5 },
-  /** Share of the slowing that is left. */
-  footwork: { slow: 0.5 },
+  footwork: { speed: 1.1 },
   hungry: { closeHit: 1.5 },
   riposte: { window: 0.6, speed: 1.3 },
   reach: { reach: 1.08, arc: 0.9 },

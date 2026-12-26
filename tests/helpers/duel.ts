@@ -19,8 +19,6 @@ import { STAFF } from '../../src/data/weapons';
 import { DodgeBot, PLAN_STEP } from './bot';
 import { followGold, FRAME } from './setpiece';
 
-/** px of clear air the bot wants before it attacks, because that slows it down. */
-const CALM = 14;
 const PLAN_FRAMES = Math.round(PLAN_STEP / FRAME);
 
 export interface Duel {
@@ -116,7 +114,7 @@ export function duel(def: BossDef, seed: number, allies: readonly Ally[] = [], w
       const dash = player.dash.charges > 0 && !player.dash.active ? bot.dash(field, player) : null;
       if (dash) player.pressDash();
       const aim = foe ? Math.atan2(foe.y - player.y, foe.x - player.x) : 0;
-      if (foe && gap(foe) < weapon.range && (fight.open || field.nearest > CALM)) player.pressAttack();
+      if (foe && gap(foe) < weapon.range) player.pressAttack();
       for (const e of player.update(FRAME, { ...(dash ?? move), aim: dash ? dash.aim : aim }, foes)) {
         if (e.type !== 'hit') continue;
         focus.hit(gap(e.target));

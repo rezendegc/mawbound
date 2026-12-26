@@ -56,8 +56,6 @@ export interface WeaponDef {
   dpsFactor: number;
   /** Most targets one swing can hit, nearest first. */
   pierce: number;
-  /** Move speed multiplier while swinging. */
-  moveFactor: number;
   /** px a small enemy is pushed. */
   knockback: number;
   /** Seconds without attacking before the combo starts over. */

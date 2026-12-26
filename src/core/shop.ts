@@ -11,6 +11,7 @@ const percent = (factor: number): string => `+${n((factor - 1) * 100)}%`;
 /** The number each upgrade changes, read from the stats the game really uses. */
 const SHOWN: Record<UpgradeId, { label: string; read: (s: Stats) => string }> = {
   dash: { label: 'DASH', read: (s) => (s.player.dash.charges > 0 ? 'YES' : 'NO') },
+  hold: { label: 'HOLD', read: (s) => (s.holdAttack ? 'YES' : 'NO') },
   might: { label: 'DPS', read: (s) => n(s.player.baseDps * DAGGER.dpsFactor) },
   haste: { label: 'ATK SPEED', read: (s) => percent(s.player.attackSpeed ?? 1) },
   swiftness: { label: 'SPEED', read: (s) => n(s.player.moveSpeed) },

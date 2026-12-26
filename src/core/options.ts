@@ -17,18 +17,17 @@ export interface Options {
   colors: number;
   lessFlash: boolean;
   hitbox: boolean;
-  holdAttack: boolean;
   cageHold: boolean;
   wideLanes: boolean;
   bindings: Bindings;
 }
 
 export type NumberOption = keyof typeof RANGES;
-export type ToggleOption = 'mute' | 'lessFlash' | 'hitbox' | 'holdAttack' | 'cageHold' | 'wideLanes';
+export type ToggleOption = 'mute' | 'lessFlash' | 'hitbox' | 'cageHold' | 'wideLanes';
 
 export const defaultOptions = (): Options => ({
   version: OPTIONS_VERSION, sfx: 80, music: 60, mute: false, delay: 0, speed: 100, extraHearts: 0, shake: 100,
-  outline: 1, colors: 0, lessFlash: false, hitbox: false, holdAttack: false, cageHold: false, wideLanes: false,
+  outline: 1, colors: 0, lessFlash: false, hitbox: false, cageHold: false, wideLanes: false,
   bindings: defaultBindings(),
 });
 
@@ -61,7 +60,7 @@ export function parseOptions(text: string | null): Options {
     const v = raw[name];
     if (typeof v === 'number' && Number.isFinite(v)) o[name] = snap(name, v);
   }
-  for (const name of ['mute', 'lessFlash', 'hitbox', 'holdAttack', 'cageHold', 'wideLanes'] as const) o[name] = raw[name] === true;
+  for (const name of ['mute', 'lessFlash', 'hitbox', 'cageHold', 'wideLanes'] as const) o[name] = raw[name] === true;
   const bindings = isObject(raw.bindings) ? raw.bindings : {};
   const keys = isObject(bindings.keys) ? bindings.keys : {};
   const pad = isObject(bindings.pad) ? bindings.pad : {};

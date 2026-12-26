@@ -1,6 +1,6 @@
 /** The Training yard. The next level costs `base x growth^level`. */
 export type UpgradeId =
-  | 'dash' | 'might' | 'haste' | 'swiftness' | 'recovery' | 'extraDash' | 'vitality' | 'focus' | 'fortune';
+  | 'dash' | 'hold' | 'might' | 'haste' | 'swiftness' | 'recovery' | 'extraDash' | 'vitality' | 'focus' | 'fortune';
 
 export interface UpgradeDef {
   id: UpgradeId;
@@ -15,6 +15,7 @@ export interface UpgradeDef {
 
 export const UPGRADES: readonly UpgradeDef[] = [
   { id: 'dash', name: 'DASH', text: 'Unlocks the dash', max: 1, base: 30, growth: 1, step: 1 },
+  { id: 'hold', name: 'HOLD TO ATTACK', text: 'Hold attack to keep swinging. Heavy Strike gets its own key', max: 1, base: 100, growth: 1, step: 1 },
   { id: 'might', name: 'MIGHT', text: '+3% damage', max: 5, base: 50, growth: 2, step: 0.03 },
   { id: 'haste', name: 'HASTE', text: '+2% attack speed', max: 3, base: 80, growth: 2.5, step: 0.02 },
   { id: 'swiftness', name: 'SWIFTNESS', text: '+2 move speed', max: 10, base: 50, growth: 1.5, step: 2 },

@@ -26,7 +26,10 @@ export class Hud {
   private readonly template: string;
   private revision = -1;
 
-  constructor(scene: Phaser.Scene, hint: string) {
+  private readonly holdAttack: boolean;
+
+  constructor(scene: Phaser.Scene, hint: string, holdAttack: boolean) {
+    this.holdAttack = holdAttack;
     this.scene = scene;
     this.template = hint;
     this.weapon = scene.add.bitmapText(60, 9, FONT, '').setDepth(95).setScrollFactor(0);
@@ -69,8 +72,8 @@ export class Hud {
 
   /** The key shown before an ability's name. */
   private keyOf(a: AbilitySlot): string {
-    const { bindings, holdAttack } = settings.current;
-    if (a.id === 'heavy') return holdAttack ? fillKeys('{heavy}', bindings) : a.key;
+    const { bindings } = settings.current;
+    if (a.id === 'heavy') return this.holdAttack ? fillKeys('{heavy}', bindings) : a.key;
     const action = a.id === 'spells' ? 'spell' : a.id;
     const name = fillKeys(`{${action}}`, bindings);
     return name === 'RIGHT CLICK' ? 'RMB' : name;

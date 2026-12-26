@@ -65,7 +65,6 @@ const accessView = (c: OptionsContext) => (): PanelView => ({
     number('colors', 'BULLET COLORS', (v) => COLOR_SETS[v]!.name),
     toggle('hitbox', 'ALWAYS SHOW HITBOX'),
     // Touch mode always attacks.
-    ...(touchMode ? [] : [toggle('holdAttack', 'HOLD TO ATTACK', `HEAVY STRIKE THEN USES ${keyName(settings.current.bindings.keys.heavy)}`)]),
     toggle('cageHold', 'HOLD IN CAGES', 'HOLD A DIRECTION INSTEAD OF PRESSING IN TURN'),
     toggle('wideLanes', 'WIDER RHYTHM TIMING', 'FROM THE NEXT RHYTHM SECTION'),
     { label: 'BACK', act: home(c) },

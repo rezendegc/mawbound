@@ -27,4 +27,4 @@ Play with headphones. Tick what is right; write down what is not.
 - [ ] Screen shake 100 / 50 / 0 and REDUCE FLASHES when hit and on Burst.
 - [ ] Rebind dash and attack: hints, the HUD and set piece key caps show the new keys.
 - [ ] Gamepad: rebinding a button, and moving left/right in the menus.
-- [ ] HOLD TO ATTACK, HEAVY on V, HOLD IN CAGES, ALWAYS SHOW HITBOX, EXTRA HEARTS.
+- [ ] HOLD TO ATTACK (yard upgrade), HEAVY on V, HOLD IN CAGES, ALWAYS SHOW HITBOX, EXTRA HEARTS.

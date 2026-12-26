@@ -64,7 +64,7 @@ const CHECKS: Record<string, () => void> = {
     expect(f.talents.damage(f.target, 10)).toBe(10 * TALENT.opener.damage);
     expect(f.talents.damage(f.target, 10)).toBe(10);
   },
-  'edge.footwork': () => expect(has('edge.footwork').moveFactor(0.6)).toBeCloseTo(0.8),
+  'edge.footwork': () => expect(has('edge.footwork').swingSpeed).toBeCloseTo(1.1),
   'edge.hungry': () => expect(focusDef(stats('edge.hungry')).closeHit).toBeCloseTo(FOCUS.closeHit * TALENT.hungry.closeHit),
   'edge.riposte': () => {
     const m = has('edge.riposte');

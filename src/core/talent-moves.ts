@@ -31,8 +31,8 @@ export class Moves {
     return this.chaseLeft > 0 ? TALENT.chase.speed : 1;
   }
 
-  moveFactor(base: number): number {
-    return this.has('edge.footwork') ? 1 - (1 - base) * TALENT.footwork.slow : base;
+  get swingSpeed(): number {
+    return this.has('edge.footwork') ? TALENT.footwork.speed : 1;
   }
 
   grazed(): void {

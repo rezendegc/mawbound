@@ -192,7 +192,7 @@ export class Player<T extends Circle = Circle> {
     const charges = this.dash.charges;
     const slide = this.dash.tick(dt);
     if (this.dash.charges > charges) events.push({ type: 'dashReady' });
-    const speed = dashing ? 0 : this.def.moveSpeed * scale * this.moves.speed * (this.swing ? this.moves.moveFactor(this.swing.weapon.moveFactor) : 1);
+    const speed = dashing ? 0 : this.def.moveSpeed * scale * this.moves.speed * (this.swing ? this.moves.swingSpeed : 1);
     this.moveBy(slide.x + input.moveX * speed * dt, slide.y + input.moveY * speed * dt, dashing && !!this.def.dash.blink);
 
     this.sinceHit += dt;

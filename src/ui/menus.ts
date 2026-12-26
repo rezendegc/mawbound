@@ -8,6 +8,7 @@ import { mawStage } from '../core/town';
 import { KING_LINES, MAPS } from '../data/town';
 import type { UpgradeId } from '../data/upgrades';
 import { session } from '../game/session';
+import { touchMode } from '../game/touch/mode';
 import { paged } from './paged';
 import type { Panel, PanelRow, PanelView } from './Panel';
 import { replayView } from './replay-menus';
@@ -45,7 +46,8 @@ export const yardView = (context: MenuContext) => (): PanelView => {
   const { panel } = context;
   const { save } = session;
   const right = { buy: '', dear: '', maxed: 'MAX', needsDash: 'NEEDS DASH' };
-  const rows: PanelRow[] = yardRows(save).map((r) => ({
+  // A touch screen always attacks, so there is nothing to sell there.
+  const rows: PanelRow[] = yardRows(save).filter((r) => !(touchMode && r.id === 'hold')).map((r) => ({
     label: `${r.name} ${r.level}/${r.max}`,
     middle: r.change,
     right: right[r.status] || `${r.cost} G`,

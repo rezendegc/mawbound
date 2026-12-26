@@ -28,7 +28,8 @@ export class EnemyView {
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
     this.floor = scene.add.graphics().setDepth(1);
-    this.over = scene.add.graphics().setDepth(32);
+    // Above the walls (35), or the bar of an enemy at the top edge is hidden.
+    this.over = scene.add.graphics().setDepth(36);
   }
 
   /** Redraws everything and refills `targets` in place. */

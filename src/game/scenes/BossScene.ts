@@ -187,7 +187,7 @@ export class BossScene extends StepScene {
     this.overlay.results(this.run, [this.leaveLabel, 'FIGHT AGAIN', ...(kept ? [BACKUP_LABEL] : [])], !kept ? [] : [
       `BOXES TO OPEN IN TOWN: ${session.save.boxes.length}`,
       ...(gifts.length ? [`IT GIVES BACK: ${gifts.join(', ')}`] : []),
-      ...ABILITIES.filter((a) => gifts.includes(a.name)).map((a) => `${a.name}: ${keyWords(a.text)}`),
+      ...ABILITIES.filter((a) => gifts.includes(a.name)).map((a) => `${a.name}: ${keyWords(session.save.upgrades.hold ? a.text.replace('{attack}', '{heavy}') : a.text)}`),
     ], kept ? BACKUP_REMINDER : '');
   }
 

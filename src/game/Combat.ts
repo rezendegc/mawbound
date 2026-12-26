@@ -57,7 +57,7 @@ export class Combat {
   asleep = false;
   readonly pieces: SetPieces | null;
   private readonly options: CombatOptions;
-  private readonly stats: Stats;
+  readonly stats: Stats;
   readonly burstDef: typeof BURST;
   private readonly pauseMenu: PauseMenu;
   private readonly cues: CombatCues;
@@ -96,7 +96,7 @@ export class Combat {
     this.bulletView = new BulletView(scene, FIELD.maxBullets);
     this.fx = new Effects(scene, new Rng(options.seed));
     this.sfx = new Sfx(scene);
-    this.hud = new Hud(scene, options.hint);
+    this.hud = new Hud(scene, options.hint, this.stats.holdAttack);
     this.cues = new CombatCues(this.sfx);
     this.music = options.music ? new MapMusic(scene, options.music.map, options.music.boss) : null;
     this.spawn(WEAPONS.indexOf(this.loadout.weapons[0]!));
@@ -210,7 +210,7 @@ export class Combat {
     const p = this.player;
     const targets = this.allTargets;
     if (input.moveX || input.moveY) this.used.add('move');
-    const attack = attackInput(touchMode, this.controls, settings.current.holdAttack);
+    const attack = attackInput(touchMode, this.controls, this.stats.holdAttack);
     this.abilities.hold(dt, attack.charge, p);
     if (attack.press && !p.swing) p.pressAttack();
     const dashing = p.dash.active;

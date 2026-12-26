@@ -22,6 +22,8 @@ export interface Kit {
 
 export interface Stats {
   player: PlayerDef;
+  /** Holding attack keeps swinging; Heavy Strike is then charged on its own button. */
+  holdAttack: boolean;
   focusGain: number;
   goldGain: number;
   traits: Traits;
@@ -83,6 +85,7 @@ export function finalStats(kit: Kit): Stats {
   }
   const lunge = (ruleScale.lunge ? 1 + (RULES.lunge - 1) * ruleScale.lunge : 1) * (talents.has('edge.lunge') ? TALENT.lunge.reach : 1);
   return {
+    holdAttack: up('hold') > 0,
     player: {
       ...PLAYER,
       baseDps: PLAYER.baseDps * (1 + up('might')) * (1 + affix('damage')),

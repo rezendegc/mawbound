@@ -5,7 +5,7 @@ All numbers are starting values. They live in `src/data/`, never in logic.
 ## Screen and player
 - Internal resolution 480x270, integer-scaled. Tiles 16 px. Boss arenas about 416x224.
 - Player sprite 16x24, **hitbox a 3 px radius circle**, drawn as a bright dot while bullets are near.
-- Move 90 px/s, up to about 115. Instant start and stop, no slide.
+- Move 90 px/s, up to about 115. Instant start and stop, no slide. Attacking never slows you.
 - Health is **hearts**: 4 at the start, at most 5 in a boss fight and 7 in the arenas. A normal bullet costs 1, a heavy hit 2. 1.0 s of invulnerability after a hit.
 - Keyboard and mouse: WASD, aim with mouse, LMB attack (hold: Heavy Strike), RMB parry, F spell, Space dash, Q burst, R Dawn, E swap/interact. Gamepad: twin-stick.
 
@@ -26,7 +26,7 @@ Range increases with each unlock, but damage falls with range, so short weapons 
 
 | Family | Unlocked by | Range | DPS factor | Feel |
 |---|---|---|---|---|
-| Dagger | Start | 22 px | 1.60 | Fast stabs, can attack while moving at full speed |
+| Dagger | Start | 22 px | 1.60 | Fast stabs, the most damage at the closest range |
 | Sword | Merchant, 120 gold | 34 px | 1.35 | 120 degree arc, third hit is wider |
 | Spear | Boss 1 | 52 px | 1.15 | Thrust, pierces; 70% damage closer than the last 20 px |
 | Chain | Boss 2 | 76 px | 1.00 | Slow sweep, erases small bullets it touches |

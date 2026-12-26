@@ -1,7 +1,6 @@
 import type * as Phaser from 'phaser';
 import { BossFight } from '../../core/bosses/fight';
 import { Hints } from '../../core/hints';
-import { settings } from '../settings';
 import { championLoadout, championStats, finishPrologue } from '../../core/story';
 import { BOSS } from '../../data/bosses';
 import { VAEL_PROLOGUE } from '../../data/bosses/vael';
@@ -134,7 +133,7 @@ export class PrologueScene extends StepScene {
     const pad = combat.controls.usingPad;
     // With hold-to-attack, the heavy strike has its own button.
     const keys = hint && (pad ? hint.pad : hint.keys);
-    const template = hint?.id === 'heavy' && settings.current.holdAttack ? keys!.replace('{attack}', '{heavy}') : keys;
+    const template = hint?.id === 'heavy' && combat.stats.holdAttack ? keys!.replace('{attack}', '{heavy}') : keys;
     const words = hint && (touchMode && hint.touch ? hint.touch : `${keyWords(template!, pad)}: ${hint.text}`);
     this.hintText.setText(words ?? '');
   }

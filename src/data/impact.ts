@@ -1,7 +1,7 @@
 /** What hits look and feel like. Times in seconds, distances in px. */
 export const IMPACT = {
-  /** The game freezes for this long when a swing lands. */
-  hitStop: 0.04,
+  /** The game freezes for this long when a swing lands. Off: it read as the game stalling. */
+  hitStop: 0,
   /** px the screen moves, fading out. Ordinary hits do not shake it. */
   bigShake: 1,
   shakeTime: 0.12,
@@ -9,7 +9,7 @@ export const IMPACT = {
   numberTime: 0.6,
   numberRise: 14,
   /** The game freezes for this long when the player is hit. */
-  hurtStop: 0.12,
+  hurtStop: 0,
   hurtShake: 2,
   hurtFlashTime: 0.35,
   /** Seconds for a pushed enemy to slide its knockback distance. */

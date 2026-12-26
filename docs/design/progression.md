@@ -17,6 +17,7 @@ Cost of the next level: `base x growth^level`.
 | Upgrade | Per level | Max | Base | Growth |
 |---|---|---|---|---|
 | Dash (unlock) | - | 1 | 30 | - |
+| Hold to attack | holding attack keeps swinging; Heavy moves to its own button (V). Not sold on touch screens | 1 | 100 | - |
 | Might | +3% damage | 5 | 50 | 2.00 |
 | Haste | +2% attack speed | 3 | 80 | 2.50 |
 | Swiftness | +2 px/s move speed | 10 | 50 | 1.50 |

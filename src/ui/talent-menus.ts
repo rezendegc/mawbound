@@ -5,10 +5,20 @@ import { session } from '../game/session';
 import { paged } from './paged';
 import type { Panel, PanelRow, PanelView } from './Panel';
 
-const BRANCHES: readonly [Branch, string, string][] = [
-  ['edge', 'EDGE', 'CLOSE RANGE'],
-  ['drift', 'DRIFT', 'DASH AND GRAZE'],
-  ['arcana', 'ARCANA', 'BURST, SIGHT AND RANGE'],
+/** Id, name, short line, and what the row says while selected. */
+const BRANCHES: readonly [Branch, string, string, readonly string[]][] = [
+  ['edge', 'EDGE', 'CLOSE RANGE', [
+    'LONGER AND WIDER SWINGS, MORE FOCUS UP CLOSE',
+    'HARDER HITS ON A RESTING BOSS, FASTER AFTER A GRAZE',
+  ]],
+  ['drift', 'DRIFT', 'DASH AND GRAZE', [
+    'CHANGE HOW FAR YOUR DASH GOES AND WHERE IT AIMS',
+    'GET MORE FOCUS AND SPEED FROM GRAZING BULLETS',
+  ]],
+  ['arcana', 'ARCANA', 'BURST, SIGHT AND RANGE', [
+    'RESHAPE BURST: WIDER, CHEAPER, A CONE OR AN ECHO',
+    'BRIGHTER WARNINGS AND MORE FOCUS FROM RANGED HITS',
+  ]],
 ];
 
 /** One short line, only when there is something to spend. */
@@ -26,14 +36,14 @@ export const talentsRow = (panel: Panel, back: () => void): PanelRow => {
 };
 
 export const talentsView = (panel: Panel, back: () => void) => (): PanelView => {
-  const rows: PanelRow[] = BRANCHES.map(([id, name, about]) => ({
-    label: name, middle: about,
+  const rows: PanelRow[] = BRANCHES.map(([id, name, about, note]) => ({
+    label: name, middle: about, note,
     right: `${session.save.talents.filter((t) => t.startsWith(`${id}.`)).length}/10`,
     act: () => panel.open(branchView(panel, back, id, name)),
   }));
   const again = () => panel.open(talentsView(panel, back));
   return {
-    title: 'TALENTS', lines: header(), back,
+    title: 'TALENTS', lines: header(), back, noteLines: 2,
     rows: [...rows, {
       label: 'UNLEARN ALL', note: 'FREE. EVERY POINT COMES BACK', dim: !session.save.talents.length,
       act: () => { respec(session.save); session.store(); again(); },

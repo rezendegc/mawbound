@@ -147,7 +147,7 @@ describe('attacking', () => {
     expect(Math.abs(damage / seconds / want - 1)).toBeLessThan(0.06);
   });
 
-  it('slows the sword but not the dagger', () => {
+  it('attacking does not slow you', () => {
     const moved = [DAGGER, SWORD].map((w) => {
       const p = make(w);
       p.pressAttack();
@@ -155,7 +155,7 @@ describe('attacking', () => {
       return (p.x - 500) / (PLAYER.moveSpeed * 0.15);
     });
     expect(moved[0]).toBeCloseTo(1, 3);
-    expect(moved[1]).toBeCloseTo(SWORD.moveFactor, 3);
+    expect(moved[1]).toBeCloseTo(1, 3);
   });
 
   it('a dash cancels a swing, and an attack pressed late in the dash follows it', () => {
