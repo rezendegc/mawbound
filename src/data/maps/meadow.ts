@@ -26,7 +26,8 @@ export const MEADOW: RunMapDef = {
   arenas: [
     { intro: ['sprout', 'boar'], budgets: [4] },
     { intro: ['mole'], budgets: [6, 7] },
-    { intro: ['crow'], budgets: [7, 8] },
+    // The healer only shows up in mixed waves: alone it has nothing to heal.
+    { intro: ['boar'], joins: ['crow'], budgets: [7, 8] },
     { intro: [], budgets: [8, 9, 10] },
     { intro: [], budgets: [10, 11, 12] },
   ],

@@ -49,7 +49,7 @@ export function planArena(runSeed: number, index: number, map = 1): ArenaPlan {
   const seed = subSeed(runSeed, 1 + index);
   const rng = new Rng(seed);
   const def = arenas[index]!;
-  const known = arenas.slice(0, index + 1).flatMap((a) => a.intro);
+  const known = [...new Set(arenas.slice(0, index + 1).flatMap((a) => [...a.intro, ...(a.joins ?? [])]))];
   const waves = [...def.intro.map((id) => [id]), ...def.budgets.map((b) => mixedWave(rng, known, b))];
   return { layout: layoutOrder(runSeed, layouts.length)[index]!, seed, waves };
 }

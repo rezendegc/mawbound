@@ -29,7 +29,8 @@ export const CHAPEL: RunMapDef = {
   arenas: [
     { intro: ['pendulum', 'ticker'], budgets: [6] },
     { intro: ['bellringer'], budgets: [8, 9] },
-    { intro: ['acolyte'], budgets: [9, 10] },
+    // The healer only shows up in mixed waves: alone it has nothing to heal.
+    { intro: ['ticker'], joins: ['acolyte'], budgets: [9, 10] },
     { intro: [], budgets: [10, 11], setpiece: { step: { do: 'setpiece', id: 'lanes', chart: 'chapelIntro' }, sprite: 'metronome' } },
     { intro: [], budgets: [11, 12, 13] },
   ],

@@ -138,6 +138,7 @@ describe('seeds', () => {
       const seen = new Set<EnemyId>();
       const layouts = new Set<number>();
       ARENAS.forEach((def, i) => {
+        def.joins?.forEach((id) => seen.add(id));
         const plan = planArena(seed, i);
         layouts.add(plan.layout);
         plan.waves.forEach((wave, w) => {

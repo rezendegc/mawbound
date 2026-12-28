@@ -110,6 +110,6 @@ Each arena mixes 2-3 roles, so the player must choose what to deal with first.
 
 ## 6. Rules for combining
 1. Never two set pieces at once. At most one pattern, one ground attack and one big attack together.
-2. A new mechanic appears alone the first time.
+2. A new mechanic appears alone the first time (not a Healer: alone it has nothing to heal).
 3. Every boss has at least one moment that asks for movement, one for attack choice, and one that changes the rules.
 4. After each set piece there is a real opening, so it feels like something was won.

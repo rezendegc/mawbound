@@ -11,6 +11,8 @@ export interface ArenaLayout {
 export interface ArenaDef {
   /** Enemies that appear alone first. */
   intro: readonly EnemyId[];
+  /** New here, but never alone: enemies that are harmless by themselves. */
+  joins?: readonly EnemyId[];
   /** Then one mixed wave per budget. */
   budgets: readonly number[];
   /** Played before the waves, to introduce what the boss will use. `sprite` stands in for the boss. */
